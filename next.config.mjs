@@ -84,12 +84,12 @@ const nextConfig = {
     dangerouslyAllowSVG: true,
     contentDispositionType: 'inline',
 
-    // 🚀 OPTIMIZACIONES DE IMAGEN (Lighthouse recommendations)
-    formats: ['image/avif', 'image/webp'], // AVIF primero (mejor compresión)
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840], // Tamaños responsive
-    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384], // Tamaños de íconos
+    // 🚀 OPTIMIZACIONES DE IMAGEN (configurado para evitar exceder el límite de Vercel Hobby)
+    formats: ['image/webp'], // Un solo formato para evitar duplicar transformaciones si se reactiva la optimización
+    deviceSizes: [640, 828, 1080, 1200], // Breakpoints esenciales
+    imageSizes: [64, 128, 256, 384], // Tamaños de íconos/miniaturas esenciales
     minimumCacheTTL: 31536000, // Cache de 1 año
-    unoptimized: false, // Asegurar que las imágenes se optimicen
+    unoptimized: true, // Evita consumir Vercel Image Transformations (límite 5K/mes en plan Hobby)
   },
 
   /**

@@ -1,6 +1,6 @@
 'use client';
 
-import { Analytics as VercelAnalytics } from '@vercel/analytics/react';
+import { Analytics as VercelAnalytics } from '@vercel/analytics/next';
 import { isAnalyticsExcluded } from '@/lib/analytics/exclusion';
 
 export default function VercelAnalyticsWrapper() {
