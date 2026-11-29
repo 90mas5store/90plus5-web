@@ -8,13 +8,15 @@ import { SupabaseRawProduct } from '@/lib/types';
 import { Metadata, ResolvingMetadata } from 'next';
 import { SITE_URL, SITE_CONFIG, SOCIAL_LINKS } from '@/lib/config/site';
 import { buildProductJsonLd, buildBreadcrumbJsonLd, JsonLdProductInput } from '@/lib/seo/productJsonLd';
+import { SiblingColorOption } from '@/types/productCustomizer';
+import { isShoeProduct } from '@/lib/utils/shoeSizes';
 
 // ISR: revalidate every hour, unknown slugs served on-demand and cached
 export const revalidate = 3600;
 export const dynamicParams = true;
 
 // Regex to detect if the slug is actually a UUID (Legacy URL support)
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Props = {
     params: { slug: string };
@@ -28,6 +30,11 @@ type SupabaseProduct = JsonLdProductInput & {
     gender?: string | null;
     allows_customization?: boolean;
     trending_until?: string | null;
+    model_group?: string | null;
+    color_name?: string | null;
+    color_hex?: string | null;
+    sibling_colors?: SiblingColorOption[] | null;
+    categories?: { name: string; slug?: string | null } | null;
 };
 
 // Pre-generate the 30 most popular (featured) product pages at build time
@@ -78,13 +85,17 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
         new Set([slug, decodedSlug, sanitizeSlug(slug), sanitizeSlug(decodedSlug)])
     ).filter(Boolean);
 
-    const { data: products } = await supabase
+    // Consulta con soporte de model_group/color + fallback seguro si la migración aún no corre
+    let productRow: Record<string, unknown> | null = null;
+
+    const fullQuery = await supabase
         .from('products')
         .select(`
             id, name, slug, description, image_url, team_id, league_id, category_id, brand_id, season, gender, allows_customization, trending_until,
+            model_group, color_name, color_hex,
             teams (name, logo_url),
             brands (name, slug, logo_url),
-            categories (name),
+            categories (name, slug),
             product_variants (version, price, original_price, active_original_price, active),
             product_images (id, image_url, sort_order)
         `)
@@ -92,33 +103,98 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
         .eq('active', true)
         .limit(1);
 
-    const product = products && products.length > 0 ? products[0] : null;
-    if (!product) return null;
+    if (fullQuery.error) {
+        const legacyQuery = await supabase
+            .from('products')
+            .select(`
+                id, name, slug, description, image_url, team_id, league_id, category_id, brand_id, season, gender, allows_customization, trending_until,
+                teams (name, logo_url),
+                brands (name, slug, logo_url),
+                categories (name, slug),
+                product_variants (version, price, original_price, active_original_price, active),
+                product_images (id, image_url, sort_order)
+            `)
+            .in('slug', candidates)
+            .eq('active', true)
+            .limit(1);
 
-    const teams = Array.isArray(product.teams) ? product.teams[0] : product.teams;
-    const brands = Array.isArray(product.brands) ? product.brands[0] : product.brands;
-    const categories = Array.isArray(product.categories) ? product.categories[0] : product.categories;
+        productRow =
+            legacyQuery.data && legacyQuery.data.length > 0
+                ? (legacyQuery.data[0] as unknown as Record<string, unknown>)
+                : null;
+    } else {
+        productRow =
+            fullQuery.data && fullQuery.data.length > 0
+                ? (fullQuery.data[0] as unknown as Record<string, unknown>)
+                : null;
+    }
+
+    if (!productRow) return null;
+
+    const rawTeams = productRow.teams as { name: string; logo_url?: string } | { name: string; logo_url?: string }[] | null;
+    const rawBrands = productRow.brands as { name: string; slug?: string; logo_url?: string | null } | { name: string; slug?: string; logo_url?: string | null }[] | null;
+    const rawCategories = productRow.categories as { name: string; slug?: string | null } | { name: string; slug?: string | null }[] | null;
+
+    const teams = Array.isArray(rawTeams) ? rawTeams[0] : rawTeams;
+    const brands = Array.isArray(rawBrands) ? rawBrands[0] : rawBrands;
+    const categories = Array.isArray(rawCategories) ? rawCategories[0] : rawCategories;
+
+    const modelGroup = (productRow.model_group as string | null) ?? null;
+    let siblingColors: SiblingColorOption[] | null = null;
+
+    if (modelGroup && modelGroup.trim().length > 0) {
+        const { data: siblingsData } = await supabase
+            .from('products')
+            .select('id, slug, name, image_url, color_name, color_hex, sort_order, created_at')
+            .eq('model_group', modelGroup.trim())
+            .eq('active', true)
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: true });
+
+        if (siblingsData && siblingsData.length > 0) {
+            siblingColors = siblingsData
+                .filter((s) => Boolean(s.slug))
+                .map((s) => ({
+                    id: s.id as string,
+                    slug: s.slug as string,
+                    name: s.name as string,
+                    image_url: (s.image_url as string | null) ?? null,
+                    color_name: (s.color_name as string | null) ?? null,
+                    color_hex: (s.color_hex as string | null) ?? null,
+                }));
+        }
+    }
+
+    const variants = (productRow.product_variants as JsonLdProductInput['variants']) ?? null;
 
     return {
-        id: product.id,
-        name: product.name,
-        slug: product.slug || slug,
-        description: product.description ?? null,
-        image_url: product.image_url ?? null,
-        team_id: product.team_id ?? null,
-        league_id: product.league_id ?? null,
-        category_id: product.category_id ?? null,
-        brand_id: product.brand_id ?? null,
-        season: (product as { season?: string | null }).season ?? null,
-        gender: (product as { gender?: string | null }).gender ?? null,
+        id: productRow.id as string,
+        name: productRow.name as string,
+        slug: (productRow.slug as string) || slug,
+        description: (productRow.description as string | null) ?? null,
+        image_url: (productRow.image_url as string | null) ?? null,
+        team_id: (productRow.team_id as string | null) ?? null,
+        league_id: (productRow.league_id as string | null) ?? null,
+        category_id: (productRow.category_id as string | null) ?? null,
+        brand_id: (productRow.brand_id as string | null) ?? null,
+        season: (productRow.season as string | null) ?? null,
+        gender: (productRow.gender as string | null) ?? null,
+        model_group: modelGroup,
+        color_name: (productRow.color_name as string | null) ?? null,
+        color_hex: (productRow.color_hex as string | null) ?? null,
+        sibling_colors: siblingColors,
         teams: teams ? { name: teams.name, logo_url: teams.logo_url ?? '' } : null,
-        brands: brands ? { name: brands.name, slug: brands.slug ?? '', logo_url: (brands as { logo_url?: string }).logo_url ?? null } : null,
-        categories: categories ? { name: categories.name } : null,
-        product_variants: product.product_variants ?? null,
-        variants: product.product_variants ?? null,
-        product_images: (product.product_images ?? null) as { id: string; image_url: string; sort_order: number }[] | null,
-        allows_customization: product.allows_customization ?? true,
-        trending_until: (product as { trending_until?: string | null }).trending_until ?? null,
+        brands: brands
+            ? { name: brands.name, slug: brands.slug ?? '', logo_url: brands.logo_url ?? null }
+            : null,
+        categories: categories ? { name: categories.name, slug: categories.slug ?? null } : null,
+        product_variants: variants,
+        variants,
+        product_images: (productRow.product_images ?? null) as
+            | { id: string; image_url: string; sort_order: number }[]
+            | null,
+        allows_customization: (productRow.allows_customization as boolean | undefined) ?? true,
+        trending_until: (productRow.trending_until as string | null) ?? null,
     };
 }
 
@@ -133,11 +209,17 @@ export async function generateMetadata(
 
     const previousImages = (await parent).openGraph?.images || [];
     const mainImage = data.image_url || '/og-image.jpg';
-    const displayName = data.teams?.name || data.brands?.name || 'Fútbol';
+    const displayName = data.teams?.name || data.brands?.name || 'Catálogo Oficial';
+    const colorSuffix =
+        data.color_name && !data.name.toLowerCase().includes(data.color_name.toLowerCase())
+            ? ` (${data.color_name})`
+            : '';
 
-    const title = `${displayName} - ${data.name}`;
+    const title = `${displayName} - ${data.name}${colorSuffix}`;
     const fullTitle = `${title} | ${SITE_CONFIG.name}`;
-    const description = data.description || `Compra ${data.name} de ${displayName} al mejor precio. Envíos a todo Honduras.`;
+    const description =
+        data.description ||
+        `Compra ${data.name}${colorSuffix} de ${displayName} al mejor precio. Envíos a todo Honduras.`;
 
     return {
         title,
@@ -174,37 +256,64 @@ export default async function ProductoPage({ params }: Props) {
     }
 
     const productData = result as SupabaseProduct;
+    const siblingIds = (productData.sibling_colors || []).map((s) => s.id);
+    const excludeIds = Array.from(new Set([productData.id, ...siblingIds]));
 
-    // 🔄 Fetch Productos Relacionados — Liga primero, categoría como fallback
-    const relatedBase = supabase
+    // 🔄 Fetch Productos Relacionados — excluyendo hermanos del mismo modelo para mostrar variedad real
+    let relatedBase = supabase
         .from('products')
         .select(`
-            id, name, slug, image_url, featured,
+            id, name, slug, image_url, featured, allows_customization,
             team_id, category_id, league_id, brand_id,
             teams (name, logo_url),
             brands (name, slug, logo_url),
             product_variants (version, price, active, original_price, active_original_price)
         `)
         .eq('active', true)
-        .neq('id', productData.id)
         .order('featured', { ascending: false })
         .limit(4);
 
-    const filterField = productData.brand_id ? 'brand_id' : productData.league_id ? 'league_id' : 'category_id';
+    if (excludeIds.length === 1) {
+        relatedBase = relatedBase.neq('id', productData.id);
+    } else {
+        relatedBase = relatedBase.not('id', 'in', `(${excludeIds.join(',')})`);
+    }
+
+    const filterField = productData.brand_id
+        ? 'brand_id'
+        : productData.league_id
+        ? 'league_id'
+        : 'category_id';
     const filterValue = productData.brand_id ?? productData.league_id ?? productData.category_id;
 
     const { data: relatedRaw } = filterValue
         ? await relatedBase.eq(filterField, filterValue)
         : await relatedBase;
 
-    const relatedProducts = (relatedRaw as SupabaseRawProduct[] | null || []).map(adaptSupabaseProductToProduct);
+    const relatedProducts = ((relatedRaw as SupabaseRawProduct[] | null) || []).map(
+        adaptSupabaseProductToProduct
+    );
 
-    // 🧭 Breadcrumb data
+    // 🧭 Breadcrumb contextual (Tenis vs Catálogo general)
+    const isShoe = isShoeProduct({
+        categoryName: productData.categories?.name,
+        categorySlug: productData.categories?.slug,
+        productName: productData.name,
+    });
     const teamName = productData.teams?.name || productData.brands?.name || 'Catálogo';
-    const breadcrumbItems = [
-        { label: 'Catálogo', href: '/catalogo' },
-        { label: `${teamName} — ${productData.name}` },
-    ];
+    const breadcrumbItems = isShoe
+        ? [
+              { label: 'Catálogo', href: '/catalogo' },
+              {
+                  label: productData.categories?.name || 'Tenis',
+                  href: `/catalogo?categoria=${productData.categories?.slug || 'tenis'}`,
+              },
+              { label: `${teamName} — ${productData.name}` },
+          ]
+        : [
+              { label: 'Catálogo', href: '/catalogo' },
+              { label: `${teamName} — ${productData.name}` },
+          ];
 
     // 🧠 Structured Data (JSON-LD) for Google Rich Results
     const productJsonLd = buildProductJsonLd(productData, params.slug);

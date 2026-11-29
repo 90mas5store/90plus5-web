@@ -52,8 +52,21 @@ export default function CatalogLeagueNav({
         { nombre: "Mundial 2026", slug: "mundial-2026", imagen: "/logos/ligas/Mundial2026.webp" },
     ];
 
-    const isGeneralOrFutbol = !categoryName || !categorySlug || categorySlug.toLowerCase() === 'futbol';
-    const displayLeagues = ligas.length > 0 ? ligas : (isGeneralOrFutbol ? defaultLeagues : []);
+    const isFootwearCategory = Boolean(
+        categorySlug && /tenis|calzado|zapato|sneaker/i.test(categorySlug)
+    ) || Boolean(categoryName && /tenis|calzado|zapato|sneaker/i.test(categoryName));
+
+    const isGeneralOrFutbol =
+        !isFootwearCategory &&
+        (!categoryName || !categorySlug || categorySlug.toLowerCase() === 'futbol');
+    const displayLeagues = isFootwearCategory
+        ? []
+        : ligas.length > 0
+        ? ligas
+        : isGeneralOrFutbol
+        ? defaultLeagues
+        : [];
+    const effectiveTeams = isFootwearCategory ? [] : teams;
 
     const updateLeaguesScroll = useCallback(() => {
         if (!leaguesScrollRef.current) return;
@@ -113,7 +126,7 @@ export default function CatalogLeagueNav({
         });
     };
 
-    if (displayLeagues.length === 0 && teams.length === 0) {
+    if (isFootwearCategory || (displayLeagues.length === 0 && effectiveTeams.length === 0)) {
         return null;
     }
 

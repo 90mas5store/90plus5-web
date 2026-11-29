@@ -6,10 +6,14 @@
    - En su lugar, usar siempre términos perennes: *"Colección Oficial"*, *"Nueva Colección & Novedades"*, *"Camisetas Oficiales"*, *"Versión Jugador y Aficionado"*.
    - Los años de temporada solo deben mostrarse si provienen de la base de datos de manera dinámica (`product.season`).
 
-## Principios de Diseño
+## Principios de Diseño y Posicionamiento
 - Estética deportiva de lujo oscura: fondo `#07080a`, acentos en rojo primario, biseles superiores de luz specular (`border-white/10`, `via-white/20`).
-- Modularidad estricta: componentes independientes, reutilizables y sin hardcodear datos.
+- Modularidad estricta: componentes independientes, reutilizables y sin hardcodear datos (evitar archivos monolíticos).
 - Filosofía Apple Design: física de resortes, controles táctiles y feedback claro.
+- **REGLA ESTRICTA DE POSICIONAMIENTO RELATIVO (CERO BARRAS SOBREPUESTAS)**:
+  - Todas las secciones internas, barras de filtros, selectores de tallas/marcas, carruseles y columnas de producto **deben usar `position: relative`** en el flujo natural del documento.
+  - Queda prohibido usar `sticky` o `fixed` en barras secundarias de catálogo/colecciones, carruseles de tallas o columnas de galería que provoquen elementos flotantes sobrepuestos al hacer scroll (`fixed` se reserva exclusivamente para el `Header` global, `MobileBottomNav` y modales/drawers).
+  - En ficha de producto (PDP), mantener arquitectura proporcional `7/5` (`max-w-7xl`, 100% `relative`): en móvil foto a ancho completo `aspect-[1/1.05]` con `touch-action: pan-y` y ficha unificada debajo lista para screenshot; en PC visor protagonista `aspect-[4/4.5]` (`max-h-[600px]`) con miniaturas verticales `w-16`, lupa óptica fiel al aspect ratio real (`naturalWidth/naturalHeight`), y descripción + sellos debajo de la galería para equilibrar ambas columnas.
 
 ## Estándar Homologado de Diseño para el Panel Admin
 Para asegurar 100% de coherencia visual en todas las pantallas del admin:

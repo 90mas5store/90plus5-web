@@ -7,11 +7,32 @@
 
 "use client";
 
-import { LazyMotion, m, AnimatePresence, domAnimation, domMax } from "framer-motion";
+import {
+    LazyMotion,
+    m,
+    AnimatePresence,
+    LayoutGroup,
+    domAnimation,
+    domMax,
+    useMotionValue,
+    animate,
+    useReducedMotion,
+} from "framer-motion";
 import type { HTMLMotionProps } from "framer-motion";
 
-// Re-export optimized motion components
-export { m, m as motion, AnimatePresence, LazyMotion, domAnimation, domMax };
+// Re-export optimized motion components & physics primitives
+export {
+    m,
+    m as motion,
+    AnimatePresence,
+    LayoutGroup,
+    LazyMotion,
+    domAnimation,
+    domMax,
+    useMotionValue,
+    animate,
+    useReducedMotion,
+};
 
 // 🚀 Carga asíncrona de características (domMax incluye gestos, layout y animaciones completas)
 const loadFeatures = () => import("framer-motion").then((res) => res.domMax);

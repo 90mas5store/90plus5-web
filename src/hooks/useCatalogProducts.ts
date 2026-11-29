@@ -125,6 +125,7 @@ export function useCatalogProducts({
                     brandId: marcaSeleccionada ?? undefined,
                     gender: catalogFilters.gender ?? undefined,
                     season: catalogFilters.season ?? undefined,
+                    size: catalogFilters.size ?? undefined,
                     version: versionParam ?? undefined,
                     sortBy: catalogFilters.sortBy,
                     priceMin,

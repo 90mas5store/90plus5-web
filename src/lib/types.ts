@@ -7,6 +7,15 @@ export type ProductVariant = {
   active_original_price?: boolean;
 }
 
+export interface SiblingColorSummary {
+  id: string;
+  slug?: string;
+  name: string;
+  image_url: string;
+  color_name?: string | null;
+  color_hex?: string | null;
+}
+
 export interface Product {
   id: string;
   equipo: string;
@@ -30,6 +39,11 @@ export interface Product {
   sort_order?: number;
   trending_until?: string | null;
   season?: string;
+  gender?: string | null;
+  model_group?: string | null;
+  color_name?: string | null;
+  color_hex?: string | null;
+  sibling_colors?: SiblingColorSummary[];
 }
 
 
@@ -146,6 +160,10 @@ export interface SupabaseRawProduct {
   product_images?: { id: string; image_url: string; sort_order: number }[];
   trending_until?: string | null;
   season?: string;
+  gender?: string | null;
+  model_group?: string | null;
+  color_name?: string | null;
+  color_hex?: string | null;
 }
 
 export interface SupabaseRawVariant {

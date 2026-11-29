@@ -63,5 +63,33 @@ describe("ProductCard", () => {
     it("shows product price", () => {
         render(<ProductCard item={mockProduct} />);
         expect(screen.getByText(/1,200/)).toBeInTheDocument();
+        expect(screen.getByText("Personalizala")).toBeInTheDocument();
+    });
+
+    it("renders sneaker CTA and sibling color count when allows_customization is false", () => {
+        const sneakerProduct: Product = {
+            id: "shoe-1",
+            slug: "adidas-samba-og-blanco-negro",
+            equipo: "",
+            brand_name: "Adidas",
+            team_id: "",
+            modelo: "Samba OG",
+            precio: 2400,
+            imagen: "/samba.jpg",
+            allows_customization: false,
+            model_group: "adidas-samba-og",
+            color_name: "Blanco / Negro",
+            color_hex: "#F8FAFC",
+            sibling_colors: [
+                { id: "shoe-1", slug: "adidas-samba-og-blanco-negro", name: "Samba OG", image_url: "/samba.jpg", color_hex: "#F8FAFC" },
+                { id: "shoe-2", slug: "adidas-samba-og-triple-black", name: "Samba OG", image_url: "/samba-black.jpg", color_hex: "#111318" },
+                { id: "shoe-3", slug: "adidas-samba-og-verde", name: "Samba OG", image_url: "/samba-green.jpg", color_hex: "#16A34A" },
+            ],
+        };
+
+        render(<ProductCard item={sneakerProduct} />);
+        expect(screen.getByText("Adidas")).toBeInTheDocument();
+        expect(screen.getByText("Elegir talla")).toBeInTheDocument();
+        expect(screen.getByText("3 colores")).toBeInTheDocument();
     });
 });

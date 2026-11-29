@@ -25,6 +25,8 @@ export interface ProductCatalogData {
     allPatches: AdminPatch[];
     availableVersions: string[];
     featuredProducts: any[];
+    existingModelGroups: string[];
+    existingColors: { name: string; hex: string }[];
 }
 
 export interface LoadedProductData {
@@ -87,11 +89,11 @@ export async function fetchTeamBrandSuggestion(
  * Carga todos los catálogos auxiliares necesarios para la edición de productos
  */
 export async function fetchProductCatalogs(supabase: SupabaseClient): Promise<ProductCatalogData> {
-    const [teamsRes, leaguesRes, catsRes, sizesRes, patchesRes, brandsRes, variantsRes, featuredRes] =
+    const [teamsRes, leaguesRes, catsRes, sizesRes, patchesRes, brandsRes, variantsRes, featuredRes, groupsRes] =
         await Promise.all([
             supabase.from('teams').select('id, name, league_id, country').order('name'),
             supabase.from('leagues').select('id, name').order('name'),
-            supabase.from('categories').select('id, name').order('name'),
+            supabase.from('categories').select('id, name, slug').order('name'),
             supabase
                 .from('sizes')
                 .select('id, label, sort_order, category_id, gender, additional_cost, active')
@@ -106,6 +108,11 @@ export async function fetchProductCatalogs(supabase: SupabaseClient): Promise<Pr
                 .eq('featured', true)
                 .is('deleted_at', null)
                 .order('sort_order', { ascending: true }),
+            supabase
+                .from('products')
+                .select('model_group, color_name, color_hex')
+                .is('deleted_at', null)
+                .then((res) => res, () => ({ data: null })),
         ]);
 
     let availableVersions = ['Fan', 'Player', 'Estandar'];
@@ -116,6 +123,35 @@ export async function fetchProductCatalogs(supabase: SupabaseClient): Promise<Pr
         availableVersions = Array.from(new Set(['Fan', 'Player', 'Estandar', ...dbVersions])).sort();
     }
 
+    const groupRows =
+        (groupsRes?.data as
+            | {
+                  model_group?: string | null;
+                  color_name?: string | null;
+                  color_hex?: string | null;
+              }[]
+            | null) || [];
+
+    const existingModelGroups = Array.from(
+        new Set<string>(
+            groupRows.map((r) => (r.model_group || '').trim()).filter(Boolean)
+        )
+    ).sort();
+
+    const colorMap = new Map<string, { name: string; hex: string }>();
+    for (const row of groupRows) {
+        const name = (row.color_name || '').trim();
+        const hex = (row.color_hex || '').trim();
+        if (!name || !/^#[0-9a-fA-F]{6}$/.test(hex)) continue;
+        const key = name.toLowerCase();
+        if (!colorMap.has(key)) {
+            colorMap.set(key, { name, hex: hex.toUpperCase() });
+        }
+    }
+    const existingColors = Array.from(colorMap.values()).sort((a, b) =>
+        a.name.localeCompare(b.name)
+    );
+
     return {
         teams: teamsRes.data || [],
         leagues: leaguesRes.data || [],
@@ -125,6 +161,8 @@ export async function fetchProductCatalogs(supabase: SupabaseClient): Promise<Pr
         allPatches: patchesRes.data || [],
         availableVersions,
         featuredProducts: featuredRes.data || [],
+        existingModelGroups,
+        existingColors,
     };
 }
 
@@ -202,6 +240,9 @@ export async function fetchProductForEdit(supabase: SupabaseClient, id: string):
         allows_customization: product.allows_customization ?? true,
         sort_order: product.sort_order || 0,
         season: product.season || '',
+        model_group: product.model_group || '',
+        color_name: product.color_name || '',
+        color_hex: product.color_hex || '',
     };
 
     // Mapear Variantes
@@ -274,25 +315,43 @@ export async function saveProductChanges(
         formData.league_id || (allLeagueIds.size > 0 ? Array.from(allLeagueIds)[0] : null);
 
     // 1. Actualizar Datos Básicos
-    const { error: prodError } = await supabase
+    const baseUpdatePayload: Record<string, unknown> = {
+        name: formData.name,
+        description: formData.description,
+        slug: cleanSlug,
+        image_url: formData.image_url,
+        team_id: formData.team_id || null,
+        league_id: primaryLeagueId,
+        category_id: formData.category_id || null,
+        brand_id: formData.brand_id && formData.brand_id !== 'pending' ? formData.brand_id : null,
+        gender: formData.gender || null,
+        active: formData.active,
+        featured: formData.featured,
+        allows_customization: formData.allows_customization,
+        sort_order: formData.sort_order,
+        season: formData.season || null,
+        model_group: formData.model_group?.trim() || null,
+        color_name: formData.color_name?.trim() || null,
+        color_hex: formData.color_hex?.trim() || null,
+    };
+
+    let { error: prodError } = await supabase
         .from('products')
-        .update({
-            name: formData.name,
-            description: formData.description,
-            slug: cleanSlug,
-            image_url: formData.image_url,
-            team_id: formData.team_id || null,
-            league_id: primaryLeagueId,
-            category_id: formData.category_id || null,
-            brand_id: formData.brand_id && formData.brand_id !== 'pending' ? formData.brand_id : null,
-            gender: formData.gender || null,
-            active: formData.active,
-            featured: formData.featured,
-            allows_customization: formData.allows_customization,
-            sort_order: formData.sort_order,
-            season: formData.season || null,
-        })
+        .update(baseUpdatePayload)
         .eq('id', id);
+
+    if (prodError && /model_group|color_name|color_hex/i.test(prodError.message || '')) {
+        if (formData.model_group?.trim() || formData.color_name?.trim()) {
+            throw new Error(
+                'Falta ejecutar la migración SQL de tenis (20261128_sneakers_model_group.sql) en Supabase.'
+            );
+        }
+        delete baseUpdatePayload.model_group;
+        delete baseUpdatePayload.color_name;
+        delete baseUpdatePayload.color_hex;
+        const retry = await supabase.from('products').update(baseUpdatePayload).eq('id', id);
+        prodError = retry.error;
+    }
 
     if (prodError) throw prodError;
 
@@ -436,28 +495,47 @@ export async function createProduct(
         formData.league_id || (allLeagueIds.size > 0 ? Array.from(allLeagueIds)[0] : null);
 
     // 1. Insertar Registro Principal de Producto
-    const { data: newProd, error: prodError } = await supabase
+    const baseInsertPayload: Record<string, unknown> = {
+        name: formData.name,
+        description: formData.description,
+        slug: cleanSlug,
+        image_url: formData.image_url,
+        team_id: formData.team_id || null,
+        league_id: primaryLeagueId,
+        category_id: formData.category_id || null,
+        brand_id: formData.brand_id && formData.brand_id !== 'pending' ? formData.brand_id : null,
+        gender: formData.gender || null,
+        active: formData.active,
+        featured: formData.featured,
+        allows_customization: formData.allows_customization,
+        sort_order: formData.sort_order,
+        season: formData.season || null,
+        model_group: formData.model_group?.trim() || null,
+        color_name: formData.color_name?.trim() || null,
+        color_hex: formData.color_hex?.trim() || null,
+    };
+
+    let { data: newProd, error: prodError } = await supabase
         .from('products')
-        .insert({
-            name: formData.name,
-            description: formData.description,
-            slug: cleanSlug,
-            image_url: formData.image_url,
-            team_id: formData.team_id || null,
-            league_id: primaryLeagueId,
-            category_id: formData.category_id || null,
-            brand_id: formData.brand_id && formData.brand_id !== 'pending' ? formData.brand_id : null,
-            gender: formData.gender || null,
-            active: formData.active,
-            featured: formData.featured,
-            allows_customization: formData.allows_customization,
-            sort_order: formData.sort_order,
-            season: formData.season || null,
-        })
+        .insert(baseInsertPayload)
         .select('id')
         .single();
 
-    if (prodError) throw prodError;
+    if (prodError && /model_group|color_name|color_hex/i.test(prodError.message || '')) {
+        if (formData.model_group?.trim() || formData.color_name?.trim()) {
+            throw new Error(
+                'Falta ejecutar la migración SQL de tenis (20261128_sneakers_model_group.sql) en Supabase.'
+            );
+        }
+        delete baseInsertPayload.model_group;
+        delete baseInsertPayload.color_name;
+        delete baseInsertPayload.color_hex;
+        const retry = await supabase.from('products').insert(baseInsertPayload).select('id').single();
+        newProd = retry.data;
+        prodError = retry.error;
+    }
+
+    if (prodError || !newProd) throw prodError || new Error('No se pudo crear el producto');
     const createdId = newProd.id;
 
     // 2. Insertar Parches

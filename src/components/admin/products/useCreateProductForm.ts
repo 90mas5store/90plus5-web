@@ -10,6 +10,7 @@ import { GalleryImage } from '@/components/admin/ProductGalleryManager';
 import { AdminProductFormData, AdminVariant, CatalogItem } from '@/types/adminProduct';
 import {
     createProduct,
+    fetchProductForEdit,
     fetchTeamBrandSuggestion,
 } from './productAdminService';
 import { useProductCatalogs } from './hooks/useProductCatalogs';
@@ -26,6 +27,7 @@ export function useCreateProductForm() {
 
     const [saving, setSaving] = useState(false);
     const [suggestedBrandName, setSuggestedBrandName] = useState<string | null>(null);
+    const cloneSourceBackfillRef = useRef<{ id: string; modelGroup: string } | null>(null);
 
     // Estado del Formulario Principal
     const [formData, setFormData] = useState<AdminProductFormData>({
@@ -43,6 +45,9 @@ export function useCreateProductForm() {
         allows_customization: true,
         sort_order: 0,
         season: '',
+        model_group: '',
+        color_name: '',
+        color_hex: '',
     });
 
     // 1️⃣ Catálogos
@@ -56,6 +61,8 @@ export function useCreateProductForm() {
         allPatches,
         availableVersions,
         featuredProducts,
+        existingModelGroups,
+        existingColors,
         filteredSizes,
         filteredPatches,
         addTeam,
@@ -88,6 +95,7 @@ export function useCreateProductForm() {
         toggleVariantSize,
         applyAdultPreset,
         applySinglePreset,
+        applyShoePreset,
         variantToDelete,
         setVariantToDelete,
     } = useProductVariantsManager(filteredSizes);
@@ -129,6 +137,106 @@ export function useCreateProductForm() {
     const [productPatches, setProductPatches] = useState<Set<string>>(new Set<string>());
     const [selectedLeagues, setSelectedLeagues] = useState<Set<string>>(new Set<string>());
     const [productImages, setProductImages] = useState<GalleryImage[]>([]);
+
+    // 🎨 Clonación rápida de silueta ("Agregar Otro Color" desde Editar Producto)
+    const clonedOnceRef = useRef(false);
+    useEffect(() => {
+        if (clonedOnceRef.current || loadingCatalogs || typeof window === 'undefined') return;
+        const cloneId = new URLSearchParams(window.location.search).get('cloneColorFrom');
+        if (!cloneId) return;
+        clonedOnceRef.current = true;
+
+        let cancelled = false;
+        async function loadCloneSource() {
+            try {
+                const source = await fetchProductForEdit(supabase, cloneId!);
+                if (cancelled) return;
+
+                const brandName =
+                    brands.find((b) => b.id === source.formData.brand_id)?.name || '';
+                const effectiveGroup =
+                    source.formData.model_group?.trim() ||
+                    sanitizeSlugPart(`${brandName} ${source.formData.name}`.trim());
+
+                if (!source.formData.model_group?.trim() && effectiveGroup) {
+                    cloneSourceBackfillRef.current = {
+                        id: cloneId!,
+                        modelGroup: effectiveGroup,
+                    };
+                }
+
+                initializedVariantRef.current = true;
+                setIsAutoSlug(true);
+                setFormData({
+                    ...source.formData,
+                    slug: '',
+                    image_url: '',
+                    featured: false,
+                    sort_order: 0,
+                    model_group: effectiveGroup,
+                    color_name: '',
+                    color_hex: '',
+                });
+                setVariants(
+                    source.variants.map((v, idx) => ({
+                        ...v,
+                        id: undefined,
+                        tempId: `cloned_${Date.now()}_${idx}`,
+                        sizeIds: new Set(v.sizeIds),
+                    }))
+                );
+                setProductPatches(new Set(source.productPatches));
+                setSelectedLeagues(new Set(source.selectedLeagues));
+                setSelectedPlayerIds(new Set(source.selectedPlayerIds));
+                toast.info('Silueta y tallas copiadas: elegí el nuevo color y subí sus fotos');
+            } catch (err) {
+                console.error('Error clonando silueta:', err);
+            }
+        }
+        loadCloneSource();
+        return () => {
+            cancelled = true;
+        };
+    }, [loadingCatalogs, brands, supabase, setVariants, setSelectedPlayerIds, setIsAutoSlug, toast]);
+
+    // 👟 Auto-adaptación al seleccionar categoría Tenis / Calzado en producto nuevo
+    const prevCategoryIdRef = useRef('');
+    useEffect(() => {
+        if (!formData.category_id || formData.category_id === prevCategoryIdRef.current) return;
+        prevCategoryIdRef.current = formData.category_id;
+        if (clonedOnceRef.current) return;
+
+        const cat = categories.find((c) => c.id === formData.category_id);
+        const isShoe = Boolean(cat && /tenis|calzado|zapato|sneaker/i.test(cat.name));
+        if (isShoe) {
+            setFormData((prev) => {
+                const brandName = brands.find((b) => b.id === prev.brand_id)?.name || '';
+                const suggestedGroup =
+                    prev.model_group ||
+                    (prev.name ? sanitizeSlugPart(`${brandName} ${prev.name}`.trim()) : '');
+                return {
+                    ...prev,
+                    allows_customization: false,
+                    team_id: '',
+                    league_id: '',
+                    season: '',
+                    model_group: suggestedGroup,
+                };
+            });
+            setProductPatches(new Set());
+            setSelectedLeagues(new Set());
+            setSelectedPlayerIds(new Set());
+            applyShoePreset(allSizes, categories, formData.gender);
+        }
+    }, [
+        formData.category_id,
+        formData.gender,
+        categories,
+        brands,
+        allSizes,
+        applyShoePreset,
+        setSelectedPlayerIds,
+    ]);
 
     // ⚡ Cascada Reactiva Inteligente: Equipo → Liga → Parches → Marca
     const prevTeamIdRef = useRef<string>('');
@@ -245,8 +353,36 @@ export function useCreateProductForm() {
 
         setSaving(true);
         try {
-            const { slug } = await createProduct(supabase, {
-                formData,
+            // Si el producto aún no tenía model_group pero es tenis y tiene nombre, auto-completar si está clonando o tiene color
+            const cat = categories.find((c) => c.id === formData.category_id);
+            const isShoe = Boolean(cat && /tenis|calzado|zapato|sneaker/i.test(cat.name));
+            const brandName = brands.find((b) => b.id === formData.brand_id)?.name || '';
+            const finalFormData: AdminProductFormData = {
+                ...formData,
+                model_group:
+                    formData.model_group?.trim() ||
+                    (isShoe && formData.color_name?.trim()
+                        ? sanitizeSlugPart(`${brandName} ${formData.name}`.trim())
+                        : ''),
+            };
+
+            if (
+                cloneSourceBackfillRef.current &&
+                finalFormData.model_group &&
+                cloneSourceBackfillRef.current.id
+            ) {
+                await supabase
+                    .from('products')
+                    .update({ model_group: finalFormData.model_group })
+                    .eq('id', cloneSourceBackfillRef.current.id)
+                    .then(
+                        () => null,
+                        () => null
+                    );
+            }
+
+            await createProduct(supabase, {
+                formData: finalFormData,
                 productPatches,
                 selectedLeagues,
                 productImages,
@@ -299,6 +435,8 @@ export function useCreateProductForm() {
         allSizes,
         availableVersions,
         featuredProducts,
+        existingModelGroups,
+        existingColors,
         filteredSizes,
         filteredPatches,
         addSize,
@@ -317,6 +455,7 @@ export function useCreateProductForm() {
         toggleVariantSize,
         applyAdultPreset,
         applySinglePreset,
+        applyShoePreset,
         variantToDelete,
         setVariantToDelete,
         productPatches,

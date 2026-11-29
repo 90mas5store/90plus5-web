@@ -20,6 +20,8 @@ type ProductImageProps = {
   onLoad?: () => void;
   /** Comportamiento de carga (eager para imágenes visibles inmediatamente) */
   loading?: "eager" | "lazy";
+  /** Índice opcional para vincular cálculos ópticos de galería */
+  dataGalleryIdx?: number;
 };
 
 // Skeleton loader para imagen de producto (CSS puro acelerado por GPU sin consumir JS main-thread)
@@ -41,6 +43,7 @@ function ProductImageComponent({
   showSkeleton = true,
   onLoad,
   loading,
+  dataGalleryIdx,
 }: ProductImageProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -92,6 +95,7 @@ function ProductImageComponent({
         fetchPriority={priority ? "high" : "auto"}
         onLoad={handleLoad}
         onError={handleError}
+        data-gallery-idx={dataGalleryIdx}
         // Blur placeholder para imágenes externas
         placeholder="empty"
       />

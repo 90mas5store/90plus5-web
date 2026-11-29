@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Trash2, Save, Loader2 } from 'lucide-react';
+import { ArrowLeft, Trash2, Save, Loader2, Palette } from 'lucide-react';
 
 interface ProductEditHeaderProps {
     name: string;
@@ -47,7 +47,15 @@ export default function ProductEditHeader({
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 self-end sm:self-auto">
+                <div className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap">
+                    <Link
+                        href={`/admin/productos/nuevo?cloneColorFrom=${encodeURIComponent(id)}`}
+                        className="bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all"
+                        title="Clona esta silueta, marca, precio y tallas para subir otro color en segundos"
+                    >
+                        <Palette className="w-4 h-4 text-primary shrink-0" />
+                        <span>Agregar Otro Color</span>
+                    </Link>
                     {isSuperAdmin && (
                         <button
                             type="button"

@@ -45,6 +45,7 @@ export function useProductSlug({
             teamName,
             brandName,
             name: formData.name,
+            colorName: formData.color_name,
             season: formData.season,
             categoryName,
             gender: formData.gender,
@@ -54,6 +55,7 @@ export function useProductSlug({
         onSlugGeneratedRef.current(autoSlug);
     }, [
         formData.name,
+        formData.color_name,
         formData.slug,
         formData.team_id,
         formData.brand_id,

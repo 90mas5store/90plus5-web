@@ -17,6 +17,15 @@ export interface Brand {
     logo_url?: string | null;
 }
 
+export interface SiblingColorOption {
+    id: string;
+    slug: string;
+    name: string;
+    image_url: string | null;
+    color_name?: string | null;
+    color_hex?: string | null;
+}
+
 export interface CustomizerProduct {
     id: string;
     name: string;
@@ -26,6 +35,7 @@ export interface CustomizerProduct {
     teams?: Team | null;
     brand_id?: string | null;
     brands?: Brand | null;
+    categories?: { name: string; slug?: string | null } | null;
     product_variants?: ProductVariant[] | null;
     product_images?: { id: string; image_url: string; sort_order: number }[] | null;
     modelo?: string;
@@ -42,6 +52,10 @@ export interface CustomizerProduct {
     trending_until?: string | null;
     season?: string | null;
     gender?: string | null;
+    model_group?: string | null;
+    color_name?: string | null;
+    color_hex?: string | null;
+    sibling_colors?: SiblingColorOption[] | null;
 }
 
 export interface ProductOptionsState {

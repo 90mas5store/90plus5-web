@@ -24,6 +24,8 @@ export default function CreateProductPage() {
         allSizes,
         availableVersions,
         featuredProducts,
+        existingModelGroups,
+        existingColors,
         filteredSizes,
         filteredPatches,
         addSize,
@@ -41,6 +43,7 @@ export default function CreateProductPage() {
         toggleVariantSize,
         applyAdultPreset,
         applySinglePreset,
+        applyShoePreset,
         variantToDelete,
         setVariantToDelete,
         productPatches,
@@ -146,13 +149,16 @@ export default function CreateProductPage() {
                         slugIsUnique={slugIsUnique}
                         featuredProducts={featuredProducts}
                         suggestedBrandName={suggestedBrandName}
+                        existingModelGroups={existingModelGroups}
+                        existingColors={existingColors}
+                        onSetFields={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
                         onApplySeasonMove={handleApplySeasonMove}
                         onOpenNewTeam={() => setQuickModal({ open: true, type: 'team' })}
                         onOpenNewBrand={() => setQuickModal({ open: true, type: 'brand' })}
                     />
 
                     {/* Plantilla de Jugadores (Dorsales) */}
-                    {formData.team_id && (
+                    {formData.team_id && formData.allows_customization !== false && (
                         <ProductPlayersSection
                             teamPlayers={teamPlayers}
                             selectedPlayerIds={selectedPlayerIds}
@@ -180,6 +186,9 @@ export default function CreateProductPage() {
                         onToggleVariantSize={toggleVariantSize}
                         onApplyAdultPreset={applyAdultPreset}
                         onApplySinglePreset={applySinglePreset}
+                        onApplyShoePreset={() =>
+                            applyShoePreset(allSizes, categories, formData.gender)
+                        }
                         onQuickCreateSize={addSize}
                     />
                 </div>
@@ -195,23 +204,32 @@ export default function CreateProductPage() {
                         disabled={saving}
                     />
 
-                    {/* Ligas / Competiciones (Multi-torneo) */}
-                    <ProductLeaguesSection
-                        leagues={leagues}
-                        selectedLeagues={selectedLeagues}
-                        onToggleLeague={toggleSelectedLeague}
-                        primaryLeagueId={formData.league_id}
-                    />
-
-                    {/* Parches Disponibles Organizados por Torneo */}
-                    <ProductPatchesSection
-                        filteredPatches={filteredPatches}
-                        productPatches={productPatches}
-                        categoryId={formData.category_id}
-                        onTogglePatch={toggleProductPatch}
-                        leagues={leagues}
-                        selectedLeagues={selectedLeagues}
-                    />
+                    {/* Ligas y Parches (Ocultos automáticamente en Tenis/Calzado salvo que ya estén seleccionados) */}
+                    {(() => {
+                        const cat = categories.find((c) => c.id === formData.category_id);
+                        const isShoe = Boolean(cat && /tenis|calzado|zapato|sneaker/i.test(cat.name));
+                        if (isShoe && selectedLeagues.size === 0 && productPatches.size === 0) {
+                            return null;
+                        }
+                        return (
+                            <>
+                                <ProductLeaguesSection
+                                    leagues={leagues}
+                                    selectedLeagues={selectedLeagues}
+                                    onToggleLeague={toggleSelectedLeague}
+                                    primaryLeagueId={formData.league_id}
+                                />
+                                <ProductPatchesSection
+                                    filteredPatches={filteredPatches}
+                                    productPatches={productPatches}
+                                    categoryId={formData.category_id}
+                                    onTogglePatch={toggleProductPatch}
+                                    leagues={leagues}
+                                    selectedLeagues={selectedLeagues}
+                                />
+                            </>
+                        );
+                    })()}
                 </div>
             </div>
 

@@ -4,6 +4,7 @@ export interface SlugComponents {
     teamName?: string | null
     brandName?: string | null
     name?: string | null
+    colorName?: string | null
     season?: string | null
     categoryName?: string | null
     gender?: string | null
@@ -50,6 +51,12 @@ export function buildProductSlug(components: SlugComponents): string {
     // 2. Nombre del producto
     const namePart = components.name ? sanitizeSlugPart(components.name) : ''
     if (namePart) parts.push(namePart)
+
+    // 2.5 Color (para distinguir hermanos de una misma silueta de tenis)
+    const colorPart = components.colorName ? sanitizeSlugPart(components.colorName) : ''
+    if (colorPart && !namePart.includes(colorPart)) {
+        parts.push(colorPart)
+    }
 
     // 3. Temporada
     const seasonPart = components.season ? sanitizeSlugPart(components.season) : ''

@@ -49,6 +49,9 @@ export interface AdminProductFormData {
     allows_customization: boolean;
     sort_order: number;
     season: string;
+    model_group: string;
+    color_name: string;
+    color_hex: string;
 }
 
 export interface CatalogItem {

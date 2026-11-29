@@ -10,6 +10,7 @@ interface CatalogControlBarProps {
     onFiltersChange: (filters: CatalogFilters) => void;
     totalProducts: number;
     showGender?: boolean;
+    isShoeCategory?: boolean;
     availableSeasons?: string[];
 }
 
@@ -18,24 +19,31 @@ export default function CatalogControlBar({
     onFiltersChange,
     totalProducts,
     showGender = true,
+    isShoeCategory = false,
     availableSeasons = [],
 }: CatalogControlBarProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     // Contar cuántos filtros activos hay (sin contar sort)
-    const activeFiltersCount = [filters.gender, filters.priceRange, filters.season].filter(Boolean).length;
+    const activeFiltersCount = [filters.gender, filters.priceRange, filters.season, filters.size].filter(Boolean).length;
 
     return (
         <>
-            <div className="sticky top-[calc(var(--header-height,4.5rem))] z-20 bg-[#07080a]/90 backdrop-blur-xl border-y border-white/[0.08] py-2 transition-all">
+            <div className="relative z-10 bg-[#07080a] border-y border-white/[0.08] py-2.5 transition-all">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
                     
-                    {/* Contador de prendas limpio (sin píldoras pesadas) */}
+                    {/* Contador de prendas o pares limpio */}
                     <div className="flex items-center gap-2">
                         <span className="text-xs sm:text-sm font-bold text-white tracking-tight">
                             {totalProducts}{" "}
                             <span className="font-normal text-white/50">
-                                {totalProducts === 1 ? "prenda disponible" : "prendas disponibles"}
+                                {isShoeCategory
+                                    ? totalProducts === 1
+                                        ? "par disponible"
+                                        : "pares disponibles"
+                                    : totalProducts === 1
+                                    ? "prenda disponible"
+                                    : "prendas disponibles"}
                             </span>
                         </span>
                     </div>

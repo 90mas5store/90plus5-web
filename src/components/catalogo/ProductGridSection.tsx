@@ -21,7 +21,8 @@ interface ProductGridSectionProps {
     liveMatches: Record<string, LiveMatchData | null>;
     queryParam?: string | null;
     searchMeta?: SearchExecutionMeta;
-    onPersonalizar: () => void;
+    isShoeCategory?: boolean;
+    onPersonalizar: (item?: Product) => void;
     onClearFilters: () => void;
     onLoadMore: () => void;
 }
@@ -35,6 +36,7 @@ export default function ProductGridSection({
     liveMatches,
     queryParam,
     searchMeta,
+    isShoeCategory = false,
     onPersonalizar,
     onClearFilters,
     onLoadMore,
@@ -119,8 +121,12 @@ export default function ProductGridSection({
                     ))}
                 </div>
             ) : productos.length === 0 ? (
-                /* 2. Empty State Personalizado (con contexto de búsqueda) */
-                <CatalogEmptyState queryParam={queryParam} onClearFilters={onClearFilters} />
+                /* 2. Empty State Personalizado (con contexto de búsqueda y categoría) */
+                <CatalogEmptyState
+                    queryParam={queryParam}
+                    isShoeCategory={isShoeCategory}
+                    onClearFilters={onClearFilters}
+                />
             ) : (
                 /* 3. Grid de Productos con Inserciones Editoriales Bento */
                 <>
@@ -141,14 +147,20 @@ export default function ProductGridSection({
                                         />
                                     </div>
 
-                                    {/* Bento 1: Guía de Versiones después del 8º producto */}
+                                    {/* Bento 1: Guía contextual después del 8º producto */}
                                     {isAfterEight && productos.length >= 8 && (
-                                        <CatalogInFeedBento type="versions_guide" />
+                                        <CatalogInFeedBento
+                                            type={isShoeCategory ? "shoe_sizes_guide" : "versions_guide"}
+                                            isShoeCategory={isShoeCategory}
+                                        />
                                     )}
 
                                     {/* Bento 2: WhatsApp Concierge después del 16º producto */}
                                     {isAfterSixteen && productos.length >= 16 && (
-                                        <CatalogInFeedBento type="whatsapp_concierge" />
+                                        <CatalogInFeedBento
+                                            type="whatsapp_concierge"
+                                            isShoeCategory={isShoeCategory}
+                                        />
                                     )}
                                 </React.Fragment>
                             );
@@ -157,17 +169,24 @@ export default function ProductGridSection({
 
                     {/* 4. Botón Cargar Más */}
                     {productos.length < totalProducts && (
-                        <div className="flex flex-col items-center justify-center mt-12 pb-8">
+                        <div className="flex flex-col items-center justify-center mt-10 pb-8">
                             <span className="text-xs text-white/40 mb-3 font-medium">
-                                Mostrando {productos.length} de {totalProducts} prendas
+                                Mostrando {productos.length} de {totalProducts}{" "}
+                                {isShoeCategory ? "pares" : "prendas"}
                             </span>
                             <MainButton
                                 onClick={onLoadMore}
                                 disabled={loadingMore}
                                 isLoading={loadingMore}
-                                className="px-8 py-3.5 bg-white/10 hover:bg-white/20 text-white rounded-full font-bold uppercase tracking-widest text-xs backdrop-blur-md transition-all flex items-center gap-2 cursor-pointer border border-white/10 shadow-lg active:scale-95"
+                                className="px-7 py-3 bg-white/10 hover:bg-white/20 text-white rounded-full font-bold uppercase tracking-widest text-xs backdrop-blur-md transition-all flex items-center gap-2 cursor-pointer border border-white/10 shadow-lg active:scale-95"
                             >
-                                <span>{loadingMore ? "Cargando prendas..." : "Ver más camisetas"}</span>
+                                <span>
+                                    {loadingMore
+                                        ? "Cargando..."
+                                        : isShoeCategory
+                                        ? "Ver más modelos"
+                                        : "Ver más camisetas"}
+                                </span>
                                 {!loadingMore && <ArrowDown className="w-4 h-4" />}
                             </MainButton>
                         </div>

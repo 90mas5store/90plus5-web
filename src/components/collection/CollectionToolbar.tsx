@@ -40,7 +40,7 @@ export default function CollectionToolbar({
     const isFiltered = selectedTeam !== "all" || searchQuery.trim().length > 0;
 
     return (
-        <div className="sticky top-[var(--header-height,64px)] z-30 bg-[#07080a]/90 backdrop-blur-2xl border-b border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
+        <div className="relative z-10 bg-[#07080a] border-b border-white/[0.08]">
             {/* 🌟 Specular highlight en el borde superior de la barra de controles */}
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none" />
 

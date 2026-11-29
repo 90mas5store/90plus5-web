@@ -18,9 +18,11 @@ import ProductGalleryViewer from '@/components/product/ProductGalleryViewer';
 import ProductHeaderInfo from '@/components/product/ProductHeaderInfo';
 import ProductCustomizerOptions from '@/components/product/ProductCustomizerOptions';
 import ProductActionButtons from '@/components/product/ProductActionButtons';
+import ProductEditorialFooter from '@/components/product/ProductEditorialFooter';
 import StickyMobileBuyBar from '@/components/product/StickyMobileBuyBar';
 import RelatedProductsSection from '@/components/product/RelatedProductsSection';
 import { trackMetaViewContent } from '@/lib/analytics/metaPixel';
+import { isShoeProduct } from '@/lib/utils/shoeSizes';
 
 interface ProductoPersonalizarProps {
     product: CustomizerProduct;
@@ -129,6 +131,13 @@ export default function ProductoPersonalizar({
         return map[liga] || 'bg-primary/20';
     };
 
+    const isShoe = isShoeProduct({
+        categoryName: product.categories?.name,
+        categorySlug: product.categories?.slug,
+        productName: product.name,
+        availableSizes: (opciones?.tallas || []).map((t) => t.label),
+    });
+
     if (loading) return <ProductCustomizationSkeleton />;
 
     return (
@@ -136,7 +145,7 @@ export default function ProductoPersonalizar({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.3 }}
-            style={{ paddingTop: 'calc(var(--header-height, 4.5rem) + 1.25rem)' }}
+            style={{ paddingTop: 'calc(var(--header-height, 4.5rem) + 1rem)' }}
             className="min-h-dvh text-white pb-24 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-[#07080b]"
         >
             {/* 🌟 Apple Atmospheric Ambient Glows (§12 Materials & Depth) */}
@@ -147,8 +156,8 @@ export default function ProductoPersonalizar({
             <HeatmapBackground liga={producto.liga} opacity={0.06} />
 
             <div className="max-w-7xl mx-auto relative z-10">
-                {/* 🧭 Navegación Apple Frosted Pill */}
-                <div className="mb-6 flex items-center gap-3">
+                {/* 🧭 Navegación Compacta (1 sola línea para maximizar primer pantallazo) */}
+                <div className="mb-3.5 lg:mb-5 flex items-center gap-3">
                     <button
                         onClick={() => router.back()}
                         aria-label="Regresar"
@@ -165,9 +174,10 @@ export default function ProductoPersonalizar({
                     )}
                 </div>
 
-                <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-start">
-                    {/* 🖼️ SECCIÓN IZQUIERDA: GALERÍA DE IMÁGENES (Sticky en Desktop) */}
-                    <div className="lg:col-span-7 lg:sticky lg:top-24 flex flex-col gap-4">
+                {/* 🏛️ Proporción Áurea 7 / 5 (Escenario Editorial + Configurador en 1 pantalla) */}
+                <div className="relative grid lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 xl:gap-10 items-start">
+                    {/* 🖼️ COLUMNA IZQUIERDA (7 cols): Galería Protagonista + Detalles y Sellos */}
+                    <div className="relative lg:col-span-7 flex flex-col gap-5">
                         <ProductGalleryViewer
                             galleryImages={galleryImages}
                             activeImageIdx={activeImageIdx}
@@ -189,27 +199,24 @@ export default function ProductoPersonalizar({
                             manualPauseUntilRef={manualPauseUntilRef}
                         />
 
-                        {/* Encabezado e Info de Producto — solo en móviles */}
-                        <ProductHeaderInfo
-                            producto={producto}
-                            precioConRecargo={precioConRecargo}
-                            precioOriginalActual={precioOriginalActual}
-                            tallaSeleccionada={tallaSeleccionada}
-                            liveMatch={liveMatch}
-                            showLiveBanner={showLiveBanner}
-                            isMobile={true}
-                        />
+                        {/* Descripción + 3 Sellos de Confianza en PC (equilibra altura y elimina vacío) */}
+                        <div className="hidden lg:block">
+                            <ProductEditorialFooter
+                                descripcion={producto.descripcion}
+                                isShoe={isShoe}
+                            />
+                        </div>
                     </div>
 
-                    {/* ⚙️ SECCIÓN DERECHA: APPLE STUDIO CONFIGURATOR */}
-                    <div className="lg:col-span-5 flex flex-col gap-5 p-5 sm:p-7 rounded-[2.2rem] bg-gradient-to-b from-[#13151c]/90 via-[#0e0f14]/90 to-[#090a0d]/90 backdrop-blur-2xl border border-white/[0.08] shadow-[0_20px_60px_rgba(0,0,0,0.6)] relative overflow-hidden">
+                    {/* ⚙️ COLUMNA DERECHA (5 cols): Ficha Unificada & Configurador Screenshot-Ready */}
+                    <div className="relative lg:col-span-5 flex flex-col gap-4 sm:gap-5 p-4 sm:p-6 rounded-2xl sm:rounded-3xl lg:rounded-[2rem] bg-gradient-to-b from-[#13151c]/90 via-[#0e0f14]/90 to-[#090a0d]/90 backdrop-blur-2xl border border-white/[0.08] shadow-[0_20px_60px_rgba(0,0,0,0.6)] overflow-hidden">
                         {/* 🌟 Specular Top Highlight */}
                         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
 
                         {/* Ambient Subtle Glow */}
                         <div className="absolute -top-24 -right-24 w-60 h-60 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
 
-                        {/* Encabezado e Info de Producto — solo en desktop */}
+                        {/* Encabezado Unificado (Móvil y PC en una sola superficie coherente) */}
                         <ProductHeaderInfo
                             producto={producto}
                             precioConRecargo={precioConRecargo}
@@ -217,12 +224,9 @@ export default function ProductoPersonalizar({
                             tallaSeleccionada={tallaSeleccionada}
                             liveMatch={liveMatch}
                             showLiveBanner={showLiveBanner}
-                            isMobile={false}
                         />
 
-                        <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-
-                        {/* Selectores de Versión, Talla, Parche y Dorsal */}
+                        {/* Selectores de Color, Versión, Talla y Acordeón Compacto de Dorsal/Parches */}
                         <ProductCustomizerOptions
                             producto={producto}
                             productRaw={product}
@@ -249,17 +253,26 @@ export default function ProductoPersonalizar({
                             setNombrePersonalizado={setNombrePersonalizado}
                         />
 
-                        {/* Botones de Acción (Añadir al Carrito + Presumir / WhatsApp + Micro-tarjetas de Confianza) */}
+                        {/* Botón Principal + Compartir */}
                         <ProductActionButtons
                             precioConRecargo={precioConRecargo}
                             isAdding={isAdding}
                             copied={copied}
                             shareCount={shareCount}
+                            isShoe={isShoe}
                             onAddToCart={handleAddToCart}
                             onShare={handleShare}
                             onShareWhatsApp={handleShareWhatsApp}
                         />
                     </div>
+                </div>
+
+                {/* Descripción + 3 Sellos de Confianza en Móvil (debajo del configurador) */}
+                <div className="mt-4 lg:hidden">
+                    <ProductEditorialFooter
+                        descripcion={producto.descripcion}
+                        isShoe={isShoe}
+                    />
                 </div>
 
                 {/* 🔗 PRODUCTOS RELACIONADOS (Official Apple ProductCard Grid) */}

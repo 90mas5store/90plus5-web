@@ -47,6 +47,9 @@ export function useEditProductForm(id: string) {
         allows_customization: true,
         sort_order: 0,
         season: '',
+        model_group: '',
+        color_name: '',
+        color_hex: '',
     });
 
     // 1️⃣ Catálogos
@@ -59,6 +62,8 @@ export function useEditProductForm(id: string) {
         allPatches,
         availableVersions,
         featuredProducts,
+        existingModelGroups,
+        existingColors,
         filteredSizes,
         filteredPatches,
         addTeam,
@@ -92,6 +97,7 @@ export function useEditProductForm(id: string) {
         toggleVariantSize,
         applyAdultPreset,
         applySinglePreset,
+        applyShoePreset,
         variantToDelete,
         setVariantToDelete,
     } = useProductVariantsManager(filteredSizes);
@@ -304,6 +310,8 @@ export function useEditProductForm(id: string) {
         allSizes,
         availableVersions,
         featuredProducts,
+        existingModelGroups,
+        existingColors,
         filteredSizes,
         filteredPatches,
         addSize,
@@ -322,6 +330,7 @@ export function useEditProductForm(id: string) {
         toggleVariantSize,
         applyAdultPreset,
         applySinglePreset,
+        applyShoePreset,
         variantToDelete,
         setVariantToDelete,
         productPatches,

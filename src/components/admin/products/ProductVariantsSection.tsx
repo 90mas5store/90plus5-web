@@ -19,6 +19,7 @@ interface ProductVariantsSectionProps {
     onToggleVariantSize: (tempId: string, sizeId: string) => void;
     onApplyAdultPreset?: () => void;
     onApplySinglePreset?: (version: string, defaultPrice?: number) => void;
+    onApplyShoePreset?: () => void;
     onQuickCreateSize?: (size: AdminSize) => void;
 }
 
@@ -98,6 +99,7 @@ export default function ProductVariantsSection({
     onToggleVariantSize,
     onApplyAdultPreset,
     onApplySinglePreset,
+    onApplyShoePreset,
     onQuickCreateSize,
 }: ProductVariantsSectionProps) {
     const [quickSizeModalVariantId, setQuickSizeModalVariantId] = useState<string | null>(null);
@@ -176,35 +178,55 @@ export default function ProductVariantsSection({
                         <DollarSign className="w-5 h-5 text-emerald-400" />
                     </div>
                     <div>
-                        <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">Variantes y Precios</h2>
+                        <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                            {defaultTab === 'shoes' ? 'Precio Único y Corrida de Tallas' : 'Variantes y Precios'}
+                        </h2>
                         <p className="text-xs text-zinc-400">
-                            Administra versiones (Jugador, Fan, Retro) y sus tallas/precios con flexibilidad total.
+                            {defaultTab === 'shoes'
+                                ? 'Configura el precio único del modelo y marca las tallas disponibles (en la tienda el comprador alterna entre US y EU).'
+                                : 'Administra versiones (Jugador, Fan, Retro) y sus tallas/precios con flexibilidad total.'}
                         </p>
                     </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    {onApplyAdultPreset && (
-                        <button
-                            type="button"
-                            onClick={onApplyAdultPreset}
-                            className="bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-[0.97] text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
-                            title="Genera Versión Fan (L 1,200) y Player (L 1,500) con tallas completas"
-                        >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>Preset Adulto Oficial</span>
-                        </button>
-                    )}
-                    {onApplySinglePreset && (
-                        <button
-                            type="button"
-                            onClick={() => onApplySinglePreset('Retro', 1300)}
-                            className="bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.97] text-amber-400 border border-amber-500/30 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
-                            title="Genera Versión Retro con tallas completas"
-                        >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>Preset Retro</span>
-                        </button>
+                    {defaultTab === 'shoes' ? (
+                        onApplyShoePreset && (
+                            <button
+                                type="button"
+                                onClick={onApplyShoePreset}
+                                className="bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-[0.97] text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                                title="Configura una única variante Estándar con corrida de tallas de calzado"
+                            >
+                                <Footprints className="w-3.5 h-3.5" />
+                                <span>Preset Tenis (Precio Único)</span>
+                            </button>
+                        )
+                    ) : (
+                        <>
+                            {onApplyAdultPreset && (
+                                <button
+                                    type="button"
+                                    onClick={onApplyAdultPreset}
+                                    className="bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-[0.97] text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                                    title="Genera Versión Fan (L 1,200) y Player (L 1,500) con tallas completas"
+                                >
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                    <span>Preset Adulto Oficial</span>
+                                </button>
+                            )}
+                            {onApplySinglePreset && (
+                                <button
+                                    type="button"
+                                    onClick={() => onApplySinglePreset('Retro', 1300)}
+                                    className="bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.97] text-amber-400 border border-amber-500/30 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                                    title="Genera Versión Retro con tallas completas"
+                                >
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                    <span>Preset Retro</span>
+                                </button>
+                            )}
+                        </>
                     )}
                     <button
                         type="button"
@@ -603,6 +625,32 @@ export default function ProductVariantsSection({
                                                                 title="Escala 7 a 12"
                                                             >
                                                                 ⚡ 7 - 12
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    handleBatchSelect(variant.tempId, [
+                                                                        '5',
+                                                                        '5.5',
+                                                                        '6',
+                                                                        '6.5',
+                                                                        '7',
+                                                                        '7.5',
+                                                                        '8',
+                                                                        '8.5',
+                                                                        '9',
+                                                                        '9.5',
+                                                                        '10',
+                                                                        '10.5',
+                                                                        '11',
+                                                                        '11.5',
+                                                                        '12',
+                                                                    ])
+                                                                }
+                                                                className="text-[10px] font-bold text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 rounded-lg transition-all border border-emerald-500/20 cursor-pointer active:scale-[0.96]"
+                                                                title="Toda la corrida 5 a 12"
+                                                            >
+                                                                ⚡ Todas (5 - 12)
                                                             </button>
                                                         </>
                                                     );

@@ -3,6 +3,7 @@
 import { Filter, X, RotateCcw } from 'lucide-react';
 import { CatalogFilters } from './CatalogFilterPanel';
 import { PRICE_LABEL_MAP, SORT_LABEL_MAP } from '@/constants/catalogo';
+import { convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
 
 interface ActiveFilterChipsProps {
     queryParam: string | null;
@@ -19,6 +20,7 @@ interface ActiveFilterChipsProps {
     onRemoveSeason: () => void;
     onRemoveGender: () => void;
     onRemovePrice: () => void;
+    onRemoveSize?: () => void;
     onRemoveSort: () => void;
     onClearAll: () => void;
 }
@@ -38,6 +40,7 @@ export default function ActiveFilterChips({
     onRemoveSeason,
     onRemoveGender,
     onRemovePrice,
+    onRemoveSize,
     onRemoveSort,
     onClearAll,
 }: ActiveFilterChipsProps) {
@@ -47,13 +50,13 @@ export default function ActiveFilterChips({
     const displayTeamName = isUuid(teamName) ? null : teamName;
     const displayBrandName = isUuid(brandName) ? null : brandName;
 
-    // Solo mostrar barra de filtros activos si hay filtros secundarios reales aplicados (búsqueda, género, precio, temporada).
-    // La liga y el club ya son visiblemente activos en el Hero y en el riel de navegación superior.
+    // Solo mostrar barra de filtros activos si hay filtros secundarios reales aplicados (búsqueda, género, precio, temporada, talla).
     const hasActiveFilters = Boolean(
         queryParam ||
         filters.season ||
         filters.gender ||
-        filters.priceRange
+        filters.priceRange ||
+        filters.size
     );
 
     if (!hasActiveFilters) return null;
@@ -64,8 +67,8 @@ export default function ActiveFilterChips({
         'w-4 h-4 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white/70 hover:text-white cursor-pointer ml-0.5';
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-3 mb-2">
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 mt-3 mb-2">
+            <div className="relative flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
                 <div className="flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-white/40 shrink-0 mr-1">
                     <Filter className="w-3 h-3 text-primary" />
                     <span>Filtros activos:</span>
@@ -140,6 +143,22 @@ export default function ActiveFilterChips({
                     <span className={chipClass}>
                         <span>{PRICE_LABEL_MAP[filters.priceRange] || filters.priceRange}</span>
                         <button onClick={onRemovePrice} className={closeBtnClass} title="Eliminar precio">
+                            <X className="w-2.5 h-2.5" />
+                        </button>
+                    </span>
+                )}
+
+                {filters.size && onRemoveSize && (
+                    <span className={chipClass}>
+                        <span>
+                            {(() => {
+                                const conv = convertShoeSizeLabel(filters.size, 'US', filters.gender);
+                                return conv.isShoeNumeric
+                                    ? `Talla ${conv.usLabel} US (${conv.euLabel} EU)`
+                                    : `Talla ${filters.size}`;
+                            })()}
+                        </span>
+                        <button onClick={onRemoveSize} className={closeBtnClass} title="Eliminar talla">
                             <X className="w-2.5 h-2.5" />
                         </button>
                     </span>

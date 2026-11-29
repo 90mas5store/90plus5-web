@@ -8,6 +8,7 @@ import { trackMetaAddToCart } from '@/lib/analytics/metaPixel';
 import { useProductDorsal } from '@/hooks/product-customizer/useProductDorsal';
 import { useProductOptions } from '@/hooks/product-customizer/useProductOptions';
 import { useProductShare } from '@/hooks/product-customizer/useProductShare';
+import { convertShoeSizeLabel, isShoeProduct } from '@/lib/utils/shoeSizes';
 
 interface UseProductCustomizerProps {
     product: CustomizerProduct;
@@ -105,11 +106,27 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
     // 🛒 Añadir al carrito
     const handleAddToCart = () => {
         if (!versionSeleccionada || !tallaSeleccionada) {
-            toast.warning('Por favor, selecciona versión y talla');
+            const hasMultipleVersions =
+                (opciones?.versiones?.length || 0) > 1 ||
+                (opciones?.versiones?.length === 1 &&
+                    opciones.versiones[0].label !== 'Estandar' &&
+                    opciones.versiones[0].label !== 'Estándar');
+            toast.warning(
+                hasMultipleVersions && !versionSeleccionada
+                    ? 'Por favor, selecciona versión y talla'
+                    : 'Por favor, elegí tu talla'
+            );
             return;
         }
 
         const { dorsalNumero, dorsalNombre, playerId } = getDorsalDetails();
+        const isShoe = isShoeProduct({
+            categoryName: product.categories?.name,
+            categorySlug: product.categories?.slug,
+            productName: product.name,
+            availableSizes: (opciones?.tallas || []).map((t) => t.label),
+        });
+        const colorLabel = product.color_name || producto.color_name || undefined;
 
         setIsAdding(true);
 
@@ -119,6 +136,8 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
                 modelo: producto.modelo,
                 equipo: producto.equipo,
                 liga: producto.liga || '',
+                tipo: isShoe ? 'calzado' : undefined,
+                color: colorLabel,
                 version: versionSeleccionada.label,
                 talla: tallaSeleccionada.label,
                 parche: parcheSeleccionado?.label || null,
@@ -133,8 +152,17 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
                 cantidad: 1,
             });
 
-            const customization = dorsalNombre ? `${dorsalNumero} · ${dorsalNombre}` : null;
-            toast.cartSuccess(`${producto.equipo} ${producto.modelo}`, tallaSeleccionada.label, customization);
+            const shoeConv = isShoe
+                ? convertShoeSizeLabel(tallaSeleccionada.label, 'US', product.gender, product.brands?.name)
+                : null;
+            const toastSizeLabel =
+                shoeConv && shoeConv.isShoeNumeric
+                    ? `${shoeConv.usLabel} US (${shoeConv.euLabel} EU)`
+                    : tallaSeleccionada.label;
+            const customization = dorsalNombre
+                ? `${dorsalNumero} · ${dorsalNombre}`
+                : colorLabel || null;
+            toast.cartSuccess(`${producto.equipo} ${producto.modelo}`, toastSizeLabel, customization);
 
             // 🎯 Meta Pixel: AddToCart event
             trackMetaAddToCart({

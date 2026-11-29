@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Image from "next/image";
-import { Sparkles, Trophy, ShieldCheck, Truck, ArrowLeft } from "lucide-react";
+import { Sparkles, Trophy, Footprints, ShieldCheck, Truck, ArrowLeft } from "lucide-react";
 import { getLeagueLogoUrl } from "@/lib/leagueLogos";
 
 interface CatalogHeroProProps {
@@ -31,6 +31,10 @@ export default function CatalogHeroPro({
     onClearFilter,
 }: CatalogHeroProProps) {
     const isFiltered = Boolean(teamName || leagueName || brandName || categorySlug);
+    const isShoeCategory = Boolean(
+        (categorySlug && /tenis|calzado|zapato|sneaker/i.test(categorySlug)) ||
+            (categoryName && /tenis|calzado|zapato|sneaker/i.test(categoryName))
+    );
 
     // Determinar título dinámico limpio
     const heroTitle = useMemo(() => {
@@ -77,8 +81,12 @@ export default function CatalogHeroPro({
                                     />
                                 </div>
                             ) : (
-                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                                    <Trophy className="w-5 h-5" />
+                                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+                                    {isShoeCategory ? (
+                                        <Footprints className="w-5 h-5" />
+                                    ) : (
+                                        <Trophy className="w-5 h-5" />
+                                    )}
                                 </div>
                             )}
 
@@ -87,20 +95,26 @@ export default function CatalogHeroPro({
                                     {heroTitle}
                                 </h1>
                                 <p className="text-xs text-white/50 font-medium">
-                                    {typeof totalProducts === "number" ? `${totalProducts} prendas oficiales disponibles` : "Colección oficial"}
+                                    {typeof totalProducts === "number"
+                                        ? isShoeCategory
+                                            ? `${totalProducts} ${totalProducts === 1 ? "par disponible" : "pares disponibles"}`
+                                            : `${totalProducts} ${totalProducts === 1 ? "prenda oficial disponible" : "prendas oficiales disponibles"}`
+                                        : "Colección oficial"}
                                 </p>
                             </div>
                         </div>
 
-                        {/* Enlace único para volver a todas las ligas */}
+                        {/* Enlace único contextual */}
                         {(onClearLeague || onClearFilter) && (
                             <button
-                                onClick={onClearLeague || onClearFilter}
+                                onClick={leagueName && onClearLeague ? onClearLeague : onClearFilter}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/80 hover:text-white text-xs font-semibold backdrop-blur-md transition-all active:scale-95 cursor-pointer shrink-0"
                             >
                                 <ArrowLeft className="w-3.5 h-3.5" />
-                                <span className="hidden sm:inline">Ver todas las ligas</span>
-                                <span className="sm:hidden">Todas</span>
+                                <span className="hidden sm:inline">
+                                    {leagueName ? "Ver todas las ligas" : "Ver todo el catálogo"}
+                                </span>
+                                <span className="sm:hidden">Todo</span>
                             </button>
                         )}
                     </div>

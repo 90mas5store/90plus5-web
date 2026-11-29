@@ -59,7 +59,7 @@ export default function CatalogFilterModal({
         };
     }, [isOpen]);
 
-    const activeFilterCount = [filters.gender, filters.priceRange, filters.season].filter(Boolean).length;
+    const activeFilterCount = [filters.gender, filters.priceRange, filters.season, filters.size].filter(Boolean).length;
 
     const handleReset = () => {
         onFiltersChange({
@@ -67,6 +67,7 @@ export default function CatalogFilterModal({
             gender: null,
             priceRange: null,
             season: null,
+            size: null,
         });
     };
 

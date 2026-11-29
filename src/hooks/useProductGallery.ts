@@ -228,13 +228,36 @@ export function useProductGallery(product: CustomizerProduct) {
         const lensWidth = lensRef.current.offsetWidth;
         const lensHeight = lensRef.current.offsetHeight;
 
+        // Obtener dimensiones intrínsecas reales de la imagen activa para evitar cualquier deformación
+        const activeImgEl = containerRef.current.querySelector<HTMLImageElement>(
+            `img[data-gallery-idx="${activeImageIdx}"]`
+        );
+        const natW = activeImgEl?.naturalWidth || rect.width;
+        const natH = activeImgEl?.naturalHeight || rect.height;
+        const resolvedSrc = activeImgEl?.currentSrc || activeImage;
+
+        // Proyección exacta de `object-cover` centrada dentro del contenedor
+        const coverScale = Math.max(rect.width / natW, rect.height / natH);
+        const renderedW = natW * coverScale;
+        const renderedH = natH * coverScale;
+        const offsetX = (rect.width - renderedW) / 2;
+        const offsetY = (rect.height - renderedH) / 2;
+
+        const ZOOM = 2.15;
+        const imgX = x - offsetX;
+        const imgY = y - offsetY;
+
         window.requestAnimationFrame(() => {
             if (lensRef.current) {
+                if (resolvedSrc && lensRef.current.dataset.bgSrc !== resolvedSrc) {
+                    lensRef.current.style.backgroundImage = `url("${resolvedSrc}")`;
+                    lensRef.current.dataset.bgSrc = resolvedSrc;
+                }
                 lensRef.current.style.left = `${x - lensWidth / 2}px`;
                 lensRef.current.style.top = `${y - lensHeight / 2}px`;
-                lensRef.current.style.backgroundSize = `${rect.width * 2}px ${rect.height * 2}px`;
-                const bgX = -(x * 2 - lensWidth / 2);
-                const bgY = -(y * 2 - lensHeight / 2);
+                lensRef.current.style.backgroundSize = `${renderedW * ZOOM}px ${renderedH * ZOOM}px`;
+                const bgX = lensWidth / 2 - imgX * ZOOM;
+                const bgY = lensHeight / 2 - imgY * ZOOM;
                 lensRef.current.style.backgroundPosition = `${bgX}px ${bgY}px`;
             }
         });

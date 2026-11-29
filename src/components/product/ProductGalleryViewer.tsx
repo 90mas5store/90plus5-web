@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from '@/lib/motion';
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductImage from '@/components/ProductImage';
 import { CustomizerProduct } from '@/types/productCustomizer';
 
@@ -47,30 +47,68 @@ export default function ProductGalleryViewer({
     manualPauseUntilRef,
 }: ProductGalleryViewerProps) {
     return (
-        <div className="flex flex-col gap-4">
+        <div className="relative flex flex-col md:flex-row items-start gap-3 sm:gap-3.5">
+            {/* Riel vertical de miniaturas en Desktop */}
+            {galleryImages.length > 1 && (
+                <div className="hidden md:flex md:flex-col gap-2.5 shrink-0 max-h-[590px] overflow-y-auto scrollbar-hide pr-0.5">
+                    {galleryImages.map((imgSrc, idx) => {
+                        const isSelected = activeImageIdx === idx;
+                        return (
+                            <button
+                                key={idx}
+                                type="button"
+                                onClick={() => {
+                                    setActiveImageIdx(idx);
+                                    manualPauseUntilRef.current = Date.now() + 8000;
+                                }}
+                                className={`relative shrink-0 w-16 h-16 rounded-2xl overflow-hidden border transition-all duration-200 active:scale-95 cursor-pointer ${
+                                    isSelected
+                                        ? 'border-primary ring-1 ring-primary/50 shadow-[0_4px_16px_rgba(229,9,20,0.35)] opacity-100'
+                                        : 'border-white/10 hover:border-white/30 opacity-60 hover:opacity-100'
+                                }`}
+                                aria-label={`Ver imagen ${idx + 1}`}
+                            >
+                                {isSelected && (
+                                    <div className="absolute inset-x-0 top-0 h-px bg-white/50 z-10 pointer-events-none" />
+                                )}
+                                <ProductImage
+                                    src={imgSrc}
+                                    alt={`Vista ${idx + 1}`}
+                                    width={64}
+                                    height={64}
+                                    quality={75}
+                                    loading="eager"
+                                    className="w-full h-full object-cover bg-black/40"
+                                />
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* Visor Principal Protagonista: ancho completo en móvil (1:1.05) y escenario 4:4.5 en PC */}
             <motion.div
-                initial={{ opacity: 0, scale: 0.97 }}
+                initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                className="relative w-full aspect-[4/5] max-w-lg lg:max-w-none mx-auto rounded-[2.2rem] sm:rounded-[2.6rem] overflow-hidden border border-white/[0.08] bg-[#0b0c10]/90 shadow-[0_20px_60px_rgba(0,0,0,0.7)] group cursor-crosshair select-none"
+                transition={{ type: 'spring', damping: 26, stiffness: 240 }}
+                className="relative w-full flex-1 aspect-[1/1.05] md:aspect-[4/4.5] max-w-[460px] md:max-w-none md:max-h-[600px] mx-auto rounded-2xl sm:rounded-3xl lg:rounded-[2rem] overflow-hidden border border-white/[0.08] bg-[#0b0c10]/90 shadow-[0_20px_56px_rgba(0,0,0,0.68)] group cursor-crosshair select-none"
                 ref={combinedContainerRef}
                 onMouseMove={handleZoomMove}
                 onMouseEnter={handleEnter}
                 onMouseLeave={handleLeave}
-                style={{ touchAction: 'none' }}
+                style={{ touchAction: imgScale > 1 ? 'none' : 'pan-y' }}
             >
-                {/* 🌟 Specular Top Highlight (§12 Apple Design) */}
-                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent z-20 pointer-events-none" />
+                {/* Specular Top Highlight */}
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent z-20 pointer-events-none" />
 
-                {/* Ambient Subtle Vignette */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 pointer-events-none z-[2]" />
-
-                {/* Todas las imágenes pre-cargadas en el DOM */}
+                {/* Imágenes pre-cargadas (sin scale en hover para que la lupa mantenga registro 1:1 exacto) */}
                 {galleryImages.map((imgSrc, idx) => (
                     <div
                         key={imgSrc || idx}
-                        className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${
-                            activeImageIdx === idx ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
+                        className={`absolute inset-0 transition-opacity duration-400 ease-out ${
+                            activeImageIdx === idx
+                                ? 'opacity-100 z-[1]'
+                                : 'opacity-0 z-0 pointer-events-none'
                         }`}
                     >
                         <div
@@ -91,46 +129,41 @@ export default function ProductGalleryViewer({
                                 src={imgSrc}
                                 alt={idx === 0 ? producto.modelo || 'Producto' : `Vista ${idx + 1}`}
                                 width={900}
-                                height={1125}
+                                height={1012}
                                 priority={idx === 0}
                                 loading="eager"
-                                quality={95}
-                                sizes="(max-width: 1024px) 100vw, 60vw"
-                                className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                                quality={92}
+                                dataGalleryIdx={idx}
+                                sizes="(max-width: 768px) 94vw, (max-width: 1280px) 52vw, 620px"
+                                className="w-full h-full object-cover object-center"
                             />
                         </div>
                     </div>
                 ))}
 
-                {/* Blur Overlay */}
+                {/* Atenuación sutil limpia (sin blur pesado que ensucie el producto de fondo) */}
                 <div
                     ref={blurRef}
-                    className="absolute inset-0 z-[2] backdrop-blur-[6px] opacity-0 transition-opacity duration-300 pointer-events-none"
+                    className="absolute inset-0 z-[2] bg-black/15 opacity-0 transition-opacity duration-200 pointer-events-none"
                 />
 
-                {/* Lens Zoom */}
+                {/* Lupa Óptica con relación de aspecto nativa preservada */}
                 <div
                     ref={lensRef}
-                    className="absolute w-48 h-48 md:w-64 md:h-64 rounded-full pointer-events-none border-2 border-white/60 shadow-[0_0_35px_rgba(229,9,20,0.5)] opacity-0 transition-opacity duration-300 z-20 will-change-transform"
+                    className="absolute w-44 h-44 md:w-52 md:h-52 rounded-full pointer-events-none border border-white/50 shadow-[0_12px_36px_rgba(0,0,0,0.65)] bg-no-repeat opacity-0 transition-opacity duration-150 z-20 will-change-transform"
                     style={{
-                        backgroundImage: `url(${activeImage})`,
+                        backgroundImage: activeImage ? `url("${activeImage}")` : undefined,
                     }}
                 />
 
-                {/* Badge de Zoom — solo desktop */}
-                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 bg-black/60 backdrop-blur-xl rounded-full border border-white/15 hidden md:flex items-center gap-2 opacity-70 group-hover:opacity-100 transition-all duration-300 shadow-lg">
-                    <Info className="w-3.5 h-3.5 text-primary" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/90">Pasa el mouse para zoom</span>
-                </div>
-
-                {/* Image counter badge — solo desktop */}
+                {/* Contador discreto — solo desktop */}
                 {galleryImages.length > 1 && (
-                    <div className="absolute top-4 right-4 px-3 py-1 bg-black/60 backdrop-blur-xl rounded-full border border-white/15 text-xs font-mono font-bold text-white/90 hidden md:flex shadow-lg">
+                    <div className="absolute top-3 right-3 px-2.5 py-0.5 bg-black/55 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-mono font-semibold text-white/85 hidden md:flex z-20 pointer-events-none">
                         {activeImageIdx + 1} / {galleryImages.length}
                     </div>
                 )}
 
-                {/* Flechas de navegación Apple Style */}
+                {/* Flechas compactas de navegación */}
                 {galleryImages.length > 1 && (
                     <>
                         <button
@@ -140,9 +173,9 @@ export default function ProductGalleryViewer({
                                 goToPrev();
                             }}
                             aria-label="Imagen anterior"
-                            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 md:w-11 md:h-11 rounded-full bg-black/60 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white/90 hover:text-white hover:bg-black/80 hover:border-white/40 transition-all duration-200 opacity-80 md:opacity-0 md:group-hover:opacity-100 active:scale-90 cursor-pointer shadow-xl"
+                            className="absolute left-2.5 top-1/2 -translate-y-1/2 z-30 w-8 h-8 md:w-9 md:h-9 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 flex items-center justify-center text-white/85 hover:text-white hover:bg-black/80 transition-all duration-200 opacity-85 md:opacity-0 md:group-hover:opacity-100 active:scale-90 cursor-pointer shadow-lg"
                         >
-                            <ChevronLeft className="w-5 h-5" />
+                            <ChevronLeft className="w-4 h-4" />
                         </button>
                         <button
                             type="button"
@@ -151,26 +184,29 @@ export default function ProductGalleryViewer({
                                 goToNext();
                             }}
                             aria-label="Imagen siguiente"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 md:w-11 md:h-11 rounded-full bg-black/60 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white/90 hover:text-white hover:bg-black/80 hover:border-white/40 transition-all duration-200 opacity-80 md:opacity-0 md:group-hover:opacity-100 active:scale-90 cursor-pointer shadow-xl"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30 w-8 h-8 md:w-9 md:h-9 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 flex items-center justify-center text-white/85 hover:text-white hover:bg-black/80 transition-all duration-200 opacity-85 md:opacity-0 md:group-hover:opacity-100 active:scale-90 cursor-pointer shadow-lg"
                         >
-                            <ChevronRight className="w-5 h-5" />
+                            <ChevronRight className="w-4 h-4" />
                         </button>
                     </>
                 )}
 
-                {/* Hint de gestos — solo mobile */}
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1 bg-black/70 backdrop-blur-md rounded-full border border-white/15 flex md:hidden items-center pointer-events-none shadow-md">
-                    <span className="text-[10px] text-white/80 font-medium tracking-tight whitespace-nowrap">
-                        {imgScale > 1 ? '↕ Arrastra para moverte · doble tap para salir' : 'Desliza · pellizca · doble tap'}
-                    </span>
-                </div>
+                {/* Aviso discreto solo cuando hay zoom táctil activo en móvil */}
+                {imgScale > 1 && (
+                    <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 px-2.5 py-0.5 bg-black/75 backdrop-blur-md rounded-full border border-white/15 flex md:hidden items-center pointer-events-none shadow-md">
+                        <span className="text-[10px] text-white/85 font-medium tracking-tight whitespace-nowrap">
+                            Doble toque para salir del zoom
+                        </span>
+                    </div>
+                )}
 
-                {/* Dot indicators en Cápsula Apple — solo mobile */}
+                {/* Indicadores de puntos en móvil */}
                 {galleryImages.length > 1 && (
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 flex md:hidden gap-1.5 shadow-lg">
+                    <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-30 px-2 py-1 rounded-full bg-black/55 backdrop-blur-xl border border-white/10 flex md:hidden gap-1.5 shadow-md">
                         {galleryImages.map((_, idx) => (
                             <button
                                 key={idx}
+                                type="button"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setActiveImageIdx(idx);
@@ -179,20 +215,20 @@ export default function ProductGalleryViewer({
                                 aria-label={`Imagen ${idx + 1}`}
                                 className={`rounded-full transition-all duration-300 ${
                                     activeImageIdx === idx
-                                        ? 'w-5 h-2 bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]'
-                                        : 'w-2 h-2 bg-white/40 hover:bg-white/60'
+                                        ? 'w-4 h-1.5 bg-white'
+                                        : 'w-1.5 h-1.5 bg-white/40 hover:bg-white/60'
                                 }`}
                             />
                         ))}
                     </div>
                 )}
 
-                {/* Barra de progreso auto-rotate */}
+                {/* Línea sutil de avance automático */}
                 {galleryImages.length > 1 && !isHoveringImage && (
-                    <div className="absolute bottom-0 left-0 w-full h-[2px] bg-white/10 z-30">
+                    <div className="absolute bottom-0 left-0 w-full h-[1.5px] bg-white/[0.08] z-20">
                         <div
                             key={activeImageIdx}
-                            className="h-full bg-primary/70 rounded-full"
+                            className="h-full bg-primary/60"
                             style={{
                                 animation: 'gallery-progress 5s linear infinite',
                             }}
@@ -200,41 +236,6 @@ export default function ProductGalleryViewer({
                     </div>
                 )}
             </motion.div>
-
-            {/* Thumbnails con Estilo Apple Focus — solo desktop */}
-            {galleryImages.length > 1 && (
-                <div className="hidden md:flex gap-3 overflow-x-auto pb-1 scrollbar-thin">
-                    {galleryImages.map((imgSrc, idx) => {
-                        const isSelected = activeImageIdx === idx;
-                        return (
-                            <button
-                                key={idx}
-                                onClick={() => setActiveImageIdx(idx)}
-                                className={`relative shrink-0 w-20 h-20 rounded-2xl overflow-hidden border transition-all duration-300 active:scale-95 cursor-pointer ${
-                                    isSelected
-                                        ? 'border-primary ring-2 ring-primary/40 shadow-[0_4px_16px_rgba(229,9,20,0.35)] scale-105'
-                                        : 'border-white/10 hover:border-white/30 hover:scale-[1.02] opacity-70 hover:opacity-100'
-                                }`}
-                                aria-label={`Ver imagen ${idx + 1}`}
-                            >
-                                {isSelected && (
-                                    <div className="absolute inset-x-0 top-0 h-px bg-white/50 z-10 pointer-events-none" />
-                                )}
-                                <ProductImage
-                                    src={imgSrc}
-                                    alt={`Vista ${idx + 1}`}
-                                    width={80}
-                                    height={80}
-                                    quality={75}
-                                    loading="eager"
-                                    className="w-full h-full object-cover bg-black/40"
-                                />
-                            </button>
-                        );
-                    })}
-                </div>
-            )}
         </div>
     );
 }
-

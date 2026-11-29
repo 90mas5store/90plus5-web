@@ -131,6 +131,7 @@ export default async function CatalogoPage({ searchParams }: Props) {
   const temporadaParam = getSingleParam("temporada") || getSingleParam("season");
   const generoParam = getSingleParam("genero") || getSingleParam("gender");
   const precioParam = getSingleParam("precio") || getSingleParam("price");
+  const tallaParam = getSingleParam("talla") || getSingleParam("size");
   const ordenParam = (getSingleParam("orden") || getSingleParam("sortBy") || getSingleParam("sort")) as import('../../components/catalogo/CatalogFilterPanel').SortOption | undefined;
   const equipoParam = getSingleParam("equipo") || getSingleParam("team");
   const marcaParam = getSingleParam("marca") || getSingleParam("brand");
@@ -218,6 +219,7 @@ export default async function CatalogoPage({ searchParams }: Props) {
       brandId: brandId || marcaParam,
       gender: generoParam,
       season: temporadaParam,
+      size: tallaParam,
       version: versionParam,
       sortBy: ordenParam,
       priceMin,

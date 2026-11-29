@@ -18,6 +18,7 @@ import {
     FileText,
 } from 'lucide-react';
 import { AdminProductFormData, CatalogItem } from '@/types/adminProduct';
+import SneakerSilhouetteColorCard, { AdminColorOption } from './SneakerSilhouetteColorCard';
 
 interface ProductGeneralInfoSectionProps {
     formData: AdminProductFormData;
@@ -38,6 +39,9 @@ interface ProductGeneralInfoSectionProps {
     }[];
     currentProductId?: string;
     suggestedBrandName?: string | null;
+    existingModelGroups?: string[];
+    existingColors?: AdminColorOption[];
+    onSetFields?: (patch: Partial<AdminProductFormData>) => void;
     onApplySeasonMove?: (cleanName: string, season: string) => void;
     onOpenNewTeam?: () => void;
     onOpenNewBrand?: () => void;
@@ -56,10 +60,20 @@ export default function ProductGeneralInfoSection({
     featuredProducts = [],
     currentProductId,
     suggestedBrandName,
+    existingModelGroups = [],
+    existingColors = [],
+    onSetFields,
     onApplySeasonMove,
     onOpenNewTeam,
     onOpenNewBrand,
 }: ProductGeneralInfoSectionProps) {
+    const selectedCategory = categories.find((c) => c.id === formData.category_id);
+    const isShoeCategory = Boolean(
+        selectedCategory && /tenis|calzado|zapato|sneaker/i.test(selectedCategory.name)
+    );
+    const showSneakerGrouping =
+        isShoeCategory || Boolean(formData.model_group || formData.color_name);
+
     // 🧠 Detección amigable de años en el título (Regla: no hardcodear temporadas en títulos)
     const seasonMatch = formData.name.match(/\b(19\d\d|20\d\d)(\s*[/-\s]\s*\d{2,4})?\b/);
 
@@ -187,40 +201,42 @@ export default function ProductGeneralInfoSection({
                     )}
                 </div>
 
-                {/* Equipo */}
-                <div>
-                    <div className="flex items-center justify-between mb-2">
-                        <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                            <Shield className="w-3 h-3 text-primary" />
-                            <span>Equipo</span>
-                        </label>
-                        {onOpenNewTeam && (
-                            <button
-                                type="button"
-                                onClick={onOpenNewTeam}
-                                className="text-[11px] text-primary hover:text-primary-light font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-[0.97]"
+                {/* Equipo (Oculto por defecto cuando la categoría es Tenis/Calzado salvo que ya tenga uno) */}
+                {(!isShoeCategory || Boolean(formData.team_id)) && (
+                    <div>
+                        <div className="flex items-center justify-between mb-2">
+                            <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <Shield className="w-3 h-3 text-primary" />
+                                <span>Equipo</span>
+                            </label>
+                            {onOpenNewTeam && (
+                                <button
+                                    type="button"
+                                    onClick={onOpenNewTeam}
+                                    className="text-[11px] text-primary hover:text-primary-light font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-[0.97]"
+                                >
+                                    <Plus className="w-3 h-3" /> Nuevo Equipo
+                                </button>
+                            )}
+                        </div>
+                        <div className="relative">
+                            <select
+                                name="team_id"
+                                value={formData.team_id}
+                                onChange={onChange}
+                                className="w-full bg-[#14151b] border border-white/10 hover:border-white/20 focus:border-primary/80 focus:ring-2 focus:ring-primary/20 rounded-2xl px-4 py-3.5 text-white font-medium transition-all text-sm outline-none appearance-none pr-10 cursor-pointer"
                             >
-                                <Plus className="w-3 h-3" /> Nuevo Equipo
-                            </button>
-                        )}
+                                <option value="">Selecciona un equipo (opcional)...</option>
+                                {teams.map((t) => (
+                                    <option key={t.id} value={t.id}>
+                                        {t.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
+                        </div>
                     </div>
-                    <div className="relative">
-                        <select
-                            name="team_id"
-                            value={formData.team_id}
-                            onChange={onChange}
-                            className="w-full bg-[#14151b] border border-white/10 hover:border-white/20 focus:border-primary/80 focus:ring-2 focus:ring-primary/20 rounded-2xl px-4 py-3.5 text-white font-medium transition-all text-sm outline-none appearance-none pr-10 cursor-pointer"
-                        >
-                            <option value="">Selecciona un equipo (opcional)...</option>
-                            {teams.map((t) => (
-                                <option key={t.id} value={t.id}>
-                                    {t.name}
-                                </option>
-                            ))}
-                        </select>
-                        <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
-                    </div>
-                </div>
+                )}
 
                 {/* Marca */}
                 <div>
@@ -287,21 +303,35 @@ export default function ProductGeneralInfoSection({
                     </div>
                 </div>
 
-                {/* Temporada */}
-                <div>
-                    <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <Calendar className="w-3 h-3 text-zinc-400" />
-                        <span>Temporada / Año</span>
-                    </label>
-                    <input
-                        type="text"
-                        name="season"
-                        value={formData.season}
+                {/* Temporada (Solo en indumentaria/camisetas o si ya tenía valor) */}
+                {(!isShoeCategory || Boolean(formData.season)) && (
+                    <div>
+                        <label className="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                            <Calendar className="w-3 h-3 text-zinc-400" />
+                            <span>Temporada / Año</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="season"
+                            value={formData.season}
+                            onChange={onChange}
+                            placeholder="Ej. Temporada Actual o Edición Retro"
+                            className="w-full bg-[#14151b] border border-white/10 hover:border-white/20 focus:border-primary/80 focus:ring-2 focus:ring-primary/20 rounded-2xl px-4 py-3.5 text-white placeholder-zinc-500 font-medium transition-all text-sm outline-none shadow-inner"
+                        />
+                    </div>
+                )}
+
+                {/* 👟 Bloque Modular Homologado: Silueta y Color Libre (Colores Hermanos) */}
+                {showSneakerGrouping && (
+                    <SneakerSilhouetteColorCard
+                        formData={formData}
+                        brands={brands}
+                        existingModelGroups={existingModelGroups}
+                        existingColors={existingColors}
                         onChange={onChange}
-                        placeholder="Ej. Temporada Actual o Edición Retro"
-                        className="w-full bg-[#14151b] border border-white/10 hover:border-white/20 focus:border-primary/80 focus:ring-2 focus:ring-primary/20 rounded-2xl px-4 py-3.5 text-white placeholder-zinc-500 font-medium transition-all text-sm outline-none shadow-inner"
+                        onSetFields={onSetFields}
                     />
-                </div>
+                )}
 
                 {/* Género */}
                 <div>

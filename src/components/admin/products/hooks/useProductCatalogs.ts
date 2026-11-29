@@ -18,6 +18,8 @@ export function useProductCatalogs(categoryId?: string, gender?: string) {
     const [allPatches, setAllPatches] = useState<AdminPatch[]>([]);
     const [availableVersions, setAvailableVersions] = useState<string[]>(['Fan', 'Player', 'Estandar']);
     const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
+    const [existingModelGroups, setExistingModelGroups] = useState<string[]>([]);
+    const [existingColors, setExistingColors] = useState<{ name: string; hex: string }[]>([]);
 
     useEffect(() => {
         let mounted = true;
@@ -33,6 +35,8 @@ export function useProductCatalogs(categoryId?: string, gender?: string) {
                 setAllPatches(data.allPatches);
                 setAvailableVersions(data.availableVersions);
                 setFeaturedProducts(data.featuredProducts);
+                setExistingModelGroups(data.existingModelGroups || []);
+                setExistingColors(data.existingColors || []);
             } catch (err) {
                 console.error('Error cargando catálogos de producto:', err);
             } finally {
@@ -114,6 +118,8 @@ export function useProductCatalogs(categoryId?: string, gender?: string) {
         allPatches,
         availableVersions,
         featuredProducts,
+        existingModelGroups,
+        existingColors,
         filteredSizes,
         filteredPatches,
         addTeam,

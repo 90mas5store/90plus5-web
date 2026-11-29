@@ -15,6 +15,7 @@ import CatalogLeagueNav from '@/components/catalogo/CatalogLeagueNav';
 import CatalogControlBar from '@/components/catalogo/CatalogControlBar';
 import ActiveFilterChips from '@/components/catalogo/ActiveFilterChips';
 import BrandFilterChips from '@/components/catalogo/BrandFilterChips';
+import ShoeSizeFilterChips from '@/components/catalogo/ShoeSizeFilterChips';
 import ProductGridSection from '@/components/catalogo/ProductGridSection';
 
 import useToastMessage from '@/hooks/useToastMessage';
@@ -51,6 +52,7 @@ export default function CatalogoContent({
         temporadaParam,
         generoParam,
         precioParam,
+        tallaParam,
         versionParam,
         ordenParam,
         syncUrlWithFilters,
@@ -90,6 +92,7 @@ export default function CatalogoContent({
         gender: generoParam || null,
         priceRange: precioParam || null,
         season: temporadaParam || null,
+        size: tallaParam || null,
         sortBy: ordenParam || 'relevance',
     });
 
@@ -339,6 +342,12 @@ export default function CatalogoContent({
         return ligas.filter((l) => l.category_id === selectedCategoryObj.id);
     }, [ligas, selectedCategoryObj]);
 
+    const isShoeCategory = useMemo(() => {
+        const slug = (selectedCategoryObj?.slug || categoriaSeleccionada || '').toLowerCase();
+        const name = (selectedCategoryObj?.nombre || '').toLowerCase();
+        return /tenis|calzado|zapato|sneaker/i.test(`${slug} ${name}`);
+    }, [selectedCategoryObj, categoriaSeleccionada]);
+
     return (
         <main
             className="min-h-dvh bg-[#07080a] text-white pb-24 relative overflow-hidden selection:bg-primary selection:text-white"
@@ -396,11 +405,13 @@ export default function CatalogoContent({
                         temporada: newFilters.season,
                         genero: newFilters.gender,
                         precio: newFilters.priceRange,
+                        talla: newFilters.size ?? null,
                         orden: newFilters.sortBy,
                     });
                 }}
                 totalProducts={totalProducts}
                 showGender={showGenderFilter}
+                isShoeCategory={isShoeCategory}
                 availableSeasons={availableSeasons}
             />
 
@@ -413,6 +424,20 @@ export default function CatalogoContent({
                         setMarcaSeleccionada(newBrand);
                         setEquipoSeleccionado(null);
                         handleSync({ marca: newBrand, equipo: null });
+                    }}
+                />
+            )}
+
+            {/* FILTRO RÁPIDO POR TALLA DE CALZADO (US / EU) */}
+            {isShoeCategory && (
+                <ShoeSizeFilterChips
+                    selectedSize={catalogFilters.size}
+                    genderFilter={catalogFilters.gender}
+                    onSelectSize={(newSize) => {
+                        const nextFilters = { ...catalogFilters, size: newSize };
+                        setCatalogFilters(nextFilters);
+                        shouldScrollOnFilterRef.current = false;
+                        handleSync({ talla: newSize });
                     }}
                 />
             )}
@@ -462,6 +487,11 @@ export default function CatalogoContent({
                     setCatalogFilters(newF);
                     handleSync({ precio: null });
                 }}
+                onRemoveSize={() => {
+                    const newF = { ...catalogFilters, size: null };
+                    setCatalogFilters(newF);
+                    handleSync({ talla: null });
+                }}
                 onRemoveSort={() => {
                     const newF = { ...catalogFilters, sortBy: 'relevance' as const };
                     setCatalogFilters(newF);
@@ -480,7 +510,14 @@ export default function CatalogoContent({
                 liveMatches={liveMatches}
                 queryParam={queryParam}
                 searchMeta={searchMeta}
-                onPersonalizar={() => toast.loading('Abriendo personalización...')}
+                isShoeCategory={isShoeCategory}
+                onPersonalizar={(item) =>
+                    toast.loading(
+                        item?.allows_customization === false
+                            ? 'Abriendo producto...'
+                            : 'Abriendo personalización...'
+                    )
+                }
                 onClearFilters={handleClearAll}
                 onLoadMore={handleLoadMore}
             />

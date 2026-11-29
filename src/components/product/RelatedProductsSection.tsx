@@ -29,7 +29,7 @@ export default function RelatedProductsSection({
                     También te podría interesar
                 </h2>
                 <p className="text-white/50 text-xs sm:text-sm font-medium mt-1 max-w-md mx-auto">
-                    Prendas oficiales y alternativas seleccionadas para completar tu colección
+                    Modelos y alternativas seleccionadas para completar tu colección
                 </p>
             </div>
 

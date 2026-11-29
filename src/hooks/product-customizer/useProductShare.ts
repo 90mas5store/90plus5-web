@@ -3,12 +3,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import { SelectedOption } from '@/types/productCustomizer';
 import { BUSINESS_LOGIC } from '@/lib/constants';
+import { isShoeProduct, convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
 
 interface ProductShareInfo {
     slug?: string;
     modelo: string;
     equipo: string;
     precio?: number;
+    liga?: string;
+    color_name?: string | null;
+    gender?: string | null;
+    brands?: { name: string } | null;
+    categories?: { name: string; slug?: string | null } | null;
 }
 
 interface UseProductShareProps {
@@ -179,9 +185,18 @@ export function useProductShare({
             );
         }
 
+        const isShoe = isShoeProduct({
+            categoryName: producto.categories?.name || producto.liga,
+            categorySlug: producto.categories?.slug,
+            productName: producto.modelo,
+            availableSizes: tallaSeleccionada ? [tallaSeleccionada.label] : [],
+        });
+
         const E = {
             fire: '\u{1F525}',
             shirt: '\u{1F455}',
+            shoe: '\u{1F45F}',
+            palette: '\u{1F3A8}',
             ruler: '\u{1F4CF}',
             medal: '\u{1F3C5}',
             numbers: '\u{1F522}',
@@ -190,20 +205,40 @@ export function useProductShare({
         };
 
         const lines: string[] = [
-            `¡Hola *90+5 Store*! Quiero pedir esta camiseta:`,
+            isShoe
+                ? `¡Hola *90+5 Store*! Quiero pedir estos tenis:`
+                : `¡Hola *90+5 Store*! Quiero pedir esta camiseta:`,
             `${E.fire} *${producto.equipo} – ${producto.modelo}*`,
             '',
         ];
 
         const config: string[] = [];
+        if (producto.color_name) {
+            config.push(`• ${E.palette} Color: ${producto.color_name}`);
+        }
         if (
             versionSeleccionada &&
             versionSeleccionada.label.toLowerCase() !== 'estándar' &&
             versionSeleccionada.label.toLowerCase() !== 'estandar'
         ) {
-            config.push(`• ${E.shirt} Versión: ${versionSeleccionada.label}`);
+            config.push(`• ${isShoe ? E.shoe : E.shirt} Versión: ${versionSeleccionada.label}`);
         }
-        if (tallaSeleccionada) config.push(`• ${E.ruler} Talla: ${tallaSeleccionada.label}`);
+        if (tallaSeleccionada) {
+            if (isShoe) {
+                const conv = convertShoeSizeLabel(
+                    tallaSeleccionada.label,
+                    'US',
+                    producto.gender,
+                    producto.brands?.name || producto.equipo
+                );
+                const sizeDisplay = conv.isShoeNumeric
+                    ? `${conv.usLabel} US / ${conv.euLabel} EU`
+                    : tallaSeleccionada.label;
+                config.push(`• ${E.ruler} Talla: ${sizeDisplay}`);
+            } else {
+                config.push(`• ${E.ruler} Talla: ${tallaSeleccionada.label}`);
+            }
+        }
         if (parcheSeleccionado) config.push(`• ${E.medal} Parche: ${parcheSeleccionado.label}`);
         if (quiereDorsal) {
             if (modoDorsal === 'jugador' && jugadorSeleccionado) {
@@ -222,7 +257,7 @@ export function useProductShare({
 
         if (precio > 0) lines.push(`${E.money} *Precio: L${precio.toLocaleString('es-HN')}*`);
         lines.push('');
-        lines.push(`${E.down} Enlace de la camiseta:`);
+        lines.push(`${E.down} Enlace del producto:`);
         lines.push(shareUrl);
 
         const text = encodeURIComponent(lines.join('\n'));

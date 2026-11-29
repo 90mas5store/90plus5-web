@@ -16,6 +16,7 @@ export function useCatalogUrlSync() {
     const temporadaParam = searchParams.get('temporada') || searchParams.get('season');
     const generoParam = searchParams.get('genero') || searchParams.get('gender');
     const precioParam = searchParams.get('precio') || searchParams.get('price');
+    const tallaParam = searchParams.get('talla') || searchParams.get('size');
     const versionParam = searchParams.get('version');
     const ordenParam = (searchParams.get('orden') || searchParams.get('sortBy') || searchParams.get('sort')) as SortOption | null;
 
@@ -36,6 +37,7 @@ export function useCatalogUrlSync() {
             temporada?: string | null;
             genero?: string | null;
             precio?: string | null;
+            talla?: string | null;
             orden?: string | null;
             query?: string | null;
         }
@@ -49,6 +51,7 @@ export function useCatalogUrlSync() {
         const temp = overrides && 'temporada' in overrides ? overrides.temporada : currentValues.filters.season;
         const gen = overrides && 'genero' in overrides ? overrides.genero : currentValues.filters.gender;
         const pr = overrides && 'precio' in overrides ? overrides.precio : currentValues.filters.priceRange;
+        const tal = overrides && 'talla' in overrides ? overrides.talla : (currentValues.filters.size ?? null);
         const ord = overrides && 'orden' in overrides ? overrides.orden : currentValues.filters.sortBy;
         const q = overrides && 'query' in overrides ? overrides.query : currentValues.query;
 
@@ -60,6 +63,7 @@ export function useCatalogUrlSync() {
         if (temp) params.set('temporada', temp);
         if (gen) params.set('genero', gen);
         if (pr) params.set('precio', pr);
+        if (tal) params.set('talla', tal);
         if (ord && ord !== 'relevance') params.set('orden', ord);
 
         const newQueryString = params.toString();
@@ -85,6 +89,7 @@ export function useCatalogUrlSync() {
         temporadaParam,
         generoParam,
         precioParam,
+        tallaParam,
         versionParam,
         ordenParam,
         syncUrlWithFilters,

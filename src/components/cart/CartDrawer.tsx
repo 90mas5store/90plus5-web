@@ -7,6 +7,7 @@ import { useCart } from "../../context/CartContext";
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, Shirt } from "lucide-react";
 import { useRouter } from "next/navigation";
 import MainButton from "../ui/MainButton";
+import { convertShoeSizeLabel } from "@/lib/utils/shoeSizes";
 
 export default function CartDrawer() {
   const { items, isOpen, closeCart, removeItem, clearCart, total, updateQty } =
@@ -168,14 +169,31 @@ export default function CartDrawer() {
                             </p>
 
                             <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1">
-                              {item.version && (
+                              {item.version && !/^est[aá]ndar$/i.test(item.version.trim()) && (
                                 <span className="text-[9px] text-gray-500 font-bold uppercase flex items-center gap-1">
                                   <div className="w-1 h-1 bg-primary rounded-full" /> {item.version}
                                 </span>
                               )}
-                              {item.talla && (
-                                <span className="text-[9px] text-gray-500 font-bold uppercase">Talla: {item.talla}</span>
+                              {item.color && (
+                                <span className="text-[9px] text-gray-400 font-bold uppercase flex items-center gap-1">
+                                  <div className="w-1 h-1 bg-primary rounded-full" /> Color: {item.color}
+                                </span>
                               )}
+                              {item.talla && (() => {
+                                const shoeConv =
+                                  item.tipo === "calzado"
+                                    ? convertShoeSizeLabel(item.talla, "US", undefined, item.equipo)
+                                    : null;
+                                const sizeLabel =
+                                  shoeConv && shoeConv.isShoeNumeric
+                                    ? `${shoeConv.usLabel} US (${shoeConv.euLabel} EU)`
+                                    : item.talla;
+                                return (
+                                  <span className="text-[9px] text-gray-400 font-bold uppercase">
+                                    Talla: {sizeLabel}
+                                  </span>
+                                );
+                              })()}
                               {item.parche && (
                                 <span className="text-[9px] text-gray-500 font-bold uppercase">Parche: {item.parche}</span>
                               )}

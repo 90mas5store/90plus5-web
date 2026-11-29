@@ -13,7 +13,7 @@ export function mapCustomizerProduct(p: CustomizerProduct) {
         ...p,
         modelo: p.name,
         equipo: p.teams?.name || p.brands?.name || 'Sin equipo',
-        liga: 'Desconocida',
+        liga: p.categories?.name || 'Catálogo',
         imagen: p.image_url,
         logoEquipo: p.teams?.logo_url || p.brands?.logo_url || undefined,
         precio: p.product_variants?.[0]?.price || 0,

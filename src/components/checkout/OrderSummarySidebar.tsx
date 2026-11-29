@@ -15,6 +15,7 @@ import { CartItem } from '@/context/CartContext';
 import { DiscountState, CreateOrderPayload, CheckoutFormData } from '@/types/checkout';
 import { BUSINESS_LOGIC } from '@/lib/constants';
 import { PaymentMethodConfig } from '@/lib/config/banks';
+import { convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
 
 interface OrderSummarySidebarProps {
     items: CartItem[];
@@ -74,7 +75,7 @@ export default function OrderSummarySidebar({
     const isTegucigalpa = formData.departamento === 'Francisco Morazán' && formData.municipio === 'Distrito Central';
 
     return (
-        <div className="sticky top-28 space-y-4">
+        <div className="relative space-y-4">
             <section className="bg-[#0d0e12]/60 backdrop-blur-xl border border-white/[0.08] p-5 sm:p-6 rounded-2xl shadow-xl relative overflow-hidden">
                 {/* Specular top highlight */}
                 <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
@@ -88,45 +89,59 @@ export default function OrderSummarySidebar({
 
                 {/* Items */}
                 <div className="py-4 space-y-4 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
-                    {items.map((item, idx) => (
-                        <div key={idx} className="flex gap-3.5 items-start">
-                            <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-white/5 border border-white/10 shrink-0">
-                                <Image
-                                    src={item.imagen}
-                                    alt={item.equipo}
-                                    fill
-                                    sizes="56px"
-                                    className="object-cover"
-                                />
-                            </div>
-                            <div className="flex-1 min-w-0 pr-2">
-                                <h3 className="text-sm font-bold text-white leading-snug">
-                                    {item.equipo}
-                                </h3>
-                                <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">
-                                    {item.modelo}
-                                </p>
-                                <div className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-400 mt-1">
-                                    {item.talla && <span>Talla: {item.talla}</span>}
-                                    {item.version && <span>· {item.version}</span>}
-                                    <span>· Cant: {item.cantidad}</span>
+                    {items.map((item, idx) => {
+                        const isStandardVersion =
+                            !item.version || /^est[aá]ndar$/i.test(item.version.trim());
+                        const shoeConv =
+                            item.tipo === 'calzado' && item.talla
+                                ? convertShoeSizeLabel(item.talla, 'US', undefined, item.equipo)
+                                : null;
+                        const displaySize =
+                            shoeConv && shoeConv.isShoeNumeric
+                                ? `${shoeConv.usLabel} US (${shoeConv.euLabel} EU)`
+                                : item.talla;
+
+                        return (
+                            <div key={idx} className="flex gap-3.5 items-start">
+                                <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-white/5 border border-white/10 shrink-0">
+                                    <Image
+                                        src={item.imagen}
+                                        alt={item.equipo}
+                                        fill
+                                        sizes="56px"
+                                        className="object-cover"
+                                    />
                                 </div>
-                                {(item.dorsalNombre || item.dorsalNumero) && (
-                                    <p className="text-xs text-primary font-mono font-semibold mt-1">
-                                        Dorsal: {item.dorsalNumero || ''} {item.dorsalNombre || ''}
+                                <div className="flex-1 min-w-0 pr-2">
+                                    <h3 className="text-sm font-bold text-white leading-snug">
+                                        {item.equipo}
+                                    </h3>
+                                    <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">
+                                        {item.modelo}
                                     </p>
-                                )}
+                                    <div className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-400 mt-1">
+                                        {displaySize && <span>Talla: {displaySize}</span>}
+                                        {item.color && <span>· Color: {item.color}</span>}
+                                        {!isStandardVersion && item.version && <span>· {item.version}</span>}
+                                        <span>· Cant: {item.cantidad}</span>
+                                    </div>
+                                    {(item.dorsalNombre || item.dorsalNumero) && (
+                                        <p className="text-xs text-primary font-mono font-semibold mt-1">
+                                            Dorsal: {item.dorsalNumero || ''} {item.dorsalNombre || ''}
+                                        </p>
+                                    )}
+                                </div>
+                                <div className="text-right shrink-0 pt-0.5">
+                                    <span className="text-sm font-mono font-bold text-white block">
+                                        L {(item.precio * item.cantidad).toLocaleString('es-HN', {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2,
+                                        })}
+                                    </span>
+                                </div>
                             </div>
-                            <div className="text-right shrink-0 pt-0.5">
-                                <span className="text-sm font-mono font-bold text-white block">
-                                    L {(item.precio * item.cantidad).toLocaleString('es-HN', {
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2,
-                                    })}
-                                </span>
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 {/* Código de Descuento */}

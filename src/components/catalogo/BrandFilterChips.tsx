@@ -17,7 +17,7 @@ export default function BrandFilterChips({
     if (brands.length < 2) return null;
 
     return (
-        <div className="px-4 pb-5 max-w-7xl mx-auto">
+        <div className="relative px-4 sm:px-6 pt-3 pb-2 max-w-7xl mx-auto">
             <div className="flex items-center gap-2 mb-3">
                 <div className="h-px flex-1 bg-white/5" />
                 <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500">

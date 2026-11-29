@@ -7,6 +7,8 @@ export interface JsonLdProductInput {
     description: string | null;
     image_url: string | null;
     season?: string | null;
+    model_group?: string | null;
+    color_name?: string | null;
     teams: { name: string; logo_url: string } | null;
     brands: { name: string; slug: string; logo_url?: string | null } | null;
     categories: { name: string } | null;
@@ -143,6 +145,8 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
         description: enrichedDescription,
         sku: product.id,
         productID: product.id,
+        ...(product.model_group ? { inProductGroupWithID: product.model_group } : {}),
+        ...(product.color_name ? { color: product.color_name } : {}),
         brand: {
             '@type': 'Brand',
             name: product.brands?.name || product.teams?.name || SITE_CONFIG.name,
