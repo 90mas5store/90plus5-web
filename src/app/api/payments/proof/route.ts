@@ -27,6 +27,8 @@ export async function POST(request: NextRequest) {
     }
 
     const rawOrderId = (formData.get('orderId') as string | null)?.trim();
+    const rawAmount = (formData.get('amount') as string | null)?.trim();
+    const rawBank = (formData.get('bank') as string | null)?.trim();
     const file = formData.get('file') as File | null;
 
     const parseResult = paymentProofSchema.safeParse({ orderId: rawOrderId });
@@ -48,20 +50,45 @@ export async function POST(request: NextRequest) {
 
     const supabase = createAdminClient();
 
-    // Verificar que el pedido existe y tiene un payment pending
-    const { data: payment, error: paymentError } = await supabase
-        .from('payments')
-        .select('id, status, proof_url')
-        .eq('order_id', orderId)
+    // Verificar que el pedido existe junto con sus pagos actuales
+    const { data: order, error: orderError } = await supabase
+        .from('orders')
+        .select('id, status, total_amount, payments:payments!payments_order_id_fkey (id, status, amount, proof_url, created_at)')
+        .eq('id', orderId)
         .maybeSingle();
 
-    if (paymentError || !payment) {
+    if (orderError || !order) {
         return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 });
     }
 
-    if (payment.status === 'verified') {
-        return NextResponse.json({ error: 'Este pago ya fue verificado' }, { status: 409 });
+    if (order.status === 'Cancelled' || order.status === 'cancelled') {
+        return NextResponse.json({ error: 'Este pedido fue cancelado' }, { status: 409 });
     }
+
+    const payments = Array.isArray(order.payments) ? order.payments : [];
+    const verifiedPaidSum = payments
+        .filter((p: { status?: string | null }) => p.status === 'verified' || p.status === 'succeeded' || p.status === 'completed')
+        .reduce((sum: number, p: { amount?: number | null }) => sum + (Number(p.amount) || 0), 0);
+    const totalAmount = Number(order.total_amount) || 0;
+    const remainingBalance = Math.max(0, totalAmount - verifiedPaidSum);
+
+    if (remainingBalance <= 0.01) {
+        return NextResponse.json({ error: 'Este pedido ya se encuentra 100% pagado' }, { status: 409 });
+    }
+
+    // Monto opcional reportado por el cliente (permite abonos parciales por transferencia)
+    let reportedAmount = Math.round(remainingBalance * 100) / 100;
+    if (rawAmount) {
+        const parsed = Number(rawAmount);
+        if (Number.isFinite(parsed) && parsed > 0 && parsed <= remainingBalance + 0.01) {
+            reportedAmount = Math.min(remainingBalance, Math.round(parsed * 100) / 100);
+        }
+    }
+
+    // Buscar si ya existe un pago pendiente SIN comprobante adjunto (ej. anticipo recién creado en checkout)
+    const pendingPaymentWithoutProof = payments.find(
+        (p: { status?: string | null; proof_url?: string | null }) => p.status === 'pending' && !p.proof_url
+    );
 
     // Subir a Supabase Storage
     const filePath = `payment-proofs/${orderId}/${Date.now()}.${ext}`;
@@ -86,15 +113,50 @@ export async function POST(request: NextRequest) {
 
     const proofUrl = urlData.publicUrl;
 
-    // Guardar en DB
-    const { error: updateError } = await supabase
-        .from('payments')
-        .update({ proof_url: proofUrl })
-        .eq('id', payment.id);
+    const noteParts = [
+        rawBank ? `Banco: ${rawBank.slice(0, 60)}` : null,
+        reportedAmount < remainingBalance - 0.01
+            ? 'Comprobante de abono parcial subido por el cliente'
+            : 'Comprobante de pago subido por el cliente',
+    ].filter(Boolean);
 
-    if (updateError) {
-        console.error('❌ DB update error:', updateError);
-        return NextResponse.json({ error: 'Error al guardar el comprobante' }, { status: 500 });
+    // Guardar en DB: adjuntar al pago pendiente sin comprobante o crear un nuevo abono pendiente
+    if (pendingPaymentWithoutProof) {
+        const updatePayload: Record<string, unknown> = {
+            proof_url: proofUrl,
+            notes: noteParts.join(' | '),
+        };
+        if (rawAmount) {
+            updatePayload.amount = reportedAmount;
+        }
+        const { error: updateError } = await supabase
+            .from('payments')
+            .update(updatePayload)
+            .eq('id', pendingPaymentWithoutProof.id);
+
+        if (updateError) {
+            console.error('❌ DB update error:', updateError);
+            return NextResponse.json({ error: 'Error al guardar el comprobante' }, { status: 500 });
+        }
+    } else {
+        const isFullSettlement = Math.abs(remainingBalance - reportedAmount) <= 0.01;
+        const { error: insertError } = await supabase
+            .from('payments')
+            .insert({
+                order_id: orderId,
+                amount: reportedAmount,
+                type: isFullSettlement && verifiedPaidSum > 0 ? 'final' : verifiedPaidSum > 0 ? 'remaining' : 'deposit',
+                status: 'pending',
+                provider: 'manual',
+                method: 'Transferencia',
+                proof_url: proofUrl,
+                notes: noteParts.join(' | '),
+            });
+
+        if (insertError) {
+            console.error('❌ DB insert error:', insertError);
+            return NextResponse.json({ error: 'Error al registrar el comprobante' }, { status: 500 });
+        }
     }
 
     return NextResponse.json({ success: true, proof_url: proofUrl });

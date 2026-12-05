@@ -5,6 +5,11 @@ import { PaymentMethodRecord } from "./types";
 interface PaymentMethodsTabProps {
     methods: PaymentMethodRecord[];
     loading: boolean;
+    cardGateway?: {
+        configured: boolean;
+        enabledByEnv: boolean;
+        env: "sandbox" | "production";
+    } | null;
     onNewMethod: () => void;
     onEditMethod: (method: PaymentMethodRecord) => void;
     onDeleteMethod: (id: string, code?: string) => void;
@@ -16,6 +21,7 @@ interface PaymentMethodsTabProps {
 export default function PaymentMethodsTab({
     methods,
     loading,
+    cardGateway,
     onNewMethod,
     onEditMethod,
     onDeleteMethod,
@@ -32,7 +38,27 @@ export default function PaymentMethodsTab({
                         Opciones de Pago en Checkout
                     </h2>
                     <p className="text-xs text-gray-400 mt-0.5">
-                        Puedes activar la casilla &quot;Próximamente&quot; para métodos como tarjetas de crédito/débito y se mostrarán inactivos con el diseño oficial.
+                        Controla qué métodos aparecen en el checkout y en el centro de pago de saldo (/pagar).
+                        {cardGateway && (
+                            <span className="block mt-1.5 text-[11px] font-semibold">
+                                <span
+                                    className={`inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle ${
+                                        cardGateway.configured && cardGateway.enabledByEnv
+                                            ? cardGateway.env === "production"
+                                                ? "bg-emerald-400"
+                                                : "bg-amber-400"
+                                            : "bg-rose-400"
+                                    }`}
+                                />
+                                <span className="text-neutral-300">
+                                    {cardGateway.configured && cardGateway.enabledByEnv
+                                        ? `Pasarela de tarjeta conectada · ${
+                                              cardGateway.env === "production" ? "Producción" : "Modo Pruebas (Sandbox)"
+                                          }`
+                                        : "Pasarela de tarjeta sin credenciales activas en servidor"}
+                                </span>
+                            </span>
+                        )}
                     </p>
                 </div>
 

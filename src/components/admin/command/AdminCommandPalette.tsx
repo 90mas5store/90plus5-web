@@ -185,7 +185,7 @@ const STATIC_QUICK_ACTIONS: QuickActionItem[] = [
     {
         id: 'settings-marquee',
         title: 'Marquesina de Avisos',
-        subtitle: 'Avisos de envíos CAEX y fechas de corte',
+        subtitle: 'Avisos de envíos nacionales y fechas de corte',
         href: '/admin/escaparate?tab=marquesina',
         category: 'Tienda',
         icon: Tag,

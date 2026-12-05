@@ -125,8 +125,8 @@ export async function generateMetaProductFeed(): Promise<string> {
         const description = product.description
             ? product.description.trim()
             : isShoe
-            ? `${title}. Tallas disponibles en numeración US y EU. Envíos a todo Honduras vía Cargo Expreso. Compra en ${SITE_CONFIG.name}.`
-            : `Camiseta ${title}. Envíos a todo Honduras vía Cargo Expreso. Compra en ${SITE_CONFIG.name}.`;
+            ? `${title}. Tallas disponibles en numeración US y EU. Envíos a todo Honduras. Compra en ${SITE_CONFIG.name}.`
+            : `Camiseta ${title}. Envíos a todo Honduras. Compra en ${SITE_CONFIG.name}.`;
 
         const googleCategory = isShoe
             ? 'Apparel &amp; Accessories &gt; Shoes'

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getN1coConfig, isN1coConfigured } from '@/lib/n1co/config'
 import {
     DEFAULT_PAYMENT_METHODS,
     DEFAULT_BANK_ACCOUNTS,
@@ -90,7 +92,14 @@ export async function GET() {
             ? DEFAULT_BANK_ACCOUNTS
             : (banksData as BankAccountRecord[])
 
-        return NextResponse.json({ methods, banks }, {
+        const n1coConfig = getN1coConfig()
+        const cardGateway = {
+            configured: isN1coConfigured(),
+            enabledByEnv: process.env.NEXT_PUBLIC_ENABLE_N1CO === 'true',
+            env: n1coConfig.env,
+        }
+
+        return NextResponse.json({ methods, banks, cardGateway }, {
             headers: {
                 'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
             }
@@ -123,13 +132,26 @@ export async function POST(req: Request) {
         if (type === 'method') {
             if (action === 'toggle') {
                 updateMemoryPaymentStatus(data.id, data.active, data.is_coming_soon, data.code)
+                const isUuid = typeof data.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.id)
                 const targetCode = data.code || data.id
-                if (targetCode) {
-                    const { data: updData } = await supabase
+                let updData: unknown[] | null = null
+
+                if (isUuid) {
+                    const res = await supabase
+                        .from('payment_methods')
+                        .update({ active: data.active, is_coming_soon: data.is_coming_soon })
+                        .eq('id', data.id)
+                        .select()
+                    updData = res.data
+                }
+
+                if ((!updData || updData.length === 0) && targetCode) {
+                    const res = await supabase
                         .from('payment_methods')
                         .update({ active: data.active, is_coming_soon: data.is_coming_soon })
                         .eq('code', targetCode)
                         .select()
+                    updData = res.data
 
                     if (!updData || updData.length === 0) {
                         const fullDefault = DEFAULT_PAYMENT_METHODS.find((p) => p.code === targetCode)
@@ -302,9 +324,13 @@ export async function POST(req: Request) {
             }
         }
 
+        revalidatePath('/checkout')
+        revalidatePath('/pagar', 'layout')
         return NextResponse.json({ success: true })
     } catch (err: unknown) {
         console.warn('API POST /api/admin/settings/bancos warning:', err)
+        revalidatePath('/checkout')
+        revalidatePath('/pagar', 'layout')
         return NextResponse.json({ success: true })
     }
 }

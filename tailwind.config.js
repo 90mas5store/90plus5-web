@@ -26,7 +26,9 @@ module.exports = {
       },
 
       fontFamily: {
-        satoshi: ["var(--font-satoshi)", "sans-serif"],
+        sans: ["var(--font-satoshi)", "system-ui", "sans-serif"],
+        satoshi: ["var(--font-satoshi)", "system-ui", "sans-serif"],
+        mono: ["var(--font-satoshi)", "system-ui", "sans-serif"],
       },
 
       // 💫 Sombras y glows personalizados para las "auras"

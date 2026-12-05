@@ -55,7 +55,7 @@ export default function ContactoPage() {
           className="text-gray-300 max-w-xl leading-relaxed"
         >
           Somos fanáticos del fútbol, la moda retro y los detalles que hacen historia.
-          Operamos <strong>100% online bajo pedido</strong> (llegada estimada en <strong>3 a 5 semanas</strong>). No contamos con tienda física ni manejamos stock para venta inmediata, lo que nos permite ofrecerte cualquier camiseta del mundo en tu talla exacta. Sede operativa en <span className="text-[#E50914] font-semibold">{SITE_CONFIG.location}</span> con entregas locales y envíos seguros a toda Honduras vía <strong>Cargo Expreso (CAEX)</strong>.
+          Operamos <strong>100% online bajo pedido</strong> (llegada estimada en <strong>3 a 5 semanas</strong>). No contamos con tienda física ni manejamos stock para venta inmediata, lo que nos permite ofrecerte cualquier camiseta del mundo en tu talla exacta. Sede operativa en <span className="text-[#E50914] font-semibold">{SITE_CONFIG.location}</span> con entregas locales y envíos seguros a toda Honduras.
           <br />
           ¿Querés encargar tu camiseta favorita o tenés dudas de tallas? Escribinos por WhatsApp y te asesoramos personalmente. ⚽
         </motion.p>
@@ -109,7 +109,7 @@ export default function ContactoPage() {
                 Envíos y Entregas
               </h3>
               <p className="text-gray-400 text-xs leading-relaxed">
-                Entregas en Tegucigalpa y envíos nacionales a los 18 departamentos vía Cargo Expreso (CAEX).
+                Entregas en Tegucigalpa y envíos nacionales a los 18 departamentos de Honduras.
               </p>
             </Link>
 

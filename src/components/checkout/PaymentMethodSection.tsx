@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from '@/lib/motion';
 import {
@@ -11,11 +11,15 @@ import {
     Lock,
     Copy,
     Check,
-    ChevronDown,
     CheckCircle2,
 } from 'lucide-react';
 import { PaymentMethodConfig, BankAccountRecord } from '@/lib/config/banks';
 import PaymentTypeSelector from './PaymentTypeSelector';
+import N1coCardForm, {
+    type N1coCardFormData,
+    type N1coCardFormErrors,
+} from './N1coCardForm';
+import { CardBrandLogos } from './CardBrandLogos';
 
 interface PaymentMethodSectionProps {
     metodoPago: string;
@@ -26,6 +30,12 @@ interface PaymentMethodSectionProps {
     setPaymentType?: (type: 'deposit' | 'full') => void;
     depositAmount?: number;
     fullAmount?: number;
+    cardData?: N1coCardFormData;
+    onCardChange?: (next: N1coCardFormData) => void;
+    cardErrors?: N1coCardFormErrors;
+    isSubmitting?: boolean;
+    aceptoTerminos?: boolean;
+    setAceptoTerminos?: (val: boolean) => void;
     isOpen: boolean;
     onToggle: () => void;
 }
@@ -39,10 +49,17 @@ export default function PaymentMethodSection({
     setPaymentType,
     depositAmount = 0,
     fullAmount = 0,
+    cardData,
+    onCardChange,
+    cardErrors,
+    isSubmitting = false,
+    aceptoTerminos = false,
+    setAceptoTerminos,
     isOpen,
     onToggle,
 }: PaymentMethodSectionProps) {
     const [copiedAccountId, setCopiedAccountId] = useState<string | null>(null);
+    const optionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
     const handleCopyNumber = (accountNumber: string, id: string) => {
         if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -52,241 +69,326 @@ export default function PaymentMethodSection({
         }
     };
 
-    const selectedMethod = paymentMethods.find((m) => (m.code || m.id) === metodoPago);
+    const isN1coEnabled = process.env.NEXT_PUBLIC_ENABLE_N1CO === 'true';
+    const isCardGatewayEnabled = isN1coEnabled || process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true';
+
+    const visibleMethods = paymentMethods.filter((opt) => {
+        if (opt.active === false) return false;
+        if ((opt.type as string) === 'paypal' || opt.code === 'paypal') return false;
+        if ((opt.type === 'tarjeta' || opt.code === 'tarjeta') && !isCardGatewayEnabled) return false;
+        return true;
+    });
+
+    const selectedMethod = visibleMethods.find((m) => (m.code || m.id) === metodoPago);
     const isCard = metodoPago === 'tarjeta' || selectedMethod?.type === 'tarjeta';
     const isComplete = Boolean(metodoPago);
+
+    const handleSelectMethod = (optCode: string, isDisabled: boolean) => {
+        if (isDisabled) return;
+        setMetodoPago(optCode);
+        // Solo ajustar suavemente si el contenido expandido se sale por debajo de la pantalla
+        setTimeout(() => {
+            const el = optionRefs.current[optCode];
+            if (!el) return;
+            const rect = el.getBoundingClientRect();
+            const safeBottom = window.innerHeight - 104;
+            if (rect.bottom > safeBottom) {
+                const delta = Math.min(rect.bottom - safeBottom, Math.max(0, rect.top - 96));
+                if (delta > 16) {
+                    window.scrollBy({ top: delta, behavior: 'smooth' });
+                }
+            }
+        }, 240);
+    };
 
     return (
         <section
             id="section-pago"
-            className="relative bg-[#0d0e12]/60 backdrop-blur-xl border border-white/[0.08] rounded-2xl shadow-xl scroll-mt-24 transition-all overflow-hidden"
+            className="relative bg-[#0a0c10]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl sm:rounded-3xl scroll-mt-24 transition-all overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent"
         >
-            {/* Specular top highlight */}
-            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-
-            {/* Clickable Header for Collapsible accordion */}
-            <div
+            {/* Header del Paso 3 */}
+            <button
+                type="button"
                 onClick={onToggle}
-                className="flex items-center justify-between p-5 sm:p-6 cursor-pointer select-none group hover:bg-white/[0.02] transition-colors"
+                className="w-full flex items-center justify-between gap-3 p-4 sm:p-6 text-left cursor-pointer select-none hover:bg-white/[0.02] transition-colors"
             >
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-primary shrink-0">
-                        <CreditCard className="w-4 h-4" />
-                    </div>
+                <div className="flex items-center gap-3 min-w-0">
+                    <span
+                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-colors ${
+                            isComplete && !isOpen
+                                ? 'bg-emerald-500/15 text-emerald-400'
+                                : isOpen
+                                    ? 'bg-white text-black'
+                                    : 'bg-white/[0.06] text-zinc-400'
+                        }`}
+                    >
+                        {isComplete && !isOpen ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : '3'}
+                    </span>
+
                     <div className="min-w-0">
-                        <h2 className="text-base font-black uppercase tracking-tight text-white flex items-center gap-2">
+                        <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-white">
                             Método de Pago
                         </h2>
                         {!isOpen && selectedMethod && (
                             <p className="text-xs text-zinc-400 truncate mt-0.5">
-                                {selectedMethod.name} {isCard && (paymentType === 'full' ? '· Pago Total' : '· Anticipo 50%')}
+                                {selectedMethod.name}
+                                {isCard && (paymentType === 'full' ? ' · Pago total (100%)' : ' · Anticipo 50%')}
                             </p>
                         )}
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                    {isComplete && !isOpen && (
-                        <span className="hidden sm:flex items-center gap-1 text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Listo
-                        </span>
-                    )}
+                {!isOpen && (
+                    <span className="text-xs font-semibold text-zinc-400 hover:text-white shrink-0">
+                        {isComplete ? 'Cambiar' : 'Elegir'}
+                    </span>
+                )}
+            </button>
 
-                    <div
-                        className={`w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 group-hover:text-white transition-transform duration-300 ${
-                            isOpen ? 'rotate-180' : ''
-                        }`}
-                    >
-                        <ChevronDown className="w-4 h-4" />
-                    </div>
-                </div>
-            </div>
-
-            {/* Collapsible Content */}
+            {/* Contenido del Paso 3 */}
             <AnimatePresence initial={false}>
                 {isOpen && (
                     <motion.div
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ type: 'spring', damping: 25, stiffness: 280 }}
-                        className="overflow-hidden px-5 sm:px-6 pb-6 pt-1 border-t border-white/5"
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden border-t border-white/[0.06]"
                     >
-                        {/* Opciones de pago */}
-                        <div className="space-y-3 pt-3">
-                            {paymentMethods
-                                .filter((opt) => {
-                                    if (opt.active === false) return false;
-                                    if ((opt.type as string) === 'paypal' || opt.code === 'paypal') return false;
-                                    if ((opt.type === 'tarjeta' || opt.code === 'tarjeta') && process.env.NEXT_PUBLIC_ENABLE_PIXELPAY !== 'true') return false;
-                                    return true;
-                                })
-                                .map((opt) => {
-                                    const optCode = opt.code || opt.id;
-                                    const isSelected = metodoPago === optCode;
-                                    const isDisabled = opt.is_coming_soon;
+                        {/* Lista unificada con divisores finos y expansión INLINE en cada método */}
+                        <div className="divide-y divide-white/[0.06]">
+                            {visibleMethods.map((opt) => {
+                                const optCode = opt.code || opt.id;
+                                const isSelected = metodoPago === optCode;
+                                const isDisabled = Boolean(opt.is_coming_soon);
+                                const isCardOption = opt.type === 'tarjeta' || optCode === 'tarjeta';
+                                const isTransferOption = opt.type === 'transferencia' || optCode === 'transferencia';
 
-                                    let IconComponent = CreditCard;
-                                    if (opt.type === 'transferencia') IconComponent = Building2;
-                                    if (opt.type === 'link_pago') IconComponent = ExternalLink;
-                                    if (opt.type === 'efectivo') IconComponent = DollarSign;
+                                let IconComponent = CreditCard;
+                                if (isTransferOption) IconComponent = Building2;
+                                if (opt.type === 'link_pago') IconComponent = ExternalLink;
+                                if (opt.type === 'efectivo') IconComponent = DollarSign;
 
-                                    const isCardOption = opt.type === 'tarjeta' || optCode === 'tarjeta';
-
-                                    return (
-                                        <div
-                                            key={opt.id || optCode}
-                                            onClick={() => !isDisabled && setMetodoPago(optCode)}
-                                            className={`group relative p-4 rounded-xl border transition-all cursor-pointer select-none active:scale-[0.99] ${
-                                                isSelected
-                                                    ? 'border-white/30 bg-white/[0.07] shadow-sm'
-                                                    : 'border-white/[0.08] bg-black/30 hover:border-white/15 hover:bg-black/50'
-                                            } ${isDisabled ? 'opacity-40 cursor-not-allowed' : ''}`}
+                                return (
+                                    <div
+                                        key={opt.id || optCode}
+                                        ref={(el) => {
+                                            optionRefs.current[optCode] = el;
+                                        }}
+                                        className={`transition-colors scroll-mt-24 ${
+                                            isSelected ? 'bg-white/[0.03]' : ''
+                                        } ${isDisabled ? 'opacity-40' : ''}`}
+                                    >
+                                        {/* Fila seleccionable */}
+                                        <button
+                                            type="button"
+                                            disabled={isDisabled}
+                                            onClick={() => handleSelectMethod(optCode, isDisabled)}
+                                            className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-left cursor-pointer select-none hover:bg-white/[0.02] transition-colors disabled:cursor-not-allowed"
                                         >
-                                            <div className="flex items-center justify-between gap-3">
-                                                <div className="flex items-center gap-3.5 min-w-0">
-                                                    <div
-                                                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                                                            isSelected ? 'bg-white text-black' : 'bg-white/5 text-zinc-400'
-                                                        }`}
-                                                    >
-                                                        <IconComponent className="w-5 h-5" />
-                                                    </div>
-                                                    <div className="min-w-0">
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="font-bold text-sm sm:text-base text-white">
-                                                                {opt.name}
-                                                            </span>
-                                                        </div>
-                                                        <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">
-                                                            {opt.description}
-                                                        </p>
-                                                    </div>
-                                                </div>
-
-                                                {/* Radio circle */}
-                                                <div
-                                                    className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-all ${
-                                                        isSelected ? 'border-primary bg-primary' : 'border-white/20'
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                {/* Radio minimalista */}
+                                                <span
+                                                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                                                        isSelected
+                                                            ? 'border-white bg-white'
+                                                            : 'border-white/25 bg-transparent'
                                                     }`}
                                                 >
-                                                    {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+                                                    {isSelected && (
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-black" />
+                                                    )}
+                                                </span>
+
+                                                <IconComponent
+                                                    className={`w-4 h-4 shrink-0 transition-colors ${
+                                                        isSelected ? 'text-white' : 'text-zinc-500'
+                                                    }`}
+                                                />
+
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <span
+                                                            className={`text-sm font-bold transition-colors ${
+                                                                isSelected ? 'text-white' : 'text-zinc-200'
+                                                            }`}
+                                                        >
+                                                            {opt.name}
+                                                        </span>
+                                                        {isCardOption && <CardBrandLogos size="sm" />}
+                                                        {isDisabled && (
+                                                            <span className="text-[11px] font-semibold text-amber-300">
+                                                                · Próximamente
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    {opt.description && (
+                                                        <p className="text-xs text-zinc-400 mt-0.5 leading-snug">
+                                                            {opt.description}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
-                                        </div>
-                                    );
-                                })}
-                        </div>
+                                        </button>
 
-                        {/* Contenido dinámico según método */}
-                        <AnimatePresence mode="wait">
-                            {/* 💳 Tarjeta PixelPay */}
-                            {isCard && (
-                                <motion.div
-                                    key="card-info"
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: 'auto' }}
-                                    exit={{ opacity: 0, height: 0 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="mt-5 pt-5 border-t border-white/10 space-y-4 overflow-hidden"
-                                >
-                                    {setPaymentType && depositAmount > 0 && fullAmount > 0 && (
-                                        <PaymentTypeSelector
-                                            paymentType={paymentType}
-                                            onChange={setPaymentType}
-                                            depositAmount={depositAmount}
-                                            fullAmount={fullAmount}
-                                        />
-                                    )}
+                                        {/* Contenido desplegable INLINE justo debajo de la opción elegida */}
+                                        <AnimatePresence initial={false}>
+                                            {isSelected && isCardOption && (
+                                                <motion.div
+                                                    key="inline-card"
+                                                    initial={{ height: 0, opacity: 0 }}
+                                                    animate={{ height: 'auto', opacity: 1 }}
+                                                    exit={{ height: 0, opacity: 0 }}
+                                                    transition={{ duration: 0.22 }}
+                                                    className="overflow-hidden"
+                                                >
+                                                    <div className="px-4 sm:px-6 pb-5 pt-1 space-y-4">
+                                                        {setPaymentType && depositAmount > 0 && fullAmount > 0 && (
+                                                            <PaymentTypeSelector
+                                                                paymentType={paymentType}
+                                                                onChange={setPaymentType}
+                                                                depositAmount={depositAmount}
+                                                                fullAmount={fullAmount}
+                                                            />
+                                                        )}
 
-                                    <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between text-xs text-zinc-300">
-                                        <span className="flex items-center gap-2">
-                                            <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
-                                            Cobro seguro con PixelPay (Visa & Mastercard)
-                                        </span>
-                                        <span className="text-xs text-zinc-400 uppercase font-mono font-bold">3D Secure</span>
-                                    </div>
-                                </motion.div>
-                            )}
-
-                            {/* 🏦 Transferencias */}
-                            {metodoPago === 'transferencia' && (
-                                <motion.div
-                                    key="bank-info"
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: 'auto' }}
-                                    exit={{ opacity: 0, height: 0 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="mt-5 pt-5 border-t border-white/10 space-y-3.5 overflow-hidden"
-                                >
-                                    <p className="text-xs text-zinc-300">
-                                        Transfiere el 50% de anticipo a cualquiera de nuestras cuentas oficiales:
-                                    </p>
-
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {bankAccounts
-                                            .filter((b) => b.activo)
-                                            .map((bank) => {
-                                                const isCopied = copiedAccountId === bank.id;
-                                                return (
-                                                    <div
-                                                        key={bank.id}
-                                                        className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2"
-                                                    >
-                                                        <div className="flex items-center justify-between">
-                                                            <div className="flex items-center gap-2">
-                                                                {bank.logo && (
-                                                                    <div className="relative w-5 h-5 shrink-0 rounded overflow-hidden">
-                                                                        <Image
-                                                                            src={bank.logo}
-                                                                            alt={bank.banco}
-                                                                            fill
-                                                                            sizes="20px"
-                                                                            className="object-contain"
-                                                                        />
-                                                                    </div>
-                                                                )}
-                                                                <span className="font-bold text-sm text-white uppercase">
-                                                                    {bank.banco}
+                                                        {isN1coEnabled && cardData && onCardChange ? (
+                                                            <div className="pt-3 border-t border-white/[0.06]">
+                                                                <N1coCardForm
+                                                                    cardData={cardData}
+                                                                    onChange={onCardChange}
+                                                                    errors={cardErrors}
+                                                                    disabled={isSubmitting}
+                                                                />
+                                                            </div>
+                                                        ) : (
+                                                            <div className="pt-2 flex items-center justify-between text-xs text-zinc-300">
+                                                                <span className="flex items-center gap-2">
+                                                                    <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
+                                                                    Cobro seguro en línea con protección 3D Secure
                                                                 </span>
                                                             </div>
-                                                            <span className="text-xs text-zinc-400 uppercase font-medium">{bank.tipo}</span>
-                                                        </div>
+                                                        )}
+                                                    </div>
+                                                </motion.div>
+                                            )}
 
-                                                        <div className="flex items-center justify-between bg-black/60 rounded-lg px-3 py-2">
-                                                            <span className="text-sm font-mono font-bold text-primary select-all">
-                                                                {bank.numero}
-                                                            </span>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleCopyNumber(bank.numero, bank.id)}
-                                                                className="text-xs font-bold text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
-                                                            >
-                                                                {isCopied ? (
-                                                                    <>
-                                                                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                                                        <span className="text-emerald-400">Listo</span>
-                                                                    </>
-                                                                ) : (
-                                                                    <>
-                                                                        <Copy className="w-3.5 h-3.5" />
-                                                                        <span>Copiar</span>
-                                                                    </>
-                                                                )}
-                                                            </button>
-                                                        </div>
+                                            {isSelected && isTransferOption && (
+                                                <motion.div
+                                                    key="inline-transfer"
+                                                    initial={{ height: 0, opacity: 0 }}
+                                                    animate={{ height: 'auto', opacity: 1 }}
+                                                    exit={{ height: 0, opacity: 0 }}
+                                                    transition={{ duration: 0.22 }}
+                                                    className="overflow-hidden"
+                                                >
+                                                    <div className="px-4 sm:px-6 pb-5 pt-1 space-y-2.5">
+                                                        <p className="text-xs text-zinc-400">
+                                                            Transfiere el 50% de anticipo a cualquiera de nuestras cuentas oficiales y sube tu comprobante al confirmar:
+                                                        </p>
 
-                                                        <div className="text-xs text-zinc-400 truncate">
-                                                            Titular: {bank.titular}
+                                                        <div className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
+                                                            {bankAccounts
+                                                                .filter((b) => b.activo)
+                                                                .map((bank) => {
+                                                                    const isCopied = copiedAccountId === bank.id;
+                                                                    return (
+                                                                        <div
+                                                                            key={bank.id}
+                                                                            className="py-3 first:pt-2.5 last:pb-0 flex items-center justify-between gap-3"
+                                                                        >
+                                                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                                                {bank.logo && (
+                                                                                    <div className="relative w-7 h-7 rounded-lg bg-white p-1 shrink-0 overflow-hidden">
+                                                                                        <Image
+                                                                                            src={bank.logo}
+                                                                                            alt={bank.banco}
+                                                                                            fill
+                                                                                            sizes="28px"
+                                                                                            className="object-contain p-0.5"
+                                                                                        />
+                                                                                    </div>
+                                                                                )}
+                                                                                <div className="min-w-0">
+                                                                                    <p className="text-xs font-bold text-white truncate">
+                                                                                        {bank.banco}{' '}
+                                                                                        <span className="text-zinc-500 font-normal">
+                                                                                            · {bank.tipo}
+                                                                                        </span>
+                                                                                    </p>
+                                                                                    <p className="text-sm font-mono font-black text-white select-all mt-0.5">
+                                                                                        {bank.numero}
+                                                                                    </p>
+                                                                                    <p className="text-[11px] text-zinc-500 truncate">
+                                                                                        {bank.titular}
+                                                                                    </p>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => handleCopyNumber(bank.numero, bank.id)}
+                                                                                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-zinc-200 inline-flex items-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer"
+                                                                            >
+                                                                                {isCopied ? (
+                                                                                    <>
+                                                                                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                                                                        <span className="text-emerald-400">Listo</span>
+                                                                                    </>
+                                                                                ) : (
+                                                                                    <>
+                                                                                        <Copy className="w-3.5 h-3.5" />
+                                                                                        <span>Copiar</span>
+                                                                                    </>
+                                                                                )}
+                                                                            </button>
+                                                                        </div>
+                                                                    );
+                                                                })}
                                                         </div>
                                                     </div>
-                                                );
-                                            })}
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
                                     </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
+                                );
+                            })}
+                        </div>
+
+                        {/* Términos y condiciones inline en móvil (Ley de Proximidad: justo donde termina el cliente antes de pulsar el CTA fijo) */}
+                        {setAceptoTerminos && (
+                            <div className="lg:hidden px-4 sm:px-6 py-4 border-t border-white/[0.06]">
+                                <label className="flex items-start gap-3 cursor-pointer group select-none">
+                                    <span
+                                        className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all ${
+                                            aceptoTerminos
+                                                ? 'bg-white border-white text-black'
+                                                : 'border-white/25 bg-black/40 group-hover:border-white/45'
+                                        }`}
+                                    >
+                                        {aceptoTerminos && <CheckCircle2 className="w-3.5 h-3.5 stroke-[3]" />}
+                                    </span>
+                                    <input
+                                        type="checkbox"
+                                        className="hidden"
+                                        checked={aceptoTerminos}
+                                        onChange={(e) => setAceptoTerminos(e.target.checked)}
+                                    />
+                                    <span className="text-xs text-zinc-300 leading-snug">
+                                        Acepto los{' '}
+                                        <a
+                                            href="/legal/terminos"
+                                            target="_blank"
+                                            className="text-white underline underline-offset-2"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            términos de servicio
+                                        </a>{' '}
+                                        y políticas de entrega.
+                                    </span>
+                                </label>
+                            </div>
+                        )}
                     </motion.div>
                 )}
             </AnimatePresence>

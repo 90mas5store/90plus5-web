@@ -113,12 +113,12 @@ export async function GET(request: NextRequest) {
                 desc: 'Mandamos tu fichaje a la fábrica. Están confeccionando tu camiseta.'
             },
             'shipped_to_hn': {
-                label: '4. Producto en transito',
+                label: '4. Producto en tránsito',
                 progress: 50,
                 desc: 'Tu producto ya salió al campo y viene volando en avión cruzando el océano.'
             },
             'in_transit': {
-                label: '4. Producto en transito',
+                label: '4. Producto en tránsito',
                 progress: 50,
                 desc: 'Tu producto ya salió al campo y viene volando hacia nosotros.'
             },

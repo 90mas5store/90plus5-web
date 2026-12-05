@@ -27,6 +27,7 @@ const satoshi = localFont({
         { path: "../fonts/Satoshi-Bold.woff2", weight: "700", style: "normal" },
         { path: "../fonts/Satoshi-Black.woff2", weight: "900", style: "normal" },
     ],
+    variable: "--font-satoshi",
     display: "swap",
 });
 
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
         default: "90+5 Store | Tienda Deportiva en Tegucigalpa · Camisetas de Fútbol en Honduras",
         template: "%s | 90+5 Store",
     },
-    description: "La tienda deportiva online líder en Honduras con sede en Tegucigalpa. Camisetas de fútbol oficiales versión jugador y aficionado bajo pedido (3 a 5 semanas) y envíos a todo Honduras vía Cargo Expreso (CAEX). Experiencia 100% digital centrada en ti.",
+    description: "La tienda deportiva online líder en Honduras con sede en Tegucigalpa. Camisetas de fútbol oficiales versión jugador y aficionado bajo pedido (3 a 5 semanas) y envíos a todo Honduras. Experiencia 100% digital centrada en ti.",
     applicationName: SITE_CONFIG.name,
     authors: [{ name: SITE_CONFIG.name, url: SITE_URL }],
     keywords: [
@@ -53,8 +54,7 @@ export const metadata: Metadata = {
         "ropa deportiva honduras",
         "uniformes de futbol honduras",
         "envios a toda honduras",
-        "cargo expreso honduras",
-        "caex honduras",
+        "envios nacionales honduras",
         "liga nacional honduras",
         "olimpia",
         "motagua",
@@ -71,7 +71,7 @@ export const metadata: Metadata = {
     manifest: "/manifest.json",
     openGraph: {
         title: "90+5 Store | Tienda Deportiva Online en Honduras · Sede Tegucigalpa",
-        description: "Camisetas de fútbol oficiales versión jugador y aficionado bajo pedido (3 a 5 semanas) con personalización y envíos seguros a toda Honduras vía Cargo Expreso (CAEX).",
+        description: "Camisetas de fútbol oficiales versión jugador y aficionado bajo pedido (3 a 5 semanas) con personalización y envíos seguros a toda Honduras.",
         url: SITE_URL,
         siteName: SITE_CONFIG.name,
         locale: SITE_CONFIG.locale,
@@ -88,7 +88,7 @@ export const metadata: Metadata = {
     twitter: {
         card: "summary_large_image",
         title: "90+5 Store | Tienda Deportiva #1 en Honduras",
-        description: "Camisetas de fútbol bajo pedido (3-5 semanas) y envíos seguros a toda Honduras vía Cargo Expreso (CAEX). Atención personalizada 1 a 1. ⚽🔥",
+        description: "Camisetas de fútbol bajo pedido (3-5 semanas) y envíos seguros a toda Honduras. Atención personalizada 1 a 1. ⚽🔥",
         images: ["/og-image.jpg"],
         creator: SOCIAL_LINKS.twitterHandle,
     },
@@ -108,7 +108,7 @@ export const viewport: Viewport = {
 // 🧱 Layout base (Server Component)
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
-        <html lang="es" className={`dark ${satoshi.className}`}>
+        <html lang="es" className={`dark ${satoshi.variable} ${satoshi.className}`}>
             <head>
 
                 {/* Preconnect optimizado — crossOrigin para fetch API + imágenes desde mismo origen */}
@@ -135,7 +135,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                                 "width": 512,
                                 "height": 512
                             },
-                            "description": "La mejor tienda de camisetas de fútbol en Honduras con sede en Tegucigalpa. Especialistas en equipaciones oficiales bajo pedido (3 a 5 semanas) en versión jugador y aficionado. Envíos a todo Honduras vía Cargo Expreso (CAEX).",
+                            "description": "La mejor tienda de camisetas de fútbol en Honduras con sede en Tegucigalpa. Especialistas en equipaciones oficiales bajo pedido (3 a 5 semanas) en versión jugador y aficionado. Envíos a todo Honduras.",
                             "foundingDate": SITE_CONFIG.foundingDate,
                             "areaServed": {
                                 "@type": "Country",
@@ -169,7 +169,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             "@type": ["OnlineStore", "SportingGoodsStore", "Store"],
                             "name": SITE_CONFIG.name,
                             "alternateName": ["90mas5 Store", "90+5", "Noventa más Cinco Store"],
-                            "description": "Tienda deportiva online líder en Honduras con sede de operaciones en Tegucigalpa. Especialistas en camisetas de fútbol oficiales en versión jugador y aficionado bajo pedido (3 a 5 semanas de llegada). Operación 100% digital sin tienda física ni stock para venta inmediata, ofreciendo el catálogo más amplio del país, atención personalizada 1 a 1 por WhatsApp, anticipo del 50% y envíos seguros a nivel nacional vía Cargo Expreso (CAEX).",
+                            "description": "Tienda deportiva online líder en Honduras con sede de operaciones en Tegucigalpa. Especialistas en camisetas de fútbol oficiales en versión jugador y aficionado bajo pedido (3 a 5 semanas de llegada). Operación 100% digital sin tienda física ni stock para venta inmediata, ofreciendo el catálogo más amplio del país, atención personalizada 1 a 1 por WhatsApp, anticipo del 50% y envíos seguros a nivel nacional.",
                             "url": SITE_URL,
                             "telephone": CONTACT.phone,
                             "email": CONTACT.email,
@@ -186,14 +186,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                                 "Uniformes de fútbol personalizados",
                                 "Ropa deportiva en Honduras",
                                 "Envíos a toda Honduras",
-                                "Cargo Expreso CAEX Honduras"
+                                "Envíos Nacionales Honduras"
                             ],
                             "address": {
                                 "@type": "PostalAddress",
                                 "addressLocality": "Tegucigalpa",
                                 "addressRegion": "Francisco Morazán",
                                 "addressCountry": "HN",
-                                "description": "Sede logística en Tegucigalpa con cobertura y envíos a nivel nacional vía Cargo Expreso (CAEX)"
+                                "description": "Sede logística en Tegucigalpa con cobertura y envíos seguros a nivel nacional en todo Honduras"
                             },
                             "areaServed": [
                                 { "@type": "City", "name": "Tegucigalpa" },

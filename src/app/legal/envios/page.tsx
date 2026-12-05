@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 
 export default function EnviosPage() {
     return (
-        <article className="prose prose-invert prose-red max-w-none">
-            <h1 className="text-3xl md:text-4xl font-bold mb-8 text-[#E50914]">Envíos y Devoluciones</h1>
-            <p className="text-gray-400 text-sm mb-8">Última actualización: Enero 2026</p>
+        <article>
+            <h1>Envíos y Devoluciones</h1>
+            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: Diciembre 2026</p>
 
             <h2>1. Cobertura de Envíos</h2>
             <p>
-                Realizamos envíos a <strong>todo el territorio nacional de Honduras</strong> (los 18 departamentos). Trabajamos con la empresa de logística líder <strong>Cargo Expreso (CAEX, ambas denominaciones refieren a la misma empresa)</strong> para garantizar que tu pedido llegue a tiempo, con número de guía oficial y en perfectas condiciones.
+                Realizamos envíos a <strong>todo el territorio nacional de Honduras</strong> (los 18 departamentos). Trabajamos con servicios confiables de mensajería nacional para garantizar que tu pedido llegue a tiempo, con seguimiento y en perfectas condiciones.
             </p>
 
             <h2>2. Modalidad Bajo Pedido y Tiempos de Entrega</h2>
@@ -31,13 +31,13 @@ export default function EnviosPage() {
                     <strong>Tegucigalpa y Distrito Central:</strong> Una vez recibido el pedido en el país, la entrega es <strong>Gratis</strong> vía entregas locales coordinadas en puntos convenidos o a domicilio.
                 </li>
                 <li>
-                    <strong>Resto del país (Nacional):</strong> Envíos a San Pedro Sula, La Ceiba, Choluteca, Comayagua y los 18 departamentos vía <strong>Cargo Expreso (CAEX)</strong> con tarifa plana de <strong>L. 140</strong>. El tiempo de tránsito nacional es de 1 a 3 días hábiles una vez despachado.
+                    <strong>Resto del país (Nacional):</strong> Envíos a San Pedro Sula, La Ceiba, Choluteca, Comayagua y los 18 departamentos mediante envío nacional con tarifa plana de <strong>L. 140</strong>. El tiempo de tránsito nacional es de 1 a 3 días hábiles una vez despachado.
                 </li>
             </ul>
 
             <h2>3. Rastreo de Pedido</h2>
             <p>
-                Una vez que tu pedido llega a Honduras y es despachado por Cargo Expreso (CAEX), recibirás tu número de guía oficial. Puedes rastrear el estado de tu paquete en cualquier momento directamente en nuestra sección de <a href="/rastreo" className="text-[#E50914] no-underline hover:underline">Rastreo de Pedido</a> o en la plataforma de Cargo Expreso.
+                Una vez que tu pedido llega a Honduras y es despachado, recibirás la confirmación y número de guía de tu envío. Puedes rastrear el estado de tu paquete en cualquier momento directamente en nuestra sección de <a href="/rastreo" className="text-[#E50914] no-underline hover:underline">Rastreo de Pedido</a>.
             </p>
 
             <h2>4. Política de Cambios</h2>
@@ -53,9 +53,9 @@ export default function EnviosPage() {
                 </li>
             </ul>
 
-            <h2>5. Productos Defectuosos</h2>
+            <h2>5. Productos Defectuosos y Reembolsos</h2>
             <p>
-                Si recibes un producto con defecto de fábrica (roturas, manchas, estampado dañado), contáctanos inmediatamente (máximo 48 horas tras recibirlo) con fotos del problema. Si procede la garantía, cubriremos los costos de reposición y envío.
+                Si recibes un producto con defecto de fábrica (roturas, manchas, estampado dañado), contáctanos inmediatamente (máximo 48 horas tras recibirlo) con fotos del problema. Si procede la garantía, cubriremos los costos de reposición y envío. En caso de no contar con reposición disponible, tramitaremos el reembolso al mismo método de pago utilizado (en pagos con tarjeta, el banco emisor refleja la acreditación en un plazo estimado de 5 a 15 días hábiles).
             </p>
         </article>
     );

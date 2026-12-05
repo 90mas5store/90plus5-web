@@ -1,12 +1,36 @@
 "use client";
 
 import { useState } from "react";
-import { Package, Copy, Check, MapPin, Calendar, CheckCircle2, Plane, Clock, ShieldCheck, Trophy, Sparkles, User } from "lucide-react";
-import { formatDate } from "@/lib/utils";
+import Link from "next/link";
+import {
+    Package,
+    Copy,
+    Check,
+    CheckCircle2,
+    Plane,
+    Clock,
+    ShieldCheck,
+    Trophy,
+    Sparkles,
+    CreditCard,
+    ArrowRight,
+} from "lucide-react";
+import { formatDate, formatCurrency } from "@/lib/utils";
 import type { TrackingOrder } from "./TrackingTypes";
 
 interface TrackingHeroStatusProps {
     order: TrackingOrder;
+}
+
+function StatusHeroIcon({ isCancelled, progress }: { isCancelled: boolean; progress: number }) {
+    const className = "w-5 h-5 sm:w-6 sm:h-6";
+    if (isCancelled) return <Clock className={className} />;
+    if (progress >= 100) return <Trophy className={className} />;
+    if (progress >= 87) return <Package className={className} />;
+    if (progress >= 50) return <Plane className={className} />;
+    if (progress >= 37) return <Sparkles className={className} />;
+    if (progress >= 25) return <ShieldCheck className={className} />;
+    return <Package className={className} />;
 }
 
 export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
@@ -21,150 +45,152 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
 
     const isCancelled = order.status.code?.toLowerCase().includes("cancel");
     const progress = Math.min(100, Math.max(0, order.status.progress || 0));
+    const total = Number(order.billing?.total ?? 0);
+    const paid = Number(order.billing?.deposit_paid ?? 0);
+    const remaining = Math.max(0, order.billing?.remaining ?? 0);
+    const isFullyPaid = remaining <= 0.01 && total > 0;
 
-    // Mapeo de fases de alto nivel para el stepper visual
+    const statusCode = (order.status.code || "").toLowerCase();
+    const isFirstPaymentDue = !isCancelled && statusCode === "pending_payment_50" && remaining > 0.01;
+    const isSecondPaymentDue =
+        !isCancelled &&
+        (statusCode === "pending_second_payment" || statusCode === "ready_for_delivery") &&
+        remaining > 0.01;
+    const isPaymentDue = isFirstPaymentDue || isSecondPaymentDue;
+    const suggestedDeposit = Math.min(remaining, Math.round((total / 2) * 100) / 100);
+
     const phases = [
-        { name: "Confirmación", minProgress: 12, icon: ShieldCheck },
-        { name: "Confección", minProgress: 37, icon: Sparkles },
-        { name: "En Tránsito a HN", minProgress: 50, icon: Plane },
-        { name: "Entrega Final", minProgress: 87, icon: Trophy },
+        { name: "Confirmado", minProgress: 12, icon: ShieldCheck },
+        { name: "Fábrica", minProgress: 37, icon: Sparkles },
+        { name: "Tránsito", minProgress: 50, icon: Plane },
+        { name: "Entrega", minProgress: 87, icon: Trophy },
     ];
 
-    // Status icon selector
-    const getStatusIcon = () => {
-        if (isCancelled) return Clock;
-        if (progress >= 100) return Trophy;
-        if (progress >= 87) return Package;
-        if (progress >= 50) return Plane;
-        if (progress >= 37) return Sparkles;
-        if (progress >= 25) return ShieldCheck;
-        return Package;
-    };
-
-    const StatusIcon = getStatusIcon();
-
     return (
-        <div className="w-full space-y-4">
-            {/* Meta Bar: ID, Comprador, Fecha, Destino */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] backdrop-blur-md">
-                {/* ID de la orden con botón de copia + Nombre del Comprador */}
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-white/50">Pedido</span>
+        <section className="relative rounded-2xl sm:rounded-3xl bg-[#0a0c10]/90 border border-white/[0.08] p-5 sm:p-7 overflow-hidden shadow-[0_18px_45px_rgba(0,0,0,0.5)]">
+            {/* Specular hairline superior */}
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
+
+            <div className="relative z-10 space-y-5">
+                {/* Fila 1: Identidad tipográfica limpia (cero píldoras) */}
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pb-4 border-b border-white/[0.06] text-xs">
+                    <div className="flex items-center gap-2 min-w-0 flex-wrap">
                         <button
                             type="button"
                             onClick={handleCopy}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white font-mono text-xs font-bold transition-all active:scale-95 group"
+                            className="inline-flex items-center gap-1.5 font-mono font-extrabold text-white hover:text-primary active:scale-95 transition-colors"
                             title="Copiar ID de pedido"
                         >
-                            <span>#{order.id.slice(0, 8)}</span>
+                            <span>#{order.id.slice(0, 8).toUpperCase()}</span>
                             {copied ? (
                                 <Check className="w-3.5 h-3.5 text-emerald-400" />
                             ) : (
-                                <Copy className="w-3.5 h-3.5 text-white/40 group-hover:text-white transition-colors" />
+                                <Copy className="w-3 h-3 text-white/35" />
                             )}
-                            {copied && <span className="text-[10px] text-emerald-400 font-sans font-semibold">¡Copiado!</span>}
                         </button>
+
+                        {order.customer_name && (
+                            <>
+                                <span className="text-white/20">·</span>
+                                <span className="text-white/75 font-medium truncate max-w-[180px] sm:max-w-none">
+                                    {order.customer_name}
+                                </span>
+                            </>
+                        )}
                     </div>
 
-                    {order.customer_name && (
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white">
-                            <User className="w-3.5 h-3.5 text-primary shrink-0" />
-                            <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Comprador:</span>
-                            <span className="text-xs font-bold text-white tracking-tight">{order.customer_name}</span>
-                        </div>
-                    )}
-                </div>
-
-                {/* Fecha y Destino */}
-                <div className="flex flex-wrap items-center gap-4 text-xs text-white/60">
-                    <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-white/40" />
+                    <div className="flex items-center gap-2 text-[11px] text-white/50 flex-wrap">
+                        {order.location && <span className="text-white/65">{order.location}</span>}
+                        {order.location && <span className="text-white/20">·</span>}
                         <span>{formatDate(order.date, false)}</span>
                     </div>
-                    {order.location && (
-                        <div className="flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-primary" />
-                            <span className="font-medium text-white/80">{order.location}</span>
-                        </div>
-                    )}
                 </div>
-            </div>
 
-            {/* Marcador Principal de Estado (Hero Card Apple Sports) */}
-            <div className="relative rounded-3xl bg-gradient-to-b from-[#11131a] via-[#0b0c10] to-[#07080a] border border-white/[0.09] p-6 sm:p-8 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
-                {/* Specular hairline superior */}
-                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
-
-                {/* Resplandor ambiental de acento */}
-                <div className="absolute -top-20 -right-20 w-64 h-64 bg-primary/15 blur-[80px] rounded-full pointer-events-none" />
-
-                <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                    {/* Bloque Izquierdo: Icono + Título + Narrativa */}
-                    <div className="flex items-start gap-4 sm:gap-5">
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-inner">
-                            <StatusIcon className="w-7 h-7 sm:w-8 sm:h-8" />
+                {/* Fila 2: Estado Protagonista + Porcentaje */}
+                <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                            <StatusHeroIcon isCancelled={isCancelled} progress={progress} />
                         </div>
 
-                        <div>
-                            {/* Píldora de Estado Activo y Comprador */}
-                            <div className="flex flex-wrap items-center gap-2 mb-2">
-                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-primary text-xs font-bold uppercase tracking-wider">
-                                    <span className="relative flex h-2 w-2">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
-                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
-                                    </span>
-                                    <span>{isCancelled ? "Cancelado" : "En Seguimiento"}</span>
-                                </div>
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 text-[11px] font-semibold mb-1 flex-wrap">
+                                <span className="inline-flex items-center gap-1.5 uppercase tracking-wider text-primary font-bold">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                                    {isCancelled ? "Cancelado" : "En curso"}
+                                </span>
 
-                                {order.customer_name && (
-                                    <span className="text-xs text-white/60 font-medium">
-                                        Fichaje de <strong className="text-white font-bold">{order.customer_name}</strong>
-                                    </span>
+                                {!isCancelled && (
+                                    <>
+                                        <span className="text-white/20">·</span>
+                                        <span className={isFullyPaid ? "text-emerald-400" : "text-amber-300"}>
+                                            {isFullyPaid ? "100% Saldado" : `Saldo ${formatCurrency(remaining)}`}
+                                        </span>
+                                    </>
                                 )}
                             </div>
 
-                            {/* Título de Estado */}
-                            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">
+                            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
                                 {order.status.label.replace(/^\d+\.\s*/, "")}
                             </h2>
 
-                            {/* Narrativa de Estadio */}
-                            <p className="text-white/70 text-xs sm:text-sm mt-1 max-w-xl leading-relaxed">
+                            <p className="text-white/60 text-xs sm:text-sm mt-1.5 leading-relaxed max-w-xl">
                                 {order.status.desc}
                             </p>
                         </div>
                     </div>
 
-                    {/* Bloque Derecho: Porcentaje */}
                     {!isCancelled && (
-                        <div className="self-end md:self-center shrink-0 text-right">
-                            <span className="text-3xl sm:text-4xl font-black tracking-tight text-white font-mono">
+                        <div className="text-right shrink-0">
+                            <span className="text-2xl sm:text-4xl font-black tracking-tight text-white font-mono leading-none">
                                 {progress}%
                             </span>
-                            <span className="block text-[11px] font-bold text-white/40 uppercase tracking-widest">
-                                Progreso
+                            <span className="block text-[10px] font-semibold text-white/40 uppercase tracking-wider mt-1">
+                                Avance
                             </span>
                         </div>
                     )}
                 </div>
 
-                {/* Barra de Progreso con resplandor */}
-                {!isCancelled && (
-                    <div className="mt-6 sm:mt-8 pt-4 border-t border-white/[0.06]">
-                        {/* Track de Progreso */}
-                        <div className="relative h-2.5 sm:h-3 w-full bg-white/[0.05] rounded-full overflow-hidden p-0.5 border border-white/[0.06]">
-                            <div
-                                className="h-full bg-gradient-to-r from-primary/80 via-primary to-rose-400 rounded-full transition-all duration-1000 ease-out relative"
-                                style={{ width: `${progress}%` }}
-                            >
-                                {/* Punto de luz specular en la cabeza del progreso */}
-                                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow-[0_0_12px_#fff]" />
-                            </div>
+                {/* Bloque de acción inmediata cuando corresponde 1er o 2do pago */}
+                {isPaymentDue && (
+                    <div className="pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                        <div className="min-w-0 space-y-0.5">
+                            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                                {isFirstPaymentDue ? "Acción requerida · Primer pago" : "Acción requerida · Segundo pago"}
+                            </p>
+                            <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
+                                {isFirstPaymentDue
+                                    ? paid <= 0.01 && suggestedDeposit < remaining - 1
+                                        ? `Completa tu anticipo (${formatCurrency(suggestedDeposit)}) o paga el total con tarjeta o transferencia para iniciar tu pedido.`
+                                        : `Completa tu saldo pendiente (${formatCurrency(remaining)}) con tarjeta o transferencia para iniciar tu pedido.`
+                                    : `Tu pedido ya está listo. Liquida tu saldo (${formatCurrency(remaining)}) con tarjeta o transferencia para despacharlo.`}
+                            </p>
                         </div>
 
-                        {/* Fases de alto nivel (Stepper 4 Fases) */}
-                        <div className="grid grid-cols-4 gap-2 mt-4">
+                        <Link
+                            href={`/pagar/${order.id}`}
+                            className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-xs sm:text-sm transition-all active:scale-[0.98] shadow-sm"
+                        >
+                            <CreditCard className="w-4 h-4" />
+                            <span>Realizar pago</span>
+                            <ArrowRight className="w-4 h-4" />
+                        </Link>
+                    </div>
+                )}
+
+                {/* Fila 3: Barra limpia + 4 hitos sin cajas anidadas */}
+                {!isCancelled && (
+                    <div className="pt-4 border-t border-white/[0.06] space-y-4">
+                        <div className="h-1.5 w-full bg-white/[0.07] rounded-full overflow-hidden">
+                            <div
+                                className="h-full bg-gradient-to-r from-primary via-primary to-rose-400 rounded-full transition-all duration-700 ease-out"
+                                style={{ width: `${progress}%` }}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-2">
                             {phases.map((ph, idx) => {
                                 const isPassed = progress >= ph.minProgress;
                                 const isCurrent =
@@ -173,30 +199,29 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                                 const PhIcon = ph.icon;
 
                                 return (
-                                    <div
-                                        key={idx}
-                                        className={`flex flex-col items-center text-center p-2 rounded-xl transition-colors ${
-                                            isCurrent
-                                                ? "bg-white/[0.05] border border-white/10"
-                                                : "opacity-60"
-                                        }`}
-                                    >
+                                    <div key={idx} className="flex flex-col items-center text-center gap-1.5">
                                         <div
-                                            className={`w-7 h-7 rounded-lg flex items-center justify-center mb-1.5 transition-colors ${
-                                                isPassed
-                                                    ? "bg-primary text-white"
-                                                    : "bg-white/[0.05] text-white/40 border border-white/10"
+                                            className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                                                isCurrent
+                                                    ? "bg-primary text-white shadow-[0_0_12px_rgba(229,9,20,0.45)]"
+                                                    : isPassed
+                                                        ? "text-emerald-400"
+                                                        : "text-white/25"
                                             }`}
                                         >
-                                            {isPassed ? (
-                                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                            {isPassed && !isCurrent ? (
+                                                <CheckCircle2 className="w-4 h-4" />
                                             ) : (
                                                 <PhIcon className="w-3.5 h-3.5" />
                                             )}
                                         </div>
                                         <span
-                                            className={`text-[10px] sm:text-xs font-bold leading-tight ${
-                                                isPassed ? "text-white" : "text-white/40"
+                                            className={`text-[10px] sm:text-xs leading-tight truncate max-w-full ${
+                                                isCurrent
+                                                    ? "text-white font-extrabold"
+                                                    : isPassed
+                                                        ? "text-white/75 font-semibold"
+                                                        : "text-white/35 font-medium"
                                             }`}
                                         >
                                             {ph.name}
@@ -208,6 +233,6 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                     </div>
                 )}
             </div>
-        </div>
+        </section>
     );
 }

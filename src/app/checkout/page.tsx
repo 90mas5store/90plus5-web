@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, ShoppingBag, ChevronDown } from 'lucide-react';
+import { motion, AnimatePresence } from '@/lib/motion';
 import { useCart } from '@/context/CartContext';
 import useToastMessage from '@/hooks/useToastMessage';
 import { calcShippingCost, BUSINESS_LOGIC } from '@/lib/constants';
@@ -21,7 +22,21 @@ import ShippingDetailsSection from '@/components/checkout/ShippingDetailsSection
 import PaymentMethodSection from '@/components/checkout/PaymentMethodSection';
 import OrderSummarySidebar from '@/components/checkout/OrderSummarySidebar';
 import MobileCheckoutBar from '@/components/checkout/MobileCheckoutBar';
+import N1co3DSModal from '@/components/checkout/N1co3DSModal';
+import {
+    INITIAL_N1CO_CARD_DATA,
+    parseCardExpiry,
+    validateN1coCardForm,
+    type N1coCardFormData,
+    type N1coCardFormErrors,
+} from '@/components/checkout/N1coCardForm';
 import { trackPurchaseOnce } from '@/components/analytics/AnalyticsTracker';
+
+interface N1co3DSState {
+    challengeToken: string;
+    authenticationId: string;
+    authenticationUrl: string;
+}
 
 export default function CheckoutPage() {
     const router = useRouter();
@@ -60,9 +75,39 @@ export default function CheckoutPage() {
     const [orderSuccess, setOrderSuccess] = useState(false);
     const submitLock = useRef(false);
 
-    // Estados colapsables interactivos
-    const [shippingOpen, setShippingOpen] = useState(false);
-    const [paymentOpen, setPaymentOpen] = useState(false);
+    // 💳 Estado del formulario de tarjeta y desafío 3DS (n1co)
+    const [cardData, setCardData] = useState<N1coCardFormData>(INITIAL_N1CO_CARD_DATA);
+    const [cardErrors, setCardErrors] = useState<N1coCardFormErrors>({});
+    const [n1co3DSState, setN1co3DSState] = useState<N1co3DSState | null>(null);
+    const [isFinalizing3DS, setIsFinalizing3DS] = useState(false);
+
+    const isN1coEnabled = process.env.NEXT_PUBLIC_ENABLE_N1CO === 'true';
+    const isCardGatewayEnabled = isN1coEnabled || process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true';
+
+    // Flujo guiado 1 paso activo a la vez (colapsa pasos previos para cero desplazamiento innecesario)
+    const [activeStep, setActiveStep] = useState<'contact' | 'shipping' | 'payment'>('contact');
+    const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+
+    const goToStep = useCallback((step: 'contact' | 'shipping' | 'payment', forceScroll = false) => {
+        setActiveStep(step);
+        const sectionIds = {
+            contact: 'section-contacto',
+            shipping: 'section-entrega',
+            payment: 'section-pago',
+        };
+        // Esperar a que termine el colapso de 200ms y ajustar scroll SOLO si quedó fuera de vista
+        setTimeout(() => {
+            const el = document.getElementById(sectionIds[step]);
+            if (!el) return;
+            const rect = el.getBoundingClientRect();
+            const outOfTop = rect.top < 84;
+            const outOfBottom = rect.top > window.innerHeight * 0.65;
+            if (forceScroll || outOfTop || outOfBottom) {
+                const targetTop = Math.max(0, window.scrollY + rect.top - 96);
+                window.scrollTo({ top: targetTop, behavior: 'smooth' });
+            }
+        }, 230);
+    }, []);
 
     // 🏦 Cargar métodos de pago y cuentas bancarias dinámicas
     useEffect(() => {
@@ -76,7 +121,7 @@ export default function CheckoutPage() {
                         list.filter((m) => {
                             if (m.active === false) return false;
                             if (m.code === 'tarjeta' || m.type === 'tarjeta') {
-                                return process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true';
+                                return isCardGatewayEnabled;
                             }
                             return true;
                         }).sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99));
@@ -100,7 +145,7 @@ export default function CheckoutPage() {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [isCardGatewayEnabled]);
 
     // 🛡️ Idempotency key determinista basada en el contenido del carrito
     const idempotencyKey = useRef('');
@@ -147,13 +192,95 @@ export default function CheckoutPage() {
     const anticipo = orderTotal * BUSINESS_LOGIC.ORDER.DEPOSIT_PERCENTAGE;
 
     const selectedMethod = paymentMethods.find((m) => (m.code || m.id) === metodoPago);
-    const isCardPayment = process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true' && (metodoPago === 'tarjeta' || selectedMethod?.type === 'tarjeta');
+    const isCardPayment = isCardGatewayEnabled && (metodoPago === 'tarjeta' || selectedMethod?.type === 'tarjeta');
     const chargeAmount = isCardPayment && paymentType === 'full' ? orderTotal : anticipo;
+
+    const handleCardChange = useCallback((next: N1coCardFormData) => {
+        setCardData(next);
+        setCardErrors((prev) => (Object.keys(prev).length > 0 ? {} : prev));
+    }, []);
+
+    const finalizeN1coSuccess = useCallback((result: {
+        order_id: string;
+        order_number: string;
+        total: number;
+        deposit: number;
+        shipping: number;
+    }) => {
+        const orderKey = String(result.order_id || result.order_number || '');
+        if (orderKey) {
+            trackPurchaseOnce(orderKey, {
+                order_id: result.order_id,
+                order_number: result.order_number,
+                total: result.total,
+                item_count: items.length,
+                payment_method: 'tarjeta',
+            });
+        }
+
+        setN1co3DSState(null);
+        setIsFinalizing3DS(false);
+        setCardData(INITIAL_N1CO_CARD_DATA);
+        setOrderSuccess(true);
+        clearCart();
+        toastMsg.celebrate('¡Pago con tarjeta aprobado!');
+
+        const query = new URLSearchParams({
+            orderId: result.order_number || '',
+            fullOrderId: result.order_id || '',
+            metodo: 'tarjeta',
+            status: 'success',
+            nombre: formData.nombre,
+            total: Number(result.total).toFixed(2),
+            anticipo: Number(result.deposit).toFixed(2),
+            envio: Number(result.shipping).toFixed(2),
+            municipio: formData.municipio,
+            departamento: formData.departamento,
+        }).toString();
+
+        router.push(`/checkout/done?${query}`);
+    }, [clearCart, formData.departamento, formData.municipio, formData.nombre, items.length, router, toastMsg]);
+
+    const handleN1co3DSSuccess = useCallback(async (authId: string) => {
+        if (!n1co3DSState) return;
+        setIsFinalizing3DS(true);
+        try {
+            const res = await fetch('/api/checkout/n1co/complete-3ds', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    challenge_token: n1co3DSState.challengeToken,
+                    authentication_id: authId,
+                }),
+            });
+            const result = await res.json();
+            if (!res.ok || !result.success || result.status !== 'SUCCEEDED') {
+                throw new Error(result.error || 'El banco no aprobó la transacción 3DS.');
+            }
+            finalizeN1coSuccess(result);
+        } catch (err: unknown) {
+            setN1co3DSState(null);
+            setIsFinalizing3DS(false);
+            toastMsg.error((err as Error).message || 'Error al completar el pago 3DS.');
+        }
+    }, [finalizeN1coSuccess, n1co3DSState, toastMsg]);
+
+    const handleN1co3DSFailure = useCallback((message: string) => {
+        setN1co3DSState(null);
+        setIsFinalizing3DS(false);
+        toastMsg.error(message || 'La verificación 3D Secure no se completó.');
+    }, [toastMsg]);
+
+    const handleN1co3DSCancel = useCallback(() => {
+        setN1co3DSState(null);
+        setIsFinalizing3DS(false);
+        toastMsg.warning('Verificación cancelada. Puedes intentarlo nuevamente.');
+    }, [toastMsg]);
 
     // Validación de secciones
     const isContactFilled = Boolean(
         formData.nombre.trim() &&
-        formData.correo.includes('@') &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.correo.trim()) &&
         formData.telefono.replace(/\D/g, '').length >= 8
     );
 
@@ -162,26 +289,6 @@ export default function CheckoutPage() {
         formData.municipio &&
         formData.direccion.trim().length >= 5
     );
-
-    // 🚀 Despliegue progresivo interactivo (solo una vez de forma automática, sin bloquear al usuario)
-    const autoOpenedShipping = useRef(false);
-    const autoOpenedPayment = useRef(false);
-
-    // Al completar correo y contacto, se despliega Lugar de Entrega por primera vez
-    useEffect(() => {
-        if (isContactFilled && !autoOpenedShipping.current) {
-            autoOpenedShipping.current = true;
-            setShippingOpen(true);
-        }
-    }, [isContactFilled]);
-
-    // Función segura para desplegar Pago cuando el cliente termina su dirección (en blur o tras terminar)
-    const handleShippingComplete = () => {
-        if (isShippingFilled && !autoOpenedPayment.current) {
-            autoOpenedPayment.current = true;
-            setPaymentOpen(true);
-        }
-    };
 
     const isFormValid = Boolean(
         formData.nombre.trim() &&
@@ -261,18 +368,24 @@ export default function CheckoutPage() {
 
         if (!validateForm(metodoPago, aceptoTerminos)) {
             if (!isContactFilled) {
-                const el = document.getElementById('section-contacto');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                goToStep('contact');
             } else if (!isShippingFilled) {
-                setShippingOpen(true);
-                const el = document.getElementById('section-entrega');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                goToStep('shipping');
             } else {
-                setPaymentOpen(true);
-                const el = document.getElementById('section-pago');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                goToStep('payment');
             }
             return;
+        }
+
+        // Validar campos de tarjeta si el pago en línea está activo
+        if (isCardPayment && isN1coEnabled) {
+            const cErrors = validateN1coCardForm(cardData);
+            if (Object.keys(cErrors).length > 0) {
+                setCardErrors(cErrors);
+                goToStep('payment');
+                toastMsg.error('Verifica los datos de tu tarjeta antes de continuar');
+                return;
+            }
         }
 
         submitLock.current = true;
@@ -281,7 +394,54 @@ export default function CheckoutPage() {
         try {
             const orderPayload = buildOrderPayload();
 
-            // 💳 Flujo especial de Pasarela de Pagos (PixelPay Hosted)
+            // 💳 Flujo de Pasarela de Pagos con Tarjeta (n1co EPay v3 con 3DS)
+            if (isCardPayment && isN1coEnabled) {
+                const parsedExp = parseCardExpiry(cardData.expiry);
+                if (!parsedExp) {
+                    throw new Error('Fecha de vencimiento de tarjeta inválida.');
+                }
+
+                const response = await fetch('/api/checkout/n1co/charge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        orderPayload,
+                        paymentType,
+                        card: {
+                            number: cardData.number.replace(/\D/g, ''),
+                            cardHolder: cardData.cardHolder.trim(),
+                            expirationMonth: parsedExp.month,
+                            expirationYear: parsedExp.year,
+                            cvv: cardData.cvv.replace(/\D/g, ''),
+                        },
+                    }),
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    console.error('❌ Card payment error:', result);
+                    throw new Error(result.error || 'No se pudo procesar el pago con tarjeta.');
+                }
+
+                if (result.status === 'SUCCEEDED') {
+                    finalizeN1coSuccess(result);
+                    return;
+                }
+
+                if (result.status === 'AUTHENTICATION_REQUIRED' && result.authentication?.url && result.challenge_token) {
+                    setN1co3DSState({
+                        challengeToken: result.challenge_token,
+                        authenticationId: result.authentication.id,
+                        authenticationUrl: result.authentication.url,
+                    });
+                    return;
+                }
+
+                throw new Error(result.error || 'Respuesta inesperada de la pasarela de pagos.');
+            }
+
+            // 💳 Flujo alternativo de Pasarela de Pagos (PixelPay Hosted)
             if (isCardPayment) {
                 const response = await fetch('/api/checkout/pixelpay/initiate-session', {
                     method: 'POST',
@@ -361,50 +521,161 @@ export default function CheckoutPage() {
     }
 
     return (
-        <main className="min-h-dvh bg-[#07080a] text-white pt-24 pb-36 lg:pb-24 px-4 sm:px-6 relative overflow-hidden">
-            {/* ✨ Apple-style ambient glows */}
-            <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-primary/[0.04] blur-[150px] -z-10 pointer-events-none" />
-            <div className="absolute bottom-1/3 right-0 w-[500px] h-[500px] bg-primary/[0.03] blur-[140px] -z-10 pointer-events-none" />
+        <main className="min-h-dvh bg-[#07080a] text-white pt-20 sm:pt-24 pb-32 lg:pb-20 px-4 sm:px-6 relative overflow-hidden">
+            {/* Ambient glow sutil */}
+            <div className="absolute top-0 left-1/4 w-[600px] h-[500px] bg-primary/[0.04] blur-[150px] -z-10 pointer-events-none" />
 
-            <div className="max-w-7xl mx-auto">
-                {/* 🔙 Botón Volver & Badge de Seguridad */}
-                <div className="flex items-center justify-between mb-6 sm:mb-8">
+            <div className="max-w-6xl mx-auto">
+                {/* Barra superior limpia (sin píldoras con borde) */}
+                <div className="flex items-center justify-between mb-5 sm:mb-7">
                     <button
+                        type="button"
                         onClick={() => router.back()}
                         className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors group cursor-pointer active:scale-[0.98]"
                     >
                         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                        <span className="text-xs font-bold uppercase tracking-widest">Volver a la tienda</span>
+                        <span className="text-xs font-bold uppercase tracking-wider">Volver</span>
                     </button>
 
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 text-xs font-bold uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400">
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Checkout Seguro</span>
-                    </div>
+                        <span>Checkout seguro</span>
+                    </span>
                 </div>
 
-                {/* 🏷️ Header Principal */}
-                <header className="mb-6">
-                    <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase leading-none text-white">
+                {/* Header Principal */}
+                <header className="mb-5 sm:mb-6">
+                    <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white">
                         Finalizar Pedido
                     </h1>
-                    <p className="text-zinc-400 mt-1 font-medium text-xs sm:text-sm">
-                        Ingresa tus datos de entrega y selecciona tu forma de pago.
+                    <p className="text-zinc-400 mt-1 text-xs sm:text-sm">
+                        Completa los 3 pasos rápidos para confirmar tu compra.
                     </p>
                 </header>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8">
-                    {/* 🧾 COLUMNA IZQUIERDA: FORMULARIO INTERACTIVO COLAPSABLE */}
-                    <div className="lg:col-span-7 space-y-4">
-                        {/* 1. Información de Contacto: Siempre visible */}
+                {/* Resumen compacto desplegable arriba en móvil (Mobile-First: ver artículos y aplicar cupón sin bajar al fondo) */}
+                <div className="lg:hidden mb-4">
+                    <section className="rounded-2xl bg-[#0a0c10]/80 border border-white/[0.08] overflow-hidden relative before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent">
+                        <button
+                            type="button"
+                            onClick={() => setMobileSummaryOpen((v) => !v)}
+                            className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
+                        >
+                            <span className="inline-flex items-center gap-2 text-xs font-bold text-zinc-200">
+                                <ShoppingBag className="w-4 h-4 text-zinc-400" />
+                                <span>
+                                    {mobileSummaryOpen ? 'Ocultar resumen' : 'Ver resumen y cupón'} · {items.length}{' '}
+                                    {items.length === 1 ? 'art.' : 'arts.'}
+                                </span>
+                                <ChevronDown
+                                    className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${
+                                        mobileSummaryOpen ? 'rotate-180' : ''
+                                    }`}
+                                />
+                            </span>
+                            <span className="font-mono text-sm font-black text-white shrink-0">
+                                L {orderTotal.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                        </button>
+
+                        <AnimatePresence initial={false}>
+                            {mobileSummaryOpen && (
+                                <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: 'auto', opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="overflow-hidden border-t border-white/[0.06]"
+                                >
+                                    <div className="p-4 space-y-3 text-xs">
+                                        <div className="divide-y divide-white/[0.06]">
+                                            {items.map((item, idx) => (
+                                                <div key={idx} className="py-2 first:pt-0 flex items-baseline justify-between gap-2">
+                                                    <span className="text-zinc-200 font-medium truncate">
+                                                        {item.equipo} {item.talla ? `· ${item.talla}` : ''} ×{item.cantidad}
+                                                    </span>
+                                                    <span className="font-mono text-white shrink-0">
+                                                        L {(item.precio * item.cantidad).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Cupón rápido móvil */}
+                                        <div className="pt-2 border-t border-white/[0.06]">
+                                            {!discountState ? (
+                                                <div className="flex gap-2">
+                                                    <input
+                                                        value={discountCode}
+                                                        onChange={(e) => {
+                                                            setDiscountCode(e.target.value.toUpperCase());
+                                                            setDiscountError(null);
+                                                        }}
+                                                        placeholder="CÓDIGO DE CUPÓN"
+                                                        className="flex-1 px-3 py-2 rounded-xl bg-black/45 border border-white/[0.08] outline-none text-white font-mono text-xs uppercase"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => applyDiscount(formData.correo, items)}
+                                                        disabled={discountLoading || !discountCode.trim()}
+                                                        className="px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+                                                    >
+                                                        {discountLoading ? '...' : 'Aplicar'}
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center justify-between text-emerald-400 font-mono font-bold">
+                                                    <span>{discountCode} (-{discountState.pct}%)</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={removeDiscount}
+                                                        className="text-zinc-400 hover:text-white text-xs font-sans font-semibold cursor-pointer"
+                                                    >
+                                                        Quitar
+                                                    </button>
+                                                </div>
+                                            )}
+                                            {discountError && (
+                                                <p className="text-[11px] text-rose-400 mt-1">{discountError}</p>
+                                            )}
+                                        </div>
+
+                                        <div className="pt-2 border-t border-white/[0.06] space-y-1 text-zinc-400">
+                                            <div className="flex justify-between">
+                                                <span>Envío</span>
+                                                <span className="font-mono text-white">
+                                                    {shippingCost === 0 ? 'Gratis' : `L ${shippingCost.toFixed(2)}`}
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-between font-bold text-white">
+                                                <span>{isCardPayment && paymentType === 'full' ? 'Total hoy' : 'Anticipo hoy (50%)'}</span>
+                                                <span className="font-mono">
+                                                    L {chargeAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </section>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
+                    {/* COLUMNA IZQUIERDA: FLUJO GUIADO DE 3 PASOS */}
+                    <div className="lg:col-span-7 space-y-3.5">
+                        {/* Paso 1: Contacto */}
                         <PersonalInfoSection
                             formData={formData}
                             errores={errores}
                             onChange={handleChange}
                             onBlur={handleBlur}
+                            isOpen={activeStep === 'contact'}
+                            onToggle={() => setActiveStep((prev) => (prev === 'contact' ? 'shipping' : 'contact'))}
+                            onContinue={() => goToStep('shipping')}
                         />
 
-                        {/* 2. Lugar de Entrega: Colapsable interactivo con auto-despliegue */}
+                        {/* Paso 2: Lugar de Entrega */}
                         <ShippingDetailsSection
                             formData={formData}
                             errores={errores}
@@ -414,12 +685,12 @@ export default function CheckoutPage() {
                             onChange={handleChange}
                             onBlur={handleBlur}
                             onDetectLocation={detectLocation}
-                            isOpen={shippingOpen}
-                            onToggle={() => setShippingOpen((prev) => !prev)}
-                            onShippingComplete={handleShippingComplete}
+                            isOpen={activeStep === 'shipping'}
+                            onToggle={() => setActiveStep((prev) => (prev === 'shipping' ? 'payment' : 'shipping'))}
+                            onContinue={() => goToStep('payment')}
                         />
 
-                        {/* 3. Método de Pago: Colapsable interactivo con auto-despliegue */}
+                        {/* Paso 3: Método de Pago (expansión inline + términos en móvil) */}
                         <PaymentMethodSection
                             metodoPago={metodoPago}
                             setMetodoPago={setMetodoPago}
@@ -429,13 +700,19 @@ export default function CheckoutPage() {
                             setPaymentType={setPaymentType}
                             depositAmount={anticipo}
                             fullAmount={orderTotal}
-                            isOpen={paymentOpen}
-                            onToggle={() => setPaymentOpen((prev) => !prev)}
+                            cardData={cardData}
+                            onCardChange={handleCardChange}
+                            cardErrors={cardErrors}
+                            isSubmitting={isSubmitting}
+                            aceptoTerminos={aceptoTerminos}
+                            setAceptoTerminos={setAceptoTerminos}
+                            isOpen={activeStep === 'payment'}
+                            onToggle={() => setActiveStep('payment')}
                         />
                     </div>
 
-                    {/* 🛒 COLUMNA DERECHA: RESUMEN LATERAL (DESKTOP) */}
-                    <div className="lg:col-span-5">
+                    {/* COLUMNA DERECHA: RESUMEN LATERAL (DESKTOP) */}
+                    <div className="hidden lg:block lg:col-span-5">
                         <OrderSummarySidebar
                             items={items}
                             total={total}
@@ -479,6 +756,16 @@ export default function CheckoutPage() {
                 items={items}
                 shippingCost={shippingCost}
                 discountAmount={discountAmount}
+            />
+            {/* 🔐 Modal de Autenticación 3D Secure (n1co) */}
+            <N1co3DSModal
+                isOpen={Boolean(n1co3DSState)}
+                authenticationUrl={n1co3DSState?.authenticationUrl ?? null}
+                authenticationId={n1co3DSState?.authenticationId ?? null}
+                isFinalizing={isFinalizing3DS}
+                onSuccess={handleN1co3DSSuccess}
+                onFailure={handleN1co3DSFailure}
+                onCancel={handleN1co3DSCancel}
             />
         </main>
     );

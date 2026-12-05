@@ -14,6 +14,13 @@
   - Todas las secciones internas, barras de filtros, selectores de tallas/marcas, carruseles y columnas de producto **deben usar `position: relative`** en el flujo natural del documento.
   - Queda prohibido usar `sticky` o `fixed` en barras secundarias de catálogo/colecciones, carruseles de tallas o columnas de galería que provoquen elementos flotantes sobrepuestos al hacer scroll (`fixed` se reserva exclusivamente para el `Header` global, `MobileBottomNav` y modales/drawers).
   - En ficha de producto (PDP), mantener arquitectura proporcional `7/5` (`max-w-7xl`, 100% `relative`): en móvil foto a ancho completo `aspect-[1/1.05]` con `touch-action: pan-y` y ficha unificada debajo lista para screenshot; en PC visor protagonista `aspect-[4/4.5]` (`max-h-[600px]`) con miniaturas verticales `w-16`, lupa óptica fiel al aspect ratio real (`naturalWidth/naturalHeight`), y descripción + sellos debajo de la galería para equilibrar ambas columnas.
+- **REGLA DE DESATURACIÓN VISUAL (CERO PÍLDORAS SOBRE PÍLDORAS NI CAJAS ANIDADAS)**:
+  - Queda prohibido saturar vistas con múltiples píldoras/badges por ítem o anidar píldoras dentro de píldoras (ej. contadores en cápsula dentro de tabs) y subcajas con borde dentro de tarjetas contenedoras.
+  - Reservar badges con borde exclusivamente para **un estado principal por bloque** (ej. `OrderStatusBadge`); el resto de metadatos (talla, versión, parches, banco, referencia, fecha, saldo complementario, contadores) debe presentarse en **tipografía limpia separada con `·`** y listas con divisores finos (`divide-y divide-white/[0.06]`) en lugar de cajas individuales.
+- **JERARQUÍA ESTRICTA DE ACCIONES Y LEY DE PROXIMIDAD (CERO COMPETENCIA VISUAL)**:
+  - Mantener **una sola acción principal** dominante por pantalla o bloque (`bg-white text-black font-extrabold`).
+  - Las **acciones secundarias** deben usar peso visual calmado (`bg-white/[0.06]` sin bordes fuertes) y las **acciones terciarias/utilitarias** deben ser enlaces de texto o botones ghost discretos (`text-neutral-400 hover:text-white`) para no competir con el CTA principal.
+  - **Ley de Proximidad**: ubicar cada control exactamente junto al dato que modifica (ej. `Editar precio` pegado al precio del artículo, `Editar` pegado al costo de envío, `Verificar` / `Rechazar` junto al pago pendiente) y agrupar bloques relacionados con espaciado y líneas divisorias finas en vez de múltiples bordes.
 
 ## Estándar Homologado de Diseño para el Panel Admin
 Para asegurar 100% de coherencia visual en todas las pantallas del admin:

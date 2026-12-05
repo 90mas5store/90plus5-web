@@ -42,7 +42,7 @@ export const DEFAULT_MARQUEE_SETTINGS: MarqueeBarSettings = {
             id: 'shipping',
             icon: 'truck',
             highlight: 'Envíos Honduras',
-            text: 'Envíos asegurados a los 18 departamentos vía CAEX y express en Tegucigalpa',
+            text: 'Envíos seguros a los 18 departamentos de Honduras y entregas locales en Tegucigalpa',
             active: true,
         },
         {

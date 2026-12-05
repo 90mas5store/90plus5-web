@@ -193,12 +193,16 @@ export default function MobileCheckoutBar({
                         </span>
                     </button>
 
-                    {/* Main CTA Button */}
+                    {/* Main CTA Button — Única acción dominante; siempre clickeable (salvo enviando) para guiar al campo faltante */}
                     <button
                         type="button"
                         onClick={onSubmit}
-                        disabled={isSubmitting || !isReady}
-                        className="flex-1 py-3.5 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-[0_10px_25px_rgba(229,9,20,0.35)] flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed cursor-pointer"
+                        disabled={isSubmitting}
+                        className={`flex-1 py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 ${
+                            isReady
+                                ? 'bg-white hover:bg-neutral-200 text-black shadow-sm'
+                                : 'bg-white/[0.12] text-white/75'
+                        }`}
                     >
                         <span>{buttonLabel}</span>
                         <ChevronRight className="w-4 h-4 stroke-[2.5]" />

@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 
 export default function TerminosPage() {
     return (
-        <article className="prose prose-invert prose-red max-w-none">
-            <h1 className="text-3xl md:text-4xl font-bold mb-8 text-[#E50914]">Términos y Condiciones</h1>
-            <p className="text-gray-400 text-sm mb-8">Última actualización: Enero 2026</p>
+        <article>
+            <h1>Términos y Condiciones</h1>
+            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: Diciembre 2026</p>
 
             <h2>1. Introducción</h2>
             <p>
@@ -21,26 +21,29 @@ export default function TerminosPage() {
 
             <h2>2. Productos y Personalización</h2>
             <p>
-                Nuestras camisetas son réplicas de alta calidad (versiones Fan y Jugador). Nos esforzamos por mostrar los colores y detalles con la mayor precisión posible. Sin embargo:
+                Ofrecemos camisetas deportivas importadas de alta calidad en versión aficionado y versión jugador. Nos esforzamos por mostrar los colores y detalles con la mayor precisión posible. Sin embargo:
             </p>
             <ul>
                 <li>Los colores pueden variar ligeramente según la pantalla de tu dispositivo.</li>
                 <li>La personalización (nombre y número) se realiza exactamente como la escribe el cliente. No nos hacemos responsables por errores ortográficos introducidos por el usuario.</li>
             </ul>
 
-            <h2>3. Pedidos y Métodos de Pago</h2>
+            <h2>3. Pedidos, Moneda y Métodos de Pago</h2>
             <p>
-                Ofrecemos múltiples formas de pago para tu comodidad y seguridad:
+                Todos los precios publicados y los cobros procesados en nuestra tienda se expresan y liquidan en <strong>Lempiras hondureños (HNL)</strong>. Ofrecemos múltiples formas de pago para tu comodidad y seguridad:
             </p>
             <ul>
                 <li>
-                    <strong>Transferencia Bancaria:</strong> Requerimos un anticipo del 50% para procesar pedidos bajo encargo, cancelando el 50% restante al momento de la entrega o despacho. Aceptamos transferencias directas a nuestras cuentas de BAC Credomatic y Banco Atlántida, así como transferencias ACH interbancarias desde Ficohsa, Banpaís, Banco de Occidente y otros bancos de Honduras.
+                    <strong>Tarjetas de Crédito y Débito (Visa y Mastercard):</strong> Puedes pagar en línea directamente en el checkout eligiendo entre el <strong>50% de anticipo</strong> o el <strong>100% del total</strong>. Todas las transacciones se procesan con autenticación <strong>3D Secure</strong> y confirmación automática.
                 </li>
                 <li>
-                    <strong>Tarjetas de Crédito y Débito (Nacionales e Internacionales):</strong> Los pagos procesados electrónicamente a través de enlaces de pago o pasarelas seguras se procesan de inmediato. La confirmación del pago y el procesamiento del pedido son automáticos.
+                    <strong>Abonos y Pago de Saldo en Línea:</strong> Si realizaste tu compra con el 50% de anticipo, puedes abonar o saldar el monto restante en cualquier momento desde tu enlace de <a href="/rastreo">Rastreo de Pedido</a> utilizando tarjeta de crédito/débito o transferencia bancaria.
                 </li>
                 <li>
-                    <strong>Seguridad en Pagos Electrónicos:</strong> Todas las transacciones con tarjeta son procesadas de extremo a extremo bajo los más estrictos estándares de seguridad y encriptación PCI-DSS. 90+5 Store nunca almacena ni tiene acceso a los números completos de tu tarjeta de crédito o débito ni a tus códigos CVV.
+                    <strong>Transferencia Bancaria:</strong> Requerimos un anticipo del 50% para procesar pedidos bajo encargo, cancelando el 50% restante antes del despacho o entrega. Aceptamos transferencias directas a nuestras cuentas oficiales de BAC Credomatic y Banco Atlántida, así como transferencias ACH interbancarias desde cualquier banco de Honduras.
+                </li>
+                <li>
+                    <strong>Seguridad en Pagos Electrónicos:</strong> Los datos de tarjeta se transmiten cifrados vía TLS exclusivamente para su tokenización inmediata ante nuestra pasarela certificada PCI-DSS. 90+5 Store nunca almacena números de tarjeta ni códigos CVV.
                 </li>
                 <li>
                     <strong>Plazo de Confirmación:</strong> Los pedidos con método de transferencia bancaria que no reciban su comprobante en un plazo de 48 horas podrán ser cancelados para no demorar la orden de importación.
@@ -54,16 +57,18 @@ export default function TerminosPage() {
             <ul>
                 <li><strong>Bajo Pedido (Importación):</strong> 3 a 5 semanas aproximadamente desde la confirmación del anticipo del 50%.</li>
                 <li><strong>Entregas en Tegucigalpa:</strong> Coordinación local gratuita una vez recibido el producto en el país.</li>
-                <li><strong>Envíos Nacionales:</strong> 1 a 3 días hábiles una vez despachado por Cargo Expreso (CAEX, siendo ambas la misma empresa de logística) a cualquier departamento de Honduras.</li>
+                <li><strong>Envíos Nacionales:</strong> 1 a 3 días hábiles una vez despachado por mensajería nacional a cualquier departamento de Honduras.</li>
             </ul>
 
-            <h2>5. Cambios y Devoluciones</h2>
+            <h2>5. Cambios, Cancelaciones y Reembolsos</h2>
             <p>
-                Debido a la naturaleza personalizada de nuestros productos:
+                Debido a la naturaleza bajo pedido y personalizada de nuestros productos:
             </p>
             <ul>
-                <li><strong>No aceptamos devoluciones</strong> en camisetas personalizadas con nombre o número, a menos que presenten un defecto de fábrica evidente.</li>
-                <li>Para productos sin personalizar, se aceptan cambios de talla dentro de los primeros 3 días de recibido, siempre que la prenda esté intacta y con etiquetas. El cliente asume los costos de envío.</li>
+                <li><strong>Productos personalizados:</strong> No aceptamos cambios ni devoluciones en camisetas personalizadas con nombre o número, salvo que presenten un defecto de fábrica evidente.</li>
+                <li><strong>Productos sin personalizar:</strong> Se aceptan cambios de talla dentro de los primeros 3 días calendario de recibido, siempre que la prenda esté intacta y con etiquetas. El cliente asume los costos de envío de retorno y reenvío.</li>
+                <li><strong>Cancelaciones:</strong> Una vez confirmado el anticipo y enviada la orden a fabricación/importación, el pedido no es cancelable salvo causa imputable a 90+5 Store (como falta de disponibilidad del producto).</li>
+                <li><strong>Reembolsos a tarjeta:</strong> Cuando proceda un reembolso autorizado (por cancelación previa al encargo o defecto de fábrica comprobado sin reposición disponible), la reversión se tramita al mismo método de pago utilizado. El tiempo de acreditación depende del banco emisor y suele tomar entre <strong>5 y 15 días hábiles</strong>.</li>
             </ul>
 
             <h2>6. Propiedad Intelectual</h2>

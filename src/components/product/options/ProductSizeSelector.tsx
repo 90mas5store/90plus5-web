@@ -99,8 +99,8 @@ export default function ProductSizeSelector({
                     )}
                 </div>
 
-                {/* Controles derechos: alternador Dial/Matriz (tenis) + Guía de tallas */}
-                <div className="flex items-center gap-1.5 shrink-0">
+                {/* Controles utilitarios discretos (sin píldoras con borde) */}
+                <div className="flex items-center gap-3 shrink-0">
                     {isShoe && visibleTallas.length >= 4 && (
                         <button
                             type="button"
@@ -118,16 +118,16 @@ export default function ProductSizeSelector({
                                     ? 'Ver todas las tallas en matriz'
                                     : 'Volver al dial deslizante'
                             }
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[10.5px] font-semibold text-white/75 hover:text-white transition-all cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1 py-1 text-[11px] font-semibold text-white/55 hover:text-white transition-colors cursor-pointer active:scale-95"
                         >
                             {shoeViewMode === 'dial' ? (
                                 <>
-                                    <LayoutGrid className="w-3 h-3 text-white/70 shrink-0" />
+                                    <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
                                     <span className="hidden sm:inline">Todas</span>
                                 </>
                             ) : (
                                 <>
-                                    <SlidersHorizontal className="w-3 h-3 text-primary shrink-0" />
+                                    <SlidersHorizontal className="w-3.5 h-3.5 text-primary shrink-0" />
                                     <span className="hidden sm:inline">Dial</span>
                                 </>
                             )}
@@ -137,9 +137,9 @@ export default function ProductSizeSelector({
                     <button
                         type="button"
                         onClick={onOpenRecommender}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[11px] font-semibold text-white/80 hover:text-white transition-all cursor-pointer active:scale-95 whitespace-nowrap group"
+                        className="inline-flex items-center gap-1 py-1 text-[11px] font-semibold text-white/65 hover:text-white transition-colors cursor-pointer active:scale-95 whitespace-nowrap group"
                     >
-                        <Ruler className="w-3 h-3 text-primary group-hover:rotate-12 transition-transform shrink-0" />
+                        <Ruler className="w-3.5 h-3.5 text-primary shrink-0" />
                         <span>{isShoe ? 'Guía US · EU' : 'Guía de tallas'}</span>
                     </button>
                 </div>
@@ -191,14 +191,14 @@ export default function ProductSizeSelector({
                 </p>
             )}
 
-            {/* Confirmación contextual cuando Tenis está en modo Matriz */}
+            {/* Confirmación contextual limpia en tipografía pura (sin subcaja) */}
             {selectedShoeConv && selectedShoeConv.isShoeNumeric && (
-                <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.07] text-[11px] text-white/70">
+                <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-white/55">
                     <span className="inline-flex items-center gap-1.5 font-medium">
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>Equivalencia:</span>
+                        <span>Equivalencia</span>
                     </span>
-                    <span className="font-mono font-bold text-white tabular-nums">
+                    <span className="font-mono font-bold text-white/90 tabular-nums">
                         {selectedShoeConv.usLabel} US · {selectedShoeConv.euLabel} EU
                         {selectedShoeConv.cm ? ` · ${selectedShoeConv.cm} cm` : ''}
                     </span>

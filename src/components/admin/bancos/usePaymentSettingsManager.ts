@@ -16,6 +16,11 @@ export function usePaymentSettingsManager() {
     const [loadingMethods, setLoadingMethods] = useState(true);
     const [editingMethod, setEditingMethod] = useState<PaymentMethodRecord | null>(null);
     const [isMethodModalOpen, setIsMethodModalOpen] = useState(false);
+    const [cardGateway, setCardGateway] = useState<{
+        configured: boolean;
+        enabledByEnv: boolean;
+        env: "sandbox" | "production";
+    } | null>(null);
 
     // ─── Estados Cuentas Bancarias ───────────────────────────────────────────
     const [banks, setBanks] = useState<BankAccountRecord[]>([]);
@@ -39,6 +44,9 @@ export function usePaymentSettingsManager() {
                 );
                 setMethods(loadedMethods);
                 setBanks(loadedBanks);
+                if (data.cardGateway) {
+                    setCardGateway(data.cardGateway);
+                }
             } else {
                 setMethods(DEFAULT_PAYMENT_METHODS);
                 setBanks(DEFAULT_BANK_ACCOUNTS);
@@ -247,6 +255,7 @@ export function usePaymentSettingsManager() {
         // Métodos
         methods,
         loadingMethods,
+        cardGateway,
         editingMethod,
         setEditingMethod,
         isMethodModalOpen,

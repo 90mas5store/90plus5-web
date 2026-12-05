@@ -92,9 +92,12 @@ export default function StickyMobileBuyBar({
                                         {producto.equipo}
                                     </span>
                                     {tallaSeleccionada && (
-                                        <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-extrabold bg-primary/20 text-primary border border-primary/30 shrink-0">
-                                            {tallaSeleccionada.label}
-                                        </span>
+                                        <>
+                                            <span className="text-white/25 text-xs">·</span>
+                                            <span className="text-[11px] font-bold text-white/75 shrink-0">
+                                                Talla {tallaSeleccionada.label}
+                                            </span>
+                                        </>
                                     )}
                                 </div>
                                 <div className="text-sm font-black text-white flex items-baseline gap-1 mt-0.5">

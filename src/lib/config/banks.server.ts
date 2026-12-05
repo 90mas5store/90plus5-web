@@ -59,14 +59,23 @@ export async function fetchPaymentMethods(): Promise<PaymentMethodRecord[]> {
         let methods = [...data] as PaymentMethodRecord[];
         methods = methods.filter(m => m.code !== 'paypal' && m.type !== 'paypal');
 
+        const isN1coEnabled = process.env.NEXT_PUBLIC_ENABLE_N1CO === 'true';
         const isPixelPayEnabled = process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true';
-        if (!isPixelPayEnabled) {
+        const isCardGatewayEnabled = isN1coEnabled || isPixelPayEnabled;
+
+        if (!isCardGatewayEnabled) {
             methods = methods.filter(m => m.code !== 'tarjeta' && m.type !== 'tarjeta');
         } else {
             const cardIdx = methods.findIndex(p => p.code === 'tarjeta' || p.type === 'tarjeta');
             if (cardIdx === -1) {
                 const defaultCard = DEFAULT_PAYMENT_METHODS.find(p => p.code === 'tarjeta');
                 if (defaultCard) methods.push(defaultCard);
+            } else {
+                const existing = methods[cardIdx];
+                methods[cardIdx] = {
+                    ...existing,
+                    name: existing.name.replace(/\s*\((?:PixelPay|n1co)\)/gi, '').trim() || 'Tarjeta de Crédito / Débito',
+                };
             }
         }
 
@@ -76,4 +85,18 @@ export async function fetchPaymentMethods(): Promise<PaymentMethodRecord[]> {
     } catch {
         return DEFAULT_PAYMENT_METHODS.filter(p => p.active).sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99));
     }
+}
+
+/**
+ * Verifica si el pago con tarjeta está habilitado tanto por configuración de entorno
+ * como en el panel Admin (Settings > Formas de Pago: activo y no en "Próximamente").
+ */
+export async function isCardPaymentAvailable(): Promise<boolean> {
+    if (process.env.NEXT_PUBLIC_ENABLE_N1CO !== 'true') {
+        return false;
+    }
+    const methods = await fetchPaymentMethods();
+    const cardMethod = methods.find(m => m.code === 'tarjeta' || m.type === 'tarjeta');
+    if (!cardMethod) return false;
+    return Boolean(cardMethod.active && !cardMethod.is_coming_soon);
 }

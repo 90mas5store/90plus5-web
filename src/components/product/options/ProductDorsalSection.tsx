@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from '@/lib/motion';
 import { ChevronDown, Sparkles, CheckCircle2 } from 'lucide-react';
 import { SelectedOption } from '@/types/productCustomizer';
@@ -64,12 +64,6 @@ export default function ProductDorsalSection({
     const [isExpanded, setIsExpanded] = useState<boolean>(
         Boolean(quiereDorsal || parcheSeleccionado)
     );
-
-    useEffect(() => {
-        if (quiereDorsal || parcheSeleccionado) {
-            setIsExpanded(true);
-        }
-    }, [quiereDorsal, parcheSeleccionado]);
 
     // Izquierda/Arriba = Sin parche (OFF neutro) | Derecha/Abajo = Parches activos (ON blanco alto contraste)
     const patchOptions: FluidSegmentOption<string>[] = useMemo(() => {
@@ -165,10 +159,8 @@ export default function ProductDorsalSection({
     ];
 
     return (
-        <div className="rounded-2xl bg-gradient-to-br from-[#14151c]/90 via-[#0e0f14]/90 to-black/90 backdrop-blur-2xl border border-white/[0.09] shadow-[0_10px_28px_rgba(0,0,0,0.4)] relative overflow-hidden">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
-
-            {/* Fila Compacta Interactiva */}
+        <div className="pt-4 border-t border-white/[0.07] relative">
+            {/* Fila Compacta Integrada (cero tarjeta anidada ni cajita alrededor del ícono) */}
             <button
                 type="button"
                 onClick={() => {
@@ -176,44 +168,36 @@ export default function ProductDorsalSection({
                     setIsExpanded((prev) => !prev);
                 }}
                 aria-expanded={isExpanded}
-                className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-white/[0.03] active:scale-[0.99] transition-all cursor-pointer"
+                className="w-full flex items-center justify-between gap-3 py-1 text-left group active:scale-[0.99] transition-all cursor-pointer"
             >
-                <div className="flex items-center gap-3 min-w-0">
-                    <div
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
-                            hasActiveConfig
-                                ? 'bg-white text-black border-white shadow-sm'
-                                : 'bg-white/[0.05] border-white/10 text-amber-400'
-                        }`}
-                    >
-                        {hasActiveConfig ? (
-                            <CheckCircle2 className="w-4 h-4" />
-                        ) : (
-                            <Sparkles className="w-4 h-4" />
-                        )}
-                    </div>
+                <div className="flex items-start gap-2.5 min-w-0">
+                    {hasActiveConfig ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    ) : (
+                        <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    )}
                     <div className="min-w-0">
-                        <span className="block text-xs sm:text-[13px] font-extrabold text-white leading-tight truncate">
+                        <span className="block text-xs sm:text-[13px] font-extrabold text-white group-hover:text-white leading-tight truncate">
                             {titleText}
                         </span>
                         {hasActiveConfig ? (
-                            <span className="block text-[11px] font-semibold text-white/85 truncate mt-0.5">
+                            <span className="block text-[11px] font-semibold text-white/80 truncate mt-0.5">
                                 {activeParts.join(' · ')}
                             </span>
                         ) : (
-                            <span className="block text-[11px] font-medium text-amber-400/90 mt-0.5">
+                            <span className="block text-[11px] font-medium text-white/45 mt-0.5">
                                 Sin costo extra · Opcional
                             </span>
                         )}
                     </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-wider text-white/50">
+                <div className="flex items-center gap-1 shrink-0 text-white/55 group-hover:text-white transition-colors">
+                    <span className="text-[11px] font-semibold">
                         {isExpanded ? 'Ocultar' : 'Elegir'}
                     </span>
                     <ChevronDown
-                        className={`w-4 h-4 text-white/60 transition-transform duration-200 ${
+                        className={`w-4 h-4 transition-transform duration-200 ${
                             isExpanded ? 'rotate-180 text-white' : ''
                         }`}
                     />
@@ -234,7 +218,7 @@ export default function ProductDorsalSection({
                         }
                         className="overflow-hidden"
                     >
-                        <div className="px-4 pb-4 pt-3 border-t border-white/[0.07] space-y-4">
+                        <div className="pt-4 space-y-4">
                             {/* 1. Parches: Izquierda = Sin parche (OFF) → Derecha = Parches (ON blanco) */}
                             {hasPatches && parches && (
                                 <div className="space-y-2">
@@ -348,7 +332,7 @@ export default function ProductDorsalSection({
                                                                         );
                                                                     }
                                                                 }}
-                                                                className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-4 py-3 text-sm font-bold text-white outline-none transition-all cursor-pointer"
+                                                                className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-4 py-3 text-base sm:text-sm font-bold text-white outline-none transition-all cursor-pointer"
                                                             >
                                                                 <option
                                                                     value=""
@@ -399,7 +383,7 @@ export default function ProductDorsalSection({
                                                                     placeholder="EJ. PALMA"
                                                                     value={nombrePersonalizado}
                                                                     onChange={handleNombreChange}
-                                                                    className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 py-2.5 font-mono font-bold text-sm text-white outline-none uppercase tracking-wider transition-all placeholder:text-white/25"
+                                                                    className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 py-2.5 font-mono font-bold text-base sm:text-sm text-white outline-none uppercase tracking-wider transition-all placeholder:text-white/25"
                                                                 />
                                                             </div>
 
@@ -413,11 +397,12 @@ export default function ProductDorsalSection({
                                                                 <input
                                                                     id="numero-dorsal"
                                                                     type="text"
+                                                                    inputMode="numeric"
                                                                     placeholder="10"
                                                                     value={numeroPersonalizado}
                                                                     onChange={handleNumeroChange}
                                                                     maxLength={2}
-                                                                    className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-2 py-2.5 text-center font-mono font-black text-lg text-white outline-none transition-all placeholder:text-white/25"
+                                                                    className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-2 py-2.5 text-center font-mono font-black text-base sm:text-lg text-white outline-none transition-all placeholder:text-white/25"
                                                                 />
                                                             </div>
                                                         </motion.div>

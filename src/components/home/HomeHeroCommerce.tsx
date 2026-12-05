@@ -94,7 +94,7 @@ export default function HomeHeroCommerce({
             return banners.map((b: any) => ({
                 id: b.id || `banner-${b.sort_order || 0}`,
                 title: b.title || "NUEVOS INGRESOS",
-                subtitle: b.description || "Envíos a todo Honduras vía CAEX.",
+                subtitle: b.description || "Envíos a todo Honduras.",
                 linkUrl: b.link_url || "/catalogo",
                 buttonText: b.button_text || "Explorar Tienda",
                 backgroundImageUrl: b.image_url || undefined,

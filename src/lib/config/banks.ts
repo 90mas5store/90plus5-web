@@ -50,7 +50,9 @@ export let DEFAULT_BANK_ACCOUNTS: BankAccountRecord[] = [
     },
 ];
 
+export const IS_N1CO_ENABLED = process.env.NEXT_PUBLIC_ENABLE_N1CO === 'true';
 export const IS_PIXELPAY_ENABLED = process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true';
+export const IS_CARD_GATEWAY_ENABLED = IS_N1CO_ENABLED || IS_PIXELPAY_ENABLED;
 
 export let DEFAULT_PAYMENT_METHODS: PaymentMethodRecord[] = [
     {
@@ -67,11 +69,11 @@ export let DEFAULT_PAYMENT_METHODS: PaymentMethodRecord[] = [
     {
         id: 'pm-tarjeta',
         code: 'tarjeta',
-        name: 'Tarjeta de Crédito / Débito (PixelPay)',
-        description: 'Pago seguro en línea con tarjeta Visa o Mastercard (3D Secure).',
+        name: 'Tarjeta de Crédito / Débito',
+        description: 'Pago seguro en línea con tarjeta de crédito o débito (3D Secure).',
         type: 'tarjeta',
-        active: IS_PIXELPAY_ENABLED,
-        is_coming_soon: !IS_PIXELPAY_ENABLED,
+        active: IS_CARD_GATEWAY_ENABLED,
+        is_coming_soon: !IS_CARD_GATEWAY_ENABLED,
         sort_order: 2,
         instructions: 'Paga de forma instantánea y protegida con tu tarjeta de crédito o débito.'
     },

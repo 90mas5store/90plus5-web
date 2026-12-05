@@ -11,7 +11,7 @@ export default function StoreGeoAuthoritySection() {
             icon: <Truck className="w-5 h-5 text-[#E50914]" />,
             badge: "Cobertura Nacional",
             title: "Envíos a Toda Honduras",
-            desc: "Entregas en Tegucigalpa y envíos seguros a San Pedro Sula, La Ceiba y los 18 departamentos vía Cargo Expreso (CAEX) con número de guía rastreable en línea.",
+            desc: "Entregas en Tegucigalpa y envíos seguros a San Pedro Sula, La Ceiba y los 18 departamentos de Honduras con seguimiento en línea.",
         },
         {
             icon: <Zap className="w-5 h-5 text-[#E50914]" />,
@@ -36,7 +36,7 @@ export default function StoreGeoAuthoritySection() {
     const trustBadges = [
         "Sede en Tegucigalpa",
         "Ventas bajo pedido (3-5 semanas)",
-        "Envíos nacionales con Cargo Expreso (CAEX)",
+        "Envíos nacionales a todo Honduras",
         "Anticipo 50% · Transferencias bancarias",
     ];
 
@@ -65,7 +65,7 @@ export default function StoreGeoAuthoritySection() {
                 </h2>
 
                 <p className="mt-3.5 text-sm sm:text-base text-white/60 leading-relaxed font-normal">
-                    Viví la pasión del fútbol con las mejores prendas del país. Atendemos <strong>100% online bajo pedido</strong> desde Tegucigalpa: te traemos tu prenda favorita en <strong>3 a 5 semanas</strong> con personalización oficial, anticipo del 50% y <strong>envíos seguros a toda Honduras vía Cargo Expreso (CAEX)</strong>.
+                    Viví la pasión del fútbol con las mejores prendas del país. Atendemos <strong>100% online bajo pedido</strong> desde Tegucigalpa: te traemos tu prenda favorita en <strong>3 a 5 semanas</strong> con personalización oficial, anticipo del 50% y <strong>envíos seguros a toda Honduras</strong>.
                 </p>
             </div>
 

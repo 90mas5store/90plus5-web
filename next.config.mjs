@@ -143,12 +143,12 @@ const nextConfig = {
               "media-src 'self' blob: data: https://fhvxolslqrrkefsvbcrq.supabase.co https://res.cloudinary.com https://i.imgur.com",
               "font-src 'self' data:",
               "worker-src 'self' blob: https://cdn.jsdelivr.net https://staticimgly.com",
-              "frame-src 'self' https://pixelpay.app https://*.pixelpay.app https://pixelpay.dev https://*.pixelpay.dev",
+              "frame-src 'self' https://pixelpay.app https://*.pixelpay.app https://pixelpay.dev https://*.pixelpay.dev https://front-3ds-sandbox.n1co.com https://front-3ds.n1co.com https://*.n1co.com https://*.n1co.shop",
               "object-src 'none'",
               "base-uri 'self'",
-              "form-action 'self' https://pixelpay.app https://*.pixelpay.app https://pixelpay.dev https://*.pixelpay.dev",
+              "form-action 'self' https://pixelpay.app https://*.pixelpay.app https://pixelpay.dev https://*.pixelpay.dev https://front-3ds-sandbox.n1co.com https://front-3ds.n1co.com",
               "frame-ancestors 'none'",
-              "connect-src 'self' blob: data: https://site.api.espn.com https://*.espn.com https://*.espncdn.com https://*.facebook.com https://connect.facebook.net https://www.google-analytics.com https://www.googletagmanager.com https://fhvxolslqrrkefsvbcrq.supabase.co wss://fhvxolslqrrkefsvbcrq.supabase.co https://va.vercel-scripts.com https://cdn.jsdelivr.net https://staticimgly.com https://*.staticimgly.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://pixelpay.app https://*.pixelpay.app https://pixelpay.dev https://*.pixelpay.dev",
+              "connect-src 'self' blob: data: https://site.api.espn.com https://*.espn.com https://*.espncdn.com https://*.facebook.com https://connect.facebook.net https://www.google-analytics.com https://www.googletagmanager.com https://fhvxolslqrrkefsvbcrq.supabase.co wss://fhvxolslqrrkefsvbcrq.supabase.co https://va.vercel-scripts.com https://cdn.jsdelivr.net https://staticimgly.com https://*.staticimgly.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://pixelpay.app https://*.pixelpay.app https://pixelpay.dev https://*.pixelpay.dev https://front-3ds-sandbox.n1co.com https://front-3ds.n1co.com",
               "upgrade-insecure-requests",
             ].join('; '),
           },
@@ -196,9 +196,9 @@ const nextConfig = {
           { type: 'header', key: 'purpose', value: 'prefetch' },
         ],
       },
-      // Páginas sensibles: no-store (checkout, perfil, admin, api)
+      // Páginas sensibles: no-store (checkout, pagar, perfil, admin, api)
       {
-        source: '/(checkout|perfil|admin|api)/:path*',
+        source: '/(checkout|pagar|perfil|admin|api)/:path*',
         headers: [
           {
             key: 'Cache-Control',

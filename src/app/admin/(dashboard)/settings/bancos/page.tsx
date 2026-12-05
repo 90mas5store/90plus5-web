@@ -16,6 +16,7 @@ export default function PaymentSettingsPage() {
         // Métodos
         methods,
         loadingMethods,
+        cardGateway,
         editingMethod,
         setEditingMethod,
         isMethodModalOpen,
@@ -90,6 +91,7 @@ export default function PaymentSettingsPage() {
                 <PaymentMethodsTab
                     methods={methods}
                     loading={loadingMethods}
+                    cardGateway={cardGateway}
                     onNewMethod={openNewMethodModal}
                     onEditMethod={openEditMethodModal}
                     onDeleteMethod={handleDeleteMethodClick}

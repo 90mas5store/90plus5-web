@@ -29,6 +29,11 @@ body {
   color: theme('colors.textLight');
 }
 
+/* 🔢 Números y precios en Satoshi con alineación tabular uniforme en Android, iOS y PC */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
 img {
   display: block;
   max-width: 100%;

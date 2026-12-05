@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { checkRateLimit } from '@/lib/rateLimit'
-import { registerPaymentSchema } from '@/lib/validations'
+import { registerPaymentSchema, updateOrderItemPriceSchema, updateOrderShippingCostSchema } from '@/lib/validations'
 
 // Estados válidos en el sistema (incluyendo legacy para compatibilidad)
 const ALLOWED_STATUSES = [
@@ -35,6 +35,36 @@ function normalizeStatus(status: string): string {
     if (status === 'paid_full') return 'completed';
     if (status === 'payment_verified') return 'deposit_paid';
     return status;
+}
+
+const VERIFIED_PAYMENT_STATUSES = new Set(['verified', 'succeeded', 'completed']);
+
+function getOrderStatusReadableLabel(status: string): string {
+    const labels: Record<string, string> = {
+        pending_payment_50: 'Por verificar',
+        deposit_paid: 'Anticipo confirmado',
+        payment_verified: 'Anticipo confirmado',
+        processing: 'En proveedor',
+        in_transit: 'En tránsito',
+        shipped_to_hn: 'En tránsito',
+        in_customs: 'En aduana',
+        ready_for_delivery: 'Listo para entrega',
+        pending_second_payment: 'Pendiente saldo 50%',
+        shipped_to_costumer: 'Enviado al cliente',
+        completed: 'Entregado',
+        paid_full: 'Entregado',
+        Cancelled: 'Cancelado',
+        cancelled: 'Cancelado',
+    };
+    return labels[status] || status;
+}
+
+function revalidateOrderFinancialPaths(orderId: string) {
+    revalidatePath('/admin/orders');
+    revalidatePath(`/admin/orders/${orderId}`);
+    revalidatePath('/admin/contabilidad');
+    revalidatePath('/admin/analiticas');
+    revalidatePath('/admin');
 }
 
 export async function updateOrderStatus(orderId: string, newStatus: string, notes?: string, skipRateLimit = false) {
@@ -148,8 +178,7 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
             console.warn('Error enviando email de actualización de estado:', emailError);
         }
 
-        revalidatePath('/admin/orders')
-        revalidatePath(`/admin/orders/${orderId}`)
+        revalidateOrderFinancialPaths(orderId)
 
         return { success: true }
     } catch (err: any) {
@@ -240,15 +269,35 @@ export async function revalidateProduct(slug: string) {
     return { success: true }
 }
 
-export async function registerPaymentAction(orderId: string, statusConfig: { newStatus: string, payment: { amount: number, method: string, bank: string, reference: string, date: string } }) {
+/**
+ * Registra un pago/abono verificado para una orden (soporta X cantidad de abonos en cualquier estado activo).
+ * - Puede verificar un pago `pending` específico (`paymentIdToVerify`) o insertar un nuevo abono verificado.
+ * - Opcionalmente puede avanzar el estado logístico (`targetStatus`), o dejarlo intacto (ej. pago adelantado en tránsito).
+ * - Siempre envía correo de confirmación de pago al cliente y, si cambia de estado, correo de cambio de estado.
+ */
+export async function recordOrderPaymentAction(
+    orderId: string,
+    payload: {
+        amount: number;
+        method: string;
+        bank: string;
+        reference: string;
+        date: string;
+        note?: string | null;
+        paymentIdToVerify?: string | null;
+        targetStatus?: string | null;
+    }
+) {
     try {
         const parseResult = registerPaymentSchema.safeParse({
             orderId,
-            amount: statusConfig?.payment?.amount,
-            method: statusConfig?.payment?.method,
-            bank: statusConfig?.payment?.bank,
-            reference: statusConfig?.payment?.reference,
-            date: statusConfig?.payment?.date,
+            amount: payload?.amount,
+            method: payload?.method,
+            bank: payload?.bank,
+            reference: payload?.reference,
+            date: payload?.date,
+            paymentIdToVerify: payload?.paymentIdToVerify ?? null,
+            note: payload?.note ?? null,
         });
 
         if (!parseResult.success) {
@@ -259,45 +308,87 @@ export async function registerPaymentAction(orderId: string, statusConfig: { new
         const validPayment = parseResult.data;
 
         // 🔐 Validar sesión con cliente anon
-        const authClient = await createClient()
-        const { data: { user }, error: authError } = await authClient.auth.getUser()
-        if (authError || !user) return { success: false, error: 'Unauthorized' }
+        const authClient = await createClient();
+        const { data: { user }, error: authError } = await authClient.auth.getUser();
+        if (authError || !user) return { success: false, error: 'Unauthorized' };
 
-        // Cliente admin para operaciones DB (bypasa RLS)
-        const supabase = createAdminClient()
+        const supabase = createAdminClient();
 
-        const type: 'deposit' | 'final' = statusConfig.newStatus === 'deposit_paid' ? 'deposit' : 'final';
-        
-        const notesStr = `Banco: ${validPayment.bank} | Ref: ${validPayment.reference} | Fecha: ${validPayment.date}`
+        // 1. Obtener orden y pagos actuales para calcular saldos y tipo de pago
+        const { data: order, error: orderFetchError } = await supabase
+            .from('orders')
+            .select('id, status, total_amount, customer_name, customer_email, payments:payments!payments_order_id_fkey (id, amount, status, type)')
+            .eq('id', orderId)
+            .single();
+
+        if (orderFetchError || !order) {
+            return { success: false, error: 'Pedido no encontrado' };
+        }
+
+        if (order.status === 'Cancelled' || order.status === 'cancelled') {
+            return { success: false, error: 'No se pueden registrar pagos en un pedido cancelado.' };
+        }
+
+        const existingPayments = Array.isArray(order.payments) ? order.payments : [];
+        const previousVerifiedPaid = existingPayments
+            .filter((p: { status?: string | null }) => VERIFIED_PAYMENT_STATUSES.has(p.status || ''))
+            .reduce((sum: number, p: { amount?: number | null }) => sum + (Number(p.amount) || 0), 0);
+
+        const totalAmount = Number(order.total_amount) || 0;
+        const newTotalPaid = Math.round((previousVerifiedPaid + validPayment.amount) * 100) / 100;
+        const newRemainingBalance = Math.max(0, Math.round((totalAmount - newTotalPaid) * 100) / 100);
+
+        // Determinar tipo de pago de forma coherente con BD y contabilidad
+        let paymentType: 'deposit' | 'full' | 'final' | 'remaining' = 'remaining';
+        if (previousVerifiedPaid <= 0.01) {
+            paymentType = newRemainingBalance <= 0.01 ? 'full' : 'deposit';
+        } else {
+            paymentType = newRemainingBalance <= 0.01 ? 'final' : 'remaining';
+        }
+
+        const noteParts = [
+            `Banco: ${validPayment.bank}`,
+            `Ref: ${validPayment.reference}`,
+            `Fecha: ${validPayment.date}`,
+        ];
+        if (validPayment.note) {
+            noteParts.push(`Nota: ${validPayment.note}`);
+        }
+        const notesStr = noteParts.join(' | ');
 
         const paymentData = {
             order_id: validPayment.orderId,
             amount: validPayment.amount,
-            type: type,
+            type: paymentType,
             status: 'verified',
             provider: 'Transferencia Manual',
             method: validPayment.method,
             notes: notesStr,
             verified_at: new Date().toISOString(),
-            verified_by: user.id
+            verified_by: user.id,
         };
 
-        // 1. Verify if pending checkout payment already exists to update it
-        const { data: existingPending } = await supabase
-            .from('payments')
-            .select('id')
-            .eq('order_id', orderId)
-            .eq('type', type)
-            .eq('status', 'pending')
-            .maybeSingle();
+        // 2. Verificar un pago pendiente específico o el depósito inicial pendiente;
+        //    para cualquier abono adicional, insertar un nuevo registro (soporta X abonos)
+        let targetPendingId: string | null = validPayment.paymentIdToVerify ?? null;
+
+        if (!targetPendingId && previousVerifiedPaid <= 0.01) {
+            const pendingInitial = existingPayments.find(
+                (p: { status?: string | null; type?: string | null }) =>
+                    p.status === 'pending' && (p.type === 'deposit' || p.type === 'full')
+            );
+            if (pendingInitial) {
+                targetPendingId = pendingInitial.id;
+            }
+        }
 
         let paymentError;
-
-        if (existingPending) {
+        if (targetPendingId) {
             const { error } = await supabase
                 .from('payments')
                 .update(paymentData)
-                .eq('id', existingPending.id);
+                .eq('id', targetPendingId)
+                .eq('order_id', orderId);
             paymentError = error;
         } else {
             const { error } = await supabase
@@ -307,16 +398,368 @@ export async function registerPaymentAction(orderId: string, statusConfig: { new
         }
 
         if (paymentError) {
-            return { success: false, error: 'Error al registrar pago: ' + paymentError.message }
+            return { success: false, error: 'Error al registrar pago: ' + paymentError.message };
         }
 
-        // 2. Actualizar estado del pedido (deposit_paid o shipped_to_costumer)
-        // skipRateLimit=true porque registerPaymentAction ya validó auth y el pago fue insertado
-        return updateOrderStatus(orderId, statusConfig.newStatus, undefined, true)
-    } catch (err: any) {
-        console.error('Error in registerPaymentAction:', err);
-        return { success: false, error: err.message || String(err) }
+        const requestedStatus = payload.targetStatus && payload.targetStatus !== order.status
+            ? payload.targetStatus
+            : null;
+
+        let finalStatus = order.status;
+
+        // 3. Si se solicitó avanzar estado logístico, ejecutar transición (envía email de cambio de estado)
+        if (requestedStatus) {
+            const statusResult = await updateOrderStatus(orderId, requestedStatus, undefined, true);
+            if (!statusResult.success) {
+                // El pago ya quedó guardado; avisamos del error de estado y enviamos recibo de pago
+                revalidateOrderFinancialPaths(orderId);
+                return {
+                    success: false,
+                    error: `El pago se registró, pero no se pudo cambiar el estado: ${statusResult.error}`,
+                };
+            }
+            finalStatus = requestedStatus;
+        }
+
+        // 4. 📧 SIEMPRE enviar correo de confirmación del pago/abono al cliente
+        try {
+            if (order.customer_email) {
+                const { sendPaymentReceivedEmail } = await import('@/lib/email');
+                await sendPaymentReceivedEmail({
+                    customerName: order.customer_name || 'Cliente',
+                    customerEmail: order.customer_email,
+                    orderId,
+                    amountPaid: validPayment.amount,
+                    totalAmount,
+                    totalPaid: newTotalPaid,
+                    remainingBalance: newRemainingBalance,
+                    currentStatusLabel: getOrderStatusReadableLabel(finalStatus),
+                    paymentMethod: `${validPayment.method} (${validPayment.bank})`,
+                    paymentReference: validPayment.reference,
+                });
+            }
+        } catch (emailError) {
+            console.warn('Error enviando correo de pago recibido:', emailError);
+        }
+
+        revalidateOrderFinancialPaths(orderId);
+
+        return {
+            success: true,
+            newTotalPaid,
+            newRemainingBalance,
+            finalStatus,
+        };
+    } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error('Error in recordOrderPaymentAction:', message);
+        return { success: false, error: message };
     }
+}
+
+/**
+ * Rechaza un pago pendiente (ej. comprobante inválido o no acreditado).
+ */
+export async function rejectPaymentAction(paymentId: string, reason?: string) {
+    try {
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (!uuidRegex.test(paymentId)) {
+            return { success: false, error: 'ID de pago inválido' };
+        }
+
+        const authClient = await createClient();
+        const { data: { user }, error: authError } = await authClient.auth.getUser();
+        if (authError || !user) return { success: false, error: 'Unauthorized' };
+
+        const supabase = createAdminClient();
+
+        const { data: payment, error: fetchError } = await supabase
+            .from('payments')
+            .select('id, order_id, status, notes')
+            .eq('id', paymentId)
+            .single();
+
+        if (fetchError || !payment) {
+            return { success: false, error: 'Pago no encontrado' };
+        }
+
+        if (VERIFIED_PAYMENT_STATUSES.has(payment.status || '')) {
+            return { success: false, error: 'No se puede rechazar un pago que ya está verificado.' };
+        }
+
+        const trimmedReason = reason?.trim();
+        const updatedNotes = trimmedReason
+            ? [payment.notes, `Rechazado: ${trimmedReason}`].filter(Boolean).join(' | ')
+            : payment.notes;
+
+        const { error: updateError } = await supabase
+            .from('payments')
+            .update({
+                status: 'rejected',
+                notes: updatedNotes,
+            })
+            .eq('id', paymentId);
+
+        if (updateError) {
+            return { success: false, error: updateError.message };
+        }
+
+        revalidateOrderFinancialPaths(payment.order_id);
+        return { success: true };
+    } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error('Error in rejectPaymentAction:', message);
+        return { success: false, error: message };
+    }
+}
+
+/**
+ * Ajusta el precio unitario de un artículo del pedido (descuento comercial, precio especial o cortesía)
+ * y sincroniza automáticamente `subtotal`, `total_amount`, `deposit_amount` y auditoría en `order_notes`
+ * para mantener contabilidad, márgenes y cobranza 100% alineados.
+ */
+export async function updateOrderItemPriceAction(input: {
+    orderId: string;
+    orderItemId: string;
+    unitPrice: number;
+    reason?: string | null;
+}) {
+    try {
+        const parseResult = updateOrderItemPriceSchema.safeParse(input);
+        if (!parseResult.success) {
+            const errorMsg = parseResult.error.issues.map(i => i.message).join(' | ');
+            return { success: false, error: errorMsg };
+        }
+
+        const { orderId, orderItemId, unitPrice, reason } = parseResult.data;
+
+        const authClient = await createClient();
+        const { data: { user }, error: authError } = await authClient.auth.getUser();
+        if (authError || !user) return { success: false, error: 'Unauthorized' };
+
+        const supabase = createAdminClient();
+
+        // 1. Obtener orden y todos sus ítems actuales
+        const { data: order, error: orderError } = await supabase
+            .from('orders')
+            .select(`
+                id,
+                status,
+                subtotal,
+                discount_amount,
+                total_amount,
+                order_items (
+                    id,
+                    quantity,
+                    unit_price,
+                    products (name, teams (name))
+                )
+            `)
+            .eq('id', orderId)
+            .single();
+
+        if (orderError || !order) {
+            return { success: false, error: 'Pedido no encontrado' };
+        }
+
+        if (order.status === 'Cancelled' || order.status === 'cancelled') {
+            return { success: false, error: 'No se pueden modificar precios en un pedido cancelado.' };
+        }
+
+        const items = Array.isArray(order.order_items) ? order.order_items : [];
+        const targetItem = items.find((i: { id: string }) => i.id === orderItemId);
+
+        if (!targetItem) {
+            return { success: false, error: 'Artículo no encontrado en este pedido' };
+        }
+
+        const oldUnitPrice = Number(targetItem.unit_price) || 0;
+        const normalizedNewPrice = Math.round(unitPrice * 100) / 100;
+
+        if (Math.abs(oldUnitPrice - normalizedNewPrice) < 0.01) {
+            return { success: false, error: 'El nuevo precio es igual al precio actual.' };
+        }
+
+        // 2. Preservar el costo de envío exacto antes del recálculo
+        const oldSubtotal = Number(order.subtotal) || 0;
+        const oldDiscount = Number(order.discount_amount) || 0;
+        const oldTotal = Number(order.total_amount) || 0;
+        const preservedShipping = Math.max(0, Math.round((oldTotal + oldDiscount - oldSubtotal) * 100) / 100);
+
+        // 3. Actualizar precio unitario en order_items
+        const { error: itemUpdateError } = await supabase
+            .from('order_items')
+            .update({ unit_price: normalizedNewPrice })
+            .eq('id', orderItemId)
+            .eq('order_id', orderId);
+
+        if (itemUpdateError) {
+            return { success: false, error: 'Error al actualizar el artículo: ' + itemUpdateError.message };
+        }
+
+        // 4. Recalcular totales del pedido (100% consistente con contabilidad y analíticas)
+        const newSubtotal = Math.round(
+            items.reduce((sum: number, item: { id: string; quantity?: number | null; unit_price?: number | null }) => {
+                const qty = Number(item.quantity) || 0;
+                const price = item.id === orderItemId ? normalizedNewPrice : (Number(item.unit_price) || 0);
+                return sum + price * qty;
+            }, 0) * 100
+        ) / 100;
+
+        const effectiveDiscount = Math.min(oldDiscount, newSubtotal);
+        const newTotal = Math.round((Math.max(0, newSubtotal - effectiveDiscount) + preservedShipping) * 100) / 100;
+        const newDepositAmount = Math.round((newTotal / 2) * 100) / 100;
+
+        const { error: orderUpdateError } = await supabase
+            .from('orders')
+            .update({
+                subtotal: newSubtotal,
+                discount_amount: effectiveDiscount,
+                total_amount: newTotal,
+                deposit_amount: newDepositAmount,
+            })
+            .eq('id', orderId);
+
+        if (orderUpdateError) {
+            return { success: false, error: 'Error al recalcular totales del pedido: ' + orderUpdateError.message };
+        }
+
+        // 5. Registrar auditoría automática en Notas Internas
+        try {
+            const rawProducts = targetItem.products as { name?: string | null; teams?: { name?: string | null } | { name?: string | null }[] | null } | { name?: string | null; teams?: { name?: string | null } | { name?: string | null }[] | null }[] | null;
+            const prodRel = Array.isArray(rawProducts) ? rawProducts[0] : rawProducts;
+            const rawTeams = prodRel?.teams;
+            const teamRel = Array.isArray(rawTeams) ? rawTeams[0] : rawTeams;
+            const productLabel = teamRel?.name
+                ? `${teamRel.name} — ${prodRel?.name || 'Camiseta'}`
+                : prodRel?.name || 'Camiseta';
+            const qty = Number(targetItem.quantity) || 1;
+            const reasonSuffix = reason ? ` | Motivo: ${reason}` : '';
+
+            await supabase.from('order_notes').insert({
+                order_id: orderId,
+                admin_email: user.email || 'Admin',
+                note: `🏷️ Ajuste comercial de precio: ${productLabel} (x${qty}) de L ${oldUnitPrice.toLocaleString('es-HN')} → L ${normalizedNewPrice.toLocaleString('es-HN')} c/u. Total pedido: L ${oldTotal.toLocaleString('es-HN')} → L ${newTotal.toLocaleString('es-HN')}.${reasonSuffix}`,
+            });
+        } catch (noteError) {
+            console.warn('No se pudo registrar nota de auditoría del ajuste de precio:', noteError);
+        }
+
+        revalidateOrderFinancialPaths(orderId);
+
+        return {
+            success: true,
+            newSubtotal,
+            newTotal,
+        };
+    } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error('Error in updateOrderItemPriceAction:', message);
+        return { success: false, error: message };
+    }
+}
+
+/**
+ * Ajusta el costo de envío de un pedido (ej. envío gratis, tarifa especial o recargo de zona)
+ * recalculando `total_amount` y `deposit_amount` y registrando auditoría en `order_notes`.
+ * Contabilidad (`shippingRevenue = total_amount + discount_amount - subtotal`) se sincroniza automáticamente.
+ */
+export async function updateOrderShippingCostAction(input: {
+    orderId: string;
+    shippingCost: number;
+    reason?: string | null;
+}) {
+    try {
+        const parseResult = updateOrderShippingCostSchema.safeParse(input);
+        if (!parseResult.success) {
+            const errorMsg = parseResult.error.issues.map(i => i.message).join(' | ');
+            return { success: false, error: errorMsg };
+        }
+
+        const { orderId, shippingCost, reason } = parseResult.data;
+
+        const authClient = await createClient();
+        const { data: { user }, error: authError } = await authClient.auth.getUser();
+        if (authError || !user) return { success: false, error: 'Unauthorized' };
+
+        const supabase = createAdminClient();
+
+        const { data: order, error: orderError } = await supabase
+            .from('orders')
+            .select('id, status, subtotal, discount_amount, total_amount')
+            .eq('id', orderId)
+            .single();
+
+        if (orderError || !order) {
+            return { success: false, error: 'Pedido no encontrado' };
+        }
+
+        if (order.status === 'Cancelled' || order.status === 'cancelled') {
+            return { success: false, error: 'No se puede modificar el envío en un pedido cancelado.' };
+        }
+
+        const subtotal = Number(order.subtotal) || 0;
+        const discountAmount = Number(order.discount_amount) || 0;
+        const oldTotal = Number(order.total_amount) || 0;
+        const oldShipping = Math.max(0, Math.round((oldTotal + discountAmount - subtotal) * 100) / 100);
+        const newShipping = Math.round(shippingCost * 100) / 100;
+
+        if (Math.abs(oldShipping - newShipping) < 0.01) {
+            return { success: false, error: 'El nuevo costo de envío es igual al actual.' };
+        }
+
+        const newTotal = Math.round((Math.max(0, subtotal - discountAmount) + newShipping) * 100) / 100;
+        const newDepositAmount = Math.round((newTotal / 2) * 100) / 100;
+
+        const { error: updateError } = await supabase
+            .from('orders')
+            .update({
+                total_amount: newTotal,
+                deposit_amount: newDepositAmount,
+            })
+            .eq('id', orderId);
+
+        if (updateError) {
+            return { success: false, error: 'Error al actualizar envío: ' + updateError.message };
+        }
+
+        try {
+            const oldLabel = oldShipping > 0 ? `L ${oldShipping.toLocaleString('es-HN')}` : 'Gratis';
+            const newLabel = newShipping > 0 ? `L ${newShipping.toLocaleString('es-HN')}` : 'Gratis';
+            const reasonSuffix = reason ? ` | Motivo: ${reason}` : '';
+
+            await supabase.from('order_notes').insert({
+                order_id: orderId,
+                admin_email: user.email || 'Admin',
+                note: `🚚 Ajuste de envío: ${oldLabel} → ${newLabel}. Total pedido: L ${oldTotal.toLocaleString('es-HN')} → L ${newTotal.toLocaleString('es-HN')}.${reasonSuffix}`,
+            });
+        } catch (noteError) {
+            console.warn('No se pudo registrar nota de auditoría del ajuste de envío:', noteError);
+        }
+
+        revalidateOrderFinancialPaths(orderId);
+
+        return {
+            success: true,
+            newShipping,
+            newTotal,
+        };
+    } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error('Error in updateOrderShippingCostAction:', message);
+        return { success: false, error: message };
+    }
+}
+
+export async function registerPaymentAction(orderId: string, statusConfig: { newStatus: string, payment: { amount: number, method: string, bank: string, reference: string, date: string } }) {
+    return recordOrderPaymentAction(orderId, {
+        amount: statusConfig.payment.amount,
+        method: statusConfig.payment.method,
+        bank: statusConfig.payment.bank,
+        reference: statusConfig.payment.reference,
+        date: statusConfig.payment.date,
+        targetStatus: statusConfig.newStatus,
+    });
 }
 
 /**
@@ -538,6 +981,8 @@ export async function deleteOrderAction(orderId: string) {
         }
 
         revalidatePath('/admin/orders')
+        revalidatePath('/admin/contabilidad')
+        revalidatePath('/admin/analiticas')
         revalidatePath('/admin')
 
         return { success: true }

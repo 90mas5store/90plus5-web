@@ -10,14 +10,14 @@ export const fetchCache = "force-no-store";
 export const metadata: Metadata = {
   title: "Conectar y Preguntas Frecuentes",
   description:
-    "Atención personalizada 1 a 1 por WhatsApp (+504 3248-8860). Preguntas frecuentes sobre pedidos bajo encargo (3 a 5 semanas), envíos a todo Honduras vía Cargo Expreso (CAEX) y métodos de pago.",
+    "Atención personalizada 1 a 1 por WhatsApp (+504 3248-8860). Preguntas frecuentes sobre pedidos bajo encargo (3 a 5 semanas), envíos a todo Honduras y métodos de pago.",
   alternates: {
     canonical: `${SITE_URL}/conectar`,
   },
   openGraph: {
     title: `Conectar y Preguntas Frecuentes | ${SITE_CONFIG.name}`,
     description:
-      "Atención personalizada 1 a 1 por WhatsApp (+504 3248-8860). Preguntas frecuentes sobre pedidos bajo encargo (3 a 5 semanas), envíos a todo Honduras vía Cargo Expreso (CAEX) y métodos de pago.",
+      "Atención personalizada 1 a 1 por WhatsApp (+504 3248-8860). Preguntas frecuentes sobre pedidos bajo encargo (3 a 5 semanas), envíos a todo Honduras y métodos de pago.",
     url: `${SITE_URL}/conectar`,
   },
 };

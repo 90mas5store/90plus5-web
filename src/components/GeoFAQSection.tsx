@@ -10,19 +10,23 @@
 const faqs = [
     {
         question: "¿Cómo funciona la compra bajo pedido y cuánto tarda en llegar?",
-        answer: "En 90+5 Store trabajamos principalmente bajo pedido (por encargo). Este modelo nos permite ofrecerte cualquier camiseta del mundo, temporada actual o retro, en tu talla exacta y con la personalización oficial que elijas. Los pedidos tardan entre 3 y 5 semanas en llegar a Honduras. Una vez que el pedido arriba al país, coordinamos tu entrega local en Tegucigalpa o lo despachamos a nivel nacional vía Cargo Expreso (CAEX).",
+        answer: "En 90+5 Store trabajamos principalmente bajo pedido (por encargo). Este modelo nos permite ofrecerte cualquier camiseta del mundo, temporada actual o retro, en tu talla exacta y con la personalización oficial que elijas. Los pedidos tardan entre 3 y 5 semanas en llegar a Honduras. Una vez que el pedido arriba al país, coordinamos tu entrega local en Tegucigalpa o lo despachamos a nivel nacional a cualquier departamento.",
     },
     {
         question: "¿Tienen tienda física o manejan stock para venta inmediata?",
         answer: "No contamos con tienda física ni manejamos stock para venta o entrega inmediata. Operamos como una tienda deportiva 100% digital bajo pedido con sede en Tegucigalpa. Esto nos permite ofrecer el catálogo más amplio de Honduras, precios justos y una atención humana y personalizada 1 a 1 por WhatsApp, sin las limitaciones de inventario físico de un local tradicional.",
     },
     {
-        question: "¿Hacen envíos a todo Honduras? ¿Cargo Expreso y CAEX es lo mismo?",
-        answer: "Sí, realizamos envíos a nivel nacional a los 18 departamentos de Honduras. Para los envíos nacionales trabajamos con Cargo Expreso (conocido ampliamente como CAEX, siendo exactamente la misma empresa de transporte logístico líder). En Tegucigalpa coordinamos entregas locales (envío gratis), y para el resto del territorio nacional enviamos vía Cargo Expreso (CAEX) con tarifa plana fija de L. 140 y número de guía oficial para rastreo en tiempo real.",
+        question: "¿Hacen envíos a todo Honduras?",
+        answer: "Sí, realizamos envíos a nivel nacional a los 18 departamentos de Honduras mediante servicios confiables de mensajería nacional. En Tegucigalpa coordinamos entregas locales (envío gratis), y para el resto del territorio nacional enviamos con tarifa plana fija de L. 140 y seguimiento en línea.",
     },
     {
         question: "¿Cómo se realiza el pago de un pedido por encargo?",
-        answer: "Al ser productos bajo pedido, solicitamos un anticipo del 50% para encargar e importar tu camiseta. El 50% restante se cancela cuando tu pedido esté listo para entrega en Tegucigalpa o previo al despacho nacional. Aceptamos transferencias bancarias directas o interbancarias ACH (BAC Credomatic, Banco Atlántida, Ficohsa, Banpaís, Banco de Occidente) y tarjetas a través de enlaces de pago seguros.",
+        answer: "Puedes pagar en línea con tarjeta de crédito o débito (Visa y Mastercard, protegido con 3D Secure) eligiendo entre el 50% de anticipo o el 100% total en Lempiras (HNL). También aceptamos transferencias bancarias directas o interbancarias ACH (BAC Credomatic, Banco Atlántida, Ficohsa, Banpaís, Banco de Occidente y otros bancos de Honduras).",
+    },
+    {
+        question: "¿Cómo puedo abonar o pagar el 50% restante de mi pedido?",
+        answer: "Puedes abonar o liquidar tu saldo pendiente en cualquier momento —incluso mientras tu pedido viene en tránsito— ingresando a la sección de Rastreo de Pedido con tu código. Ahí verás tu estado de cuenta actualizado y podrás pagar directamente con tarjeta Visa/Mastercard o ver nuestras cuentas bancarias y subir tu comprobante de transferencia.",
     },
     {
         question: "¿Por qué la experiencia de compra en 90+5 Store está centrada en el cliente?",

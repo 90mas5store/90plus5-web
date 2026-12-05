@@ -146,6 +146,31 @@ export const registerPaymentSchema = z.object({
     bank: z.string().trim().min(1, 'Nombre del banco requerido').max(100).transform(sanitizeText),
     reference: z.string().trim().min(1, 'Número de referencia requerido').max(100).transform(sanitizeText),
     date: z.string().trim().min(1, 'Fecha requerida').max(50),
+    paymentIdToVerify: z.string().uuid('ID de pago inválido').nullable().optional(),
+    note: z.string().trim().max(250).transform(sanitizeText).nullable().optional(),
+});
+
+/**
+ * Esquema para ajuste comercial de precio de un artículo en Admin.
+ */
+export const updateOrderItemPriceSchema = z.object({
+    orderId: z.string().uuid('ID de pedido inválido'),
+    orderItemId: z.string().uuid('ID de artículo inválido'),
+    unitPrice: z.number({ message: 'Precio unitario requerido' })
+        .min(0, 'El precio no puede ser negativo')
+        .max(100000, 'El precio excede el límite permitido'),
+    reason: z.string().trim().max(200).transform(sanitizeText).nullable().optional(),
+});
+
+/**
+ * Esquema para ajuste de costo de envío de un pedido en Admin.
+ */
+export const updateOrderShippingCostSchema = z.object({
+    orderId: z.string().uuid('ID de pedido inválido'),
+    shippingCost: z.number({ message: 'Costo de envío requerido' })
+        .min(0, 'El costo de envío no puede ser negativo')
+        .max(50000, 'El costo de envío excede el límite permitido'),
+    reason: z.string().trim().max(200).transform(sanitizeText).nullable().optional(),
 });
 
 /**

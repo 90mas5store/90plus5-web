@@ -10,7 +10,6 @@ import {
     Lock,
     Truck,
 } from 'lucide-react';
-import MainButton from '@/components/ui/MainButton';
 import { CartItem } from '@/context/CartContext';
 import { DiscountState, CreateOrderPayload, CheckoutFormData } from '@/types/checkout';
 import { BUSINESS_LOGIC } from '@/lib/constants';
@@ -76,13 +75,10 @@ export default function OrderSummarySidebar({
 
     return (
         <div className="relative space-y-4">
-            <section className="bg-[#0d0e12]/60 backdrop-blur-xl border border-white/[0.08] p-5 sm:p-6 rounded-2xl shadow-xl relative overflow-hidden">
-                {/* Specular top highlight */}
-                <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-
+            <section className="bg-[#0a0c10]/80 backdrop-blur-xl border border-white/[0.08] p-5 sm:p-6 rounded-2xl sm:rounded-3xl relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent">
                 {/* Header */}
-                <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                    <h2 className="text-base font-black uppercase tracking-tight text-white">
+                <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
+                    <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-white">
                         Tu Pedido ({items.length})
                     </h2>
                 </div>
@@ -225,30 +221,30 @@ export default function OrderSummarySidebar({
                         </span>
                     </div>
 
-                    {/* Monto a pagar hoy */}
-                    <div className="mt-2.5 p-3.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                    {/* Monto a pagar hoy (sin caja anidada con borde) */}
+                    <div className="pt-3 border-t border-white/[0.06] flex items-baseline justify-between gap-2">
                         <div>
                             <span className="text-xs sm:text-sm font-bold text-white block">
-                                {isCard && paymentType === 'full' ? 'Abono Total Hoy' : 'Anticipo Requerido (50%)'}
+                                {isCard && paymentType === 'full' ? 'Total a pagar hoy' : 'Anticipo hoy (50%)'}
                             </span>
-                            <span className="text-xs text-zinc-400">
-                                {isCard && paymentType === 'full' ? 'Liquidación completa' : 'Restante 50% contra entrega'}
+                            <span className="text-[11px] text-zinc-400">
+                                {isCard && paymentType === 'full' ? 'Liquidación completa' : 'Restante 50% al llegar tu pedido'}
                             </span>
                         </div>
-                        <span className="text-xl font-black font-mono text-white">
+                        <span className="text-xl font-black font-mono text-white shrink-0">
                             L {chargeAmount.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                     </div>
                 </div>
 
                 {/* Términos */}
-                <div className="py-3.5 border-t border-white/10">
+                <div className="py-3.5 border-t border-white/[0.06]">
                     <label className="flex items-start gap-3 cursor-pointer group select-none">
                         <div
                             className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all ${
                                 aceptoTerminos
-                                    ? 'bg-primary border-primary text-white'
-                                    : 'border-white/20 bg-black/40 group-hover:border-white/40'
+                                    ? 'bg-white border-white text-black'
+                                    : 'border-white/25 bg-black/40 group-hover:border-white/45'
                             }`}
                         >
                             {aceptoTerminos && <CheckCircle2 className="w-3.5 h-3.5 stroke-[3]" />}
@@ -269,31 +265,32 @@ export default function OrderSummarySidebar({
                     </label>
                 </div>
 
-                {/* CTA Desktop */}
+                {/* CTA Desktop — Única acción principal dominante (botón nativo para contraste 21:1 bg-white/text-black) */}
                 <div className="hidden lg:block pt-1">
-                    <MainButton
+                    <button
+                        type="button"
                         onClick={handleSubmit}
                         disabled={isSubmitting || !metodoPago || !aceptoTerminos}
-                        className="w-full py-4 bg-primary hover:bg-primary-dark text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-[0_10px_25px_rgba(229,9,20,0.3)] flex items-center justify-center gap-2 disabled:opacity-50 transition-all cursor-pointer active:scale-[0.98]"
+                        className="w-full py-3.5 px-5 bg-white hover:bg-neutral-200 text-black font-extrabold text-xs sm:text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer active:scale-[0.98]"
                     >
                         <span>
                             {isSubmitting
                                 ? 'Procesando...'
                                 : isCard
                                 ? `Pagar L ${chargeAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })} con Tarjeta`
-                                : 'Confirmar Pedido'}
+                                : 'Confirmar pedido'}
                         </span>
                         <ChevronRight className="w-4 h-4 stroke-[2.5]" />
-                    </MainButton>
+                    </button>
                 </div>
 
                 {/* Badges de Seguridad */}
-                <div className="pt-3.5 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400">
+                <div className="pt-3.5 border-t border-white/[0.06] flex items-center justify-between text-xs text-zinc-400">
                     <span className="flex items-center gap-1.5">
-                        <Lock className="w-3.5 h-3.5 text-emerald-400" /> Cifrado SSL 256-bit
+                        <Lock className="w-3.5 h-3.5 text-emerald-400" /> Compra protegida
                     </span>
                     <span className="flex items-center gap-1.5">
-                        <Truck className="w-3.5 h-3.5 text-zinc-400" /> Envíos CAEX
+                        <Truck className="w-3.5 h-3.5 text-zinc-400" /> Envíos a todo Honduras
                     </span>
                 </div>
             </section>

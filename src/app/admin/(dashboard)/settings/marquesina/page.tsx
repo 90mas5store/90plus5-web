@@ -38,7 +38,7 @@ import {
 
 const AVAILABLE_ICONS: { type: MarqueeIconType; label: string; icon: LucideIcon }[] = [
     { type: 'clock', label: 'Reloj / Cierre', icon: Clock },
-    { type: 'truck', label: 'Envíos / CAEX', icon: Truck },
+    { type: 'truck', label: 'Envíos nacionales', icon: Truck },
     { type: 'sparkles', label: 'Destacado / Dorsal', icon: Sparkles },
     { type: 'shield', label: 'Garantía / Calidad', icon: ShieldCheck },
     { type: 'message', label: 'WhatsApp / Soporte', icon: MessageCircle },

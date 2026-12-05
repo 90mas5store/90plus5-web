@@ -9,7 +9,7 @@ export default function HomeTrustAndLocal() {
         {
             icon: MapPin,
             title: "Tegucigalpa & Cobertura",
-            desc: "Punto de entrega en la capital y envíos asegurados a los 18 departamentos vía CAEX.",
+            desc: "Punto de entrega en la capital y envíos seguros a los 18 departamentos de Honduras.",
         },
         {
             icon: CreditCard,

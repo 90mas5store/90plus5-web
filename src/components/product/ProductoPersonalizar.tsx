@@ -156,14 +156,14 @@ export default function ProductoPersonalizar({
             <HeatmapBackground liga={producto.liga} opacity={0.06} />
 
             <div className="max-w-7xl mx-auto relative z-10">
-                {/* 🧭 Navegación Compacta (1 sola línea para maximizar primer pantallazo) */}
-                <div className="mb-3.5 lg:mb-5 flex items-center gap-3">
+                {/* 🧭 Navegación Compacta (1 sola línea limpia sin píldora) */}
+                <div className="mb-3 lg:mb-5 flex items-center gap-3">
                     <button
                         onClick={() => router.back()}
                         aria-label="Regresar"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] active:scale-95 border border-white/10 text-white/80 hover:text-white transition-all backdrop-blur-md cursor-pointer text-xs font-semibold shadow-sm group shrink-0"
+                        className="inline-flex items-center gap-1.5 py-1 text-white/60 hover:text-white active:scale-95 transition-all cursor-pointer text-xs font-semibold group shrink-0"
                     >
-                        <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                         <span>Volver</span>
                     </button>
                     {breadcrumb && (

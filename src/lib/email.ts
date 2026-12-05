@@ -367,10 +367,19 @@ export const sendOrderStatusUpdateEmail = async ({
                 ${escapeHtml(statusConfig.message)}
               </p>
               
+              ${(status === "pending_second_payment" || status === "ready_for_delivery" || status === "pending_payment_50") ? `
+              <a href="${SITE_URL}/pagar/${escapeHtml(orderId)}"
+                 style="display:block;background:#E50914;color:#fff;text-decoration:none;
+                        padding:16px 0;border-radius:12px;
+                        font-weight:900;text-transform:uppercase;margin-top:26px;">
+                Pagar o abonar saldo
+              </a>
+              ` : ""}
+
               <a href="${SITE_URL}/rastreo?order=${escapeHtml(orderId)}"
                  style="display:block;background:#fff;color:#000;text-decoration:none;
                         padding:16px 0;border-radius:12px;
-                        font-weight:900;text-transform:uppercase;margin-top:30px;">
+                        font-weight:900;text-transform:uppercase;margin-top:${(status === "pending_second_payment" || status === "ready_for_delivery" || status === "pending_payment_50") ? "12px" : "30px"};">
                 Ver marcador (Rastreo)
               </a>
             </td>
@@ -401,6 +410,158 @@ export const sendOrderStatusUpdateEmail = async ({
       console.error('⚠️ EMAIL QUOTA: Límite de envío de Resend alcanzado:', errMsg);
     } else {
       console.error('Error enviando actualización:', error);
+    }
+    return { success: false, error };
+  }
+};
+
+export const sendPaymentReceivedEmail = async ({
+  customerName,
+  customerEmail,
+  orderId,
+  amountPaid,
+  totalAmount,
+  totalPaid,
+  remainingBalance,
+  currentStatusLabel,
+  paymentMethod,
+  paymentReference,
+}: {
+  customerName: string;
+  customerEmail: string;
+  orderId: string;
+  amountPaid: number;
+  totalAmount: number;
+  totalPaid: number;
+  remainingBalance: number;
+  currentStatusLabel: string;
+  paymentMethod?: string;
+  paymentReference?: string;
+}) => {
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const shortId = orderId.slice(0, 8).toUpperCase();
+  const isFullyPaid = remainingBalance <= 0.01;
+  const firstName = escapeHtml(customerName.split(" ")[0] || "Crack");
+
+  const subject = isFullyPaid
+    ? `¡Pedido #${shortId} 100% Saldado! ⚽`
+    : `¡Abono confirmado en tu pedido #${shortId}! ⚽`;
+
+  const headline = isFullyPaid
+    ? "¡Saldo Completado!"
+    : "¡Abono Confirmado!";
+
+  const introMessage = isFullyPaid
+    ? `Recibimos tu pago de <strong>L ${amountPaid.toLocaleString("es-HN")}</strong>. Tu pedido queda <strong>100% saldado</strong> y no necesitas realizar ningún pago adicional.`
+    : `Recibimos tu abono de <strong>L ${amountPaid.toLocaleString("es-HN")}</strong>. Ya quedó acreditado correctamente a tu pedido.`;
+
+  const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td align="center" style="padding:40px 12px;">
+        <img src="${SITE_URL}/logo.png" width="84" style="margin-bottom:32px;" />
+        <table width="100%" style="max-width:540px;background:#0a0a0a;border-radius:24px;border:1px solid #222;">
+          <tr>
+            <td style="padding:36px;">
+              <div style="text-align:center;margin-bottom:20px;">
+                <span style="display:inline-block;padding:6px 14px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;${isFullyPaid ? "background:#052e16;color:#4ade80;border:1px solid #166534;" : "background:#172554;color:#60a5fa;border:1px solid #1e40af;"}">
+                  ${isFullyPaid ? "✓ 100% Saldado" : "Abono Verificado"}
+                </span>
+              </div>
+
+              <h1 style="margin:0 0 12px;font-size:28px;font-weight:900;text-align:center;color:#fff;">
+                ${headline}
+              </h1>
+
+              <p style="margin:0 0 24px;color:#aaa;font-size:15px;line-height:1.6;text-align:center;">
+                Hola ${firstName},<br/>
+                ${introMessage}
+              </p>
+
+              <div style="background:#111;border:1px solid #222;border-radius:16px;padding:20px;margin-bottom:24px;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+                  <tr>
+                    <td style="padding:6px 0;color:#888;">Pedido</td>
+                    <td align="right" style="padding:6px 0;color:#fff;font-family:Courier,monospace;font-weight:700;">#${escapeHtml(shortId)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:6px 0;color:#888;">Estado actual</td>
+                    <td align="right" style="padding:6px 0;color:#fff;font-weight:700;">${escapeHtml(currentStatusLabel)}</td>
+                  </tr>
+                  ${paymentMethod ? `
+                  <tr>
+                    <td style="padding:6px 0;color:#888;">Método</td>
+                    <td align="right" style="padding:6px 0;color:#ccc;">${escapeHtml(paymentMethod)}${paymentReference ? ` · Ref: ${escapeHtml(paymentReference)}` : ""}</td>
+                  </tr>` : ""}
+                  <tr>
+                    <td colspan="2" style="padding:8px 0;"><div style="height:1px;background:#222;"></div></td>
+                  </tr>
+                  <tr>
+                    <td style="padding:6px 0;color:#888;">Total del pedido</td>
+                    <td align="right" style="padding:6px 0;color:#fff;font-family:Courier,monospace;font-weight:700;">L ${totalAmount.toLocaleString("es-HN")}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:6px 0;color:#4ade80;font-weight:700;">Total pagado</td>
+                    <td align="right" style="padding:6px 0;color:#4ade80;font-family:Courier,monospace;font-weight:800;">L ${totalPaid.toLocaleString("es-HN")}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:8px 0 2px;color:${isFullyPaid ? "#4ade80" : "#fb923c"};font-weight:800;">Saldo pendiente</td>
+                    <td align="right" style="padding:8px 0 2px;color:${isFullyPaid ? "#4ade80" : "#fb923c"};font-family:Courier,monospace;font-size:16px;font-weight:900;">
+                      ${isFullyPaid ? "L 0 (Saldado)" : `L ${remainingBalance.toLocaleString("es-HN")}`}
+                    </td>
+                  </tr>
+                </table>
+              </div>
+
+              <a href="${SITE_URL}/rastreo?order=${escapeHtml(orderId)}"
+                 style="display:block;background:#fff;color:#000;text-decoration:none;
+                        padding:16px 0;border-radius:12px;text-align:center;
+                        font-weight:900;text-transform:uppercase;font-size:14px;">
+                Ver estado de mi pedido
+              </a>
+              ${!isFullyPaid ? `
+              <a href="${SITE_URL}/pagar/${escapeHtml(orderId)}"
+                 style="display:block;background:#161616;color:#fff;text-decoration:none;
+                        padding:14px 0;border-radius:12px;text-align:center;border:1px solid #333;
+                        font-weight:800;text-transform:uppercase;font-size:13px;margin-top:10px;">
+                Abonar o saldar el resto
+              </a>
+              ` : ""}
+            </td>
+          </tr>
+        </table>
+        <p style="margin-top:28px;color:#444;font-size:12px;text-align:center;">
+          <strong>90+5 STORE</strong> · Camisetas Oficiales
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`;
+
+  try {
+    const data = await resend.emails.send({
+      from: `${SITE_CONFIG.name} <${CONTACT.email}>`,
+      to: [customerEmail],
+      subject,
+      html: htmlContent,
+    });
+    return { success: true, data };
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    if (errMsg.includes('rate_limit') || errMsg.includes('quota') || errMsg.includes('429')) {
+      console.error('⚠️ EMAIL QUOTA: Límite de envío de Resend alcanzado:', errMsg);
+    } else {
+      console.error('Error enviando correo de confirmación de pago:', error);
     }
     return { success: false, error };
   }

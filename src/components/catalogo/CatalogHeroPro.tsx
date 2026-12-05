@@ -148,7 +148,7 @@ export default function CatalogHeroPro({
                             </div>
                             <div className="flex items-center gap-2">
                                 <Truck className="w-4 h-4 text-blue-400 shrink-0" />
-                                <span className="font-bold text-white">Envíos a Honduras <span className="font-normal text-white/40">· Cargo Expreso</span></span>
+                                <span className="font-bold text-white">Envíos a todo Honduras <span className="font-normal text-white/40">· 18 departamentos</span></span>
                             </div>
                         </div>
                     </div>
