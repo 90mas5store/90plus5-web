@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
     buildCatalogHref,
+    entityMatches,
+    entityUrlValue,
     parseCatalogPath,
     readCatalogParams,
     resolveCatalogUrl,
@@ -26,6 +28,19 @@ describe('URLs limpias del catálogo', () => {
         const uuid = '3d781df1-cc3b-4b7f-8135-9171128fae49';
         expect(buildCatalogHref({ equipo: uuid })).toBe(`/catalogo?equipo=${uuid}`);
         expect(buildCatalogHref({ query: 'manga larga' })).toBe('/catalogo?query=manga+larga');
+    });
+
+    it('los equipos se escriben en la URL por slug (no por id)', () => {
+        const liverpool = { id: '067d0186-17de-497d-9532-c90ad1e0effb', slug: 'liverpool' };
+        expect(entityUrlValue(liverpool)).toBe('liverpool');
+        expect(entityUrlValue({ id: liverpool.id, slug: null })).toBe(liverpool.id);
+        expect(entityMatches(liverpool, 'liverpool')).toBe(true);
+        expect(entityMatches(liverpool, liverpool.id)).toBe(true);
+        expect(entityMatches(liverpool, 'arsenal')).toBe(false);
+        // Desde /ligas/premier-league: el equipo pasa a la ruta y la liga queda como contexto
+        expect(buildCatalogHref({ liga: 'premier-league', equipo: entityUrlValue(liverpool) })).toBe(
+            '/camisetas/liverpool?liga=premier-league'
+        );
     });
 
     it('interpreta rutas limpias y alias de query', () => {

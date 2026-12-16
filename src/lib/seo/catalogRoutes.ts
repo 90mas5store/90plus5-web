@@ -57,6 +57,23 @@ export function isPathSlug(value: string | null | undefined): value is string {
     return Boolean(value) && !UUID_PATTERN.test(value as string) && PATH_SLUG_PATTERN.test(value as string);
 }
 
+/** Entidad con id y slug opcional (equipo, marca…). */
+export interface SluggedEntity {
+    id: string;
+    slug?: string | null;
+}
+
+/** Valor que se escribe en la URL para una entidad: su slug limpio o, si no tiene, el id. */
+export function entityUrlValue(entity: SluggedEntity): string {
+    return isPathSlug(entity.slug) ? entity.slug : entity.id;
+}
+
+/** ¿El valor de la URL (slug o id viejo) corresponde a esta entidad? */
+export function entityMatches(entity: SluggedEntity, value: string | null | undefined): boolean {
+    if (!value) return false;
+    return entity.id === value || (Boolean(entity.slug) && entity.slug === value);
+}
+
 /** Lee los valores del catálogo desde URLSearchParams (acepta alias). */
 export function readCatalogParams(params: URLSearchParams): CatalogUrlValues {
     const values: CatalogUrlValues = {};

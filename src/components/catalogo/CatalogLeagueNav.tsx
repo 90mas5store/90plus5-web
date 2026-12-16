@@ -6,10 +6,12 @@ import { Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { m as motion, AnimatePresence } from "@/lib/motion";
 import { getLeagueLogoUrl } from "@/lib/leagueLogos";
 import { ExtendedLeague } from "@/hooks/useCatalogMetadata";
+import { entityMatches, entityUrlValue } from "@/lib/seo/catalogRoutes";
 
 export interface TeamItem {
     id: string;
     name: string;
+    slug?: string | null;
     logo_url: string | null;
 }
 
@@ -18,8 +20,10 @@ interface CatalogLeagueNavProps {
     ligaSeleccionada: string | null;
     onSelectLeague: (leagueName: string) => void;
     teams?: TeamItem[];
+    /** Slug del equipo seleccionado (o id en URLs viejas) */
     equipoSeleccionado?: string | null;
-    onSelectTeam?: (teamId: string | null) => void;
+    /** Recibe el slug del equipo (va en la URL limpia /camisetas/{slug}) */
+    onSelectTeam?: (teamSlug: string | null) => void;
     categoryName?: string | null;
     categorySlug?: string | null;
 }
@@ -288,12 +292,12 @@ export default function CatalogLeagueNav({
 
                                 {/* Escudos de Clubes Circulares Puros (Sin Cajas de Píldoras) */}
                                 {teams.map((team) => {
-                                    const isTeamSelected = equipoSeleccionado === team.id;
+                                    const isTeamSelected = entityMatches(team, equipoSeleccionado);
 
                                     return (
                                         <button
                                             key={team.id}
-                                            onClick={() => onSelectTeam(isTeamSelected ? null : team.id)}
+                                            onClick={() => onSelectTeam(isTeamSelected ? null : entityUrlValue(team))}
                                             className="group shrink-0 flex items-center gap-2 cursor-pointer transition-transform active:scale-95 focus:outline-none"
                                         >
                                             <div className={`relative w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center p-1 transition-all duration-200 ${

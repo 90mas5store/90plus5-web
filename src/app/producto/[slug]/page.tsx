@@ -7,8 +7,13 @@ import { adaptSupabaseProductToProduct } from '@/lib/api';
 import { SupabaseRawProduct } from '@/lib/types';
 import { Metadata } from 'next';
 import { buildMetadata } from '@/lib/seo/buildMetadata';
-import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
-import { buildProductJsonLd, buildBreadcrumbJsonLd, JsonLdProductInput } from '@/lib/seo/productJsonLd';
+import { catalogPathFor, isPathSlug } from '@/lib/seo/catalogRoutes';
+import {
+    buildProductJsonLd,
+    buildBreadcrumbJsonLd,
+    JsonLdProductInput,
+    type BreadcrumbTrailItem,
+} from '@/lib/seo/productJsonLd';
 import { SiblingColorOption } from '@/types/productCustomizer';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
 
@@ -199,6 +204,61 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
     };
 }
 
+type LeagueRef = { name: string; slug: string | null };
+
+/** Liga del producto (directa o, si no tiene, la del equipo). null si no hay. */
+async function getProductLeague(product: SupabaseProduct): Promise<LeagueRef | null> {
+    try {
+        const supabase = await createClient();
+        if (product.league_id) {
+            const { data } = await supabase.from('leagues').select('name, slug').eq('id', product.league_id).maybeSingle();
+            if (data?.name) return { name: data.name, slug: data.slug ?? null };
+        }
+        if (product.team_id) {
+            const { data } = await supabase.from('teams').select('leagues(name, slug)').eq('id', product.team_id).maybeSingle();
+            const raw = (data as { leagues?: LeagueRef | LeagueRef[] | null } | null)?.leagues;
+            const league = Array.isArray(raw) ? raw[0] : raw;
+            if (league?.name) return { name: league.name, slug: league.slug ?? null };
+        }
+    } catch {
+        // Sin liga: el breadcrumb cae a la categoría
+    }
+    return null;
+}
+
+/** Trail del breadcrumb (sin "Inicio", que lo pone el componente/JSON-LD). */
+function buildProductTrail(product: SupabaseProduct, league: LeagueRef | null, isShoe: boolean): BreadcrumbTrailItem[] {
+    const trail: BreadcrumbTrailItem[] = [];
+    const category = product.categories;
+    const categoryCrumb = category?.name
+        ? { label: category.name, href: isPathSlug(category.slug) ? catalogPathFor('categoria', category.slug) : '/catalogo' }
+        : null;
+
+    if (isShoe) {
+        trail.push(categoryCrumb ?? { label: 'Tenis', href: '/catalogo' });
+        if (product.brands?.name) {
+            trail.push({
+                label: product.brands.name,
+                href: isPathSlug(product.brands.slug) ? catalogPathFor('marca', product.brands.slug) : undefined,
+            });
+        }
+    } else {
+        // Nivel superior: liga (si tiene página) → categoría → catálogo general
+        if (league && isPathSlug(league.slug)) trail.push({ label: league.name, href: catalogPathFor('liga', league.slug) });
+        else if (categoryCrumb) trail.push(categoryCrumb);
+        else trail.push({ label: 'Catálogo', href: '/catalogo' });
+
+        if (product.teams?.name && isPathSlug(product.teams.slug)) {
+            trail.push({ label: product.teams.name, href: catalogPathFor('equipo', product.teams.slug) });
+        } else if (product.brands?.name && isPathSlug(product.brands.slug)) {
+            trail.push({ label: product.brands.name, href: catalogPathFor('marca', product.brands.slug) });
+        }
+    }
+
+    // Niveles intermedios sin página propia no aportan: se quitan (el último siempre es el producto)
+    return [...trail.filter((t) => Boolean(t.href)), { label: product.name }];
+}
+
 // SEO 🚀: Dynamic Metadata
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const data = await getProduct(params.slug);
@@ -274,37 +334,21 @@ export default async function ProductoPage({ params }: Props) {
         adaptSupabaseProductToProduct
     );
 
-    // 🧭 Breadcrumb contextual (Tenis vs Catálogo general)
+    // 🧭 Breadcrumb (visible + JSON-LD salen del mismo trail):
+    //   Camisetas: Inicio › Liga › Equipo › Producto  (o Categoría si no hay liga)
+    //   Tenis/marca: Inicio › Categoría › Marca › Producto
+    // Enlaza a las páginas limpias /ligas, /camisetas, /marcas y /categorias (enlazado interno SEO).
     const isShoe = isShoeProduct({
         categoryName: productData.categories?.name,
         categorySlug: productData.categories?.slug,
         productName: productData.name,
     });
-    const teamName = productData.teams?.name || productData.brands?.name || 'Catálogo';
-    const breadcrumbItems = isShoe
-        ? [
-              { label: 'Catálogo', href: '/catalogo' },
-              {
-                  label: productData.categories?.name || 'Tenis',
-                  href: buildCatalogHref({ categoria: productData.categories?.slug }),
-              },
-              { label: `${teamName} — ${productData.name}` },
-          ]
-        : [
-              { label: 'Catálogo', href: '/catalogo' },
-              // Enlace a la página del equipo (refuerza el enlazado interno de /camisetas/[equipo])
-              ...(productData.teams?.slug
-                  ? [{ label: productData.teams.name, href: buildCatalogHref({ equipo: productData.teams.slug }) }]
-                  : []),
-              { label: productData.name },
-          ];
+    const league = isShoe ? null : await getProductLeague(productData);
+    const breadcrumbItems = buildProductTrail(productData, league, isShoe);
 
     // 🧠 Structured Data (JSON-LD) for Google Rich Results
     const productJsonLd = buildProductJsonLd(productData, params.slug);
-    const breadcrumbJsonLd = buildBreadcrumbJsonLd(teamName, productData.name, params.slug,
-        productData.teams?.slug
-            ? { name: productData.teams.name, path: buildCatalogHref({ equipo: productData.teams.slug }) }
-            : null);
+    const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems, `/producto/${productData.slug || params.slug}`);
 
     return (
         <>

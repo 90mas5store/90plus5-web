@@ -171,13 +171,14 @@ export async function getSearchSettingsClient(): Promise<SearchSettingsConfig> {
     });
 }
 
+/** Equipo para la navegación del catálogo (el slug arma la URL limpia /camisetas/{slug}). */
+export type CatalogTeam = { id: string; name: string; slug: string | null; logo_url: string | null };
+
 /** 🏟️ Obtener equipos que tienen productos activos en una liga */
-export async function getTeamsByLeague(
-    leagueId: string
-): Promise<{ id: string; name: string; logo_url: string | null }[]> {
+export async function getTeamsByLeague(leagueId: string): Promise<CatalogTeam[]> {
     const { data, error } = await supabase
         .from('products')
-        .select('team_id, teams!inner(id, name, logo_url), product_leagues!inner(league_id)')
+        .select('team_id, teams!inner(id, name, slug, logo_url), product_leagues!inner(league_id)')
         .eq('product_leagues.league_id', leagueId)
         .eq('active', true)
         .not('team_id', 'is', null);
@@ -188,13 +189,13 @@ export async function getTeamsByLeague(
     }
 
     const seen = new Set<string>();
-    const teams: { id: string; name: string; logo_url: string | null }[] = [];
+    const teams: CatalogTeam[] = [];
 
     for (const row of data || []) {
         const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
         if (team && !seen.has(team.id)) {
             seen.add(team.id);
-            teams.push({ id: team.id, name: team.name, logo_url: team.logo_url });
+            teams.push({ id: team.id, name: team.name, slug: team.slug ?? null, logo_url: team.logo_url });
         }
     }
 
@@ -202,12 +203,10 @@ export async function getTeamsByLeague(
 }
 
 /** 🏟️ Obtener equipos que tienen productos activos en una categoría */
-export async function getTeamsByCategory(
-    categoryId: string
-): Promise<{ id: string; name: string; logo_url: string | null }[]> {
+export async function getTeamsByCategory(categoryId: string): Promise<CatalogTeam[]> {
     const { data, error } = await supabase
         .from('products')
-        .select('team_id, teams!inner(id, name, logo_url)')
+        .select('team_id, teams!inner(id, name, slug, logo_url)')
         .eq('category_id', categoryId)
         .eq('active', true)
         .not('team_id', 'is', null);
@@ -218,13 +217,13 @@ export async function getTeamsByCategory(
     }
 
     const seen = new Set<string>();
-    const teams: { id: string; name: string; logo_url: string | null }[] = [];
+    const teams: CatalogTeam[] = [];
 
     for (const row of data || []) {
         const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
         if (team && !seen.has(team.id)) {
             seen.add(team.id);
-            teams.push({ id: team.id, name: team.name, logo_url: team.logo_url });
+            teams.push({ id: team.id, name: team.name, slug: team.slug ?? null, logo_url: team.logo_url });
         }
     }
 

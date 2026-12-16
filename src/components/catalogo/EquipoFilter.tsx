@@ -3,17 +3,19 @@
 import Image from "next/image";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { X } from "lucide-react";
+import { entityMatches, entityUrlValue } from "@/lib/seo/catalogRoutes";
 
 interface TeamItem {
   id: string;
   name: string;
+  slug?: string | null;
   logo_url: string | null;
 }
 
 interface EquipoFilterProps {
   teams: TeamItem[];
-  selected: string | null; // team id
-  onSelect: (id: string | null) => void;
+  selected: string | null; // slug del equipo (o id en URLs viejas)
+  onSelect: (slug: string | null) => void;
   leagueName?: string;
 }
 
@@ -42,11 +44,11 @@ export default function EquipoFilter({ teams, selected, onSelect, leagueName }: 
         {/* Pills */}
         <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
           {teams.map((team) => {
-            const isSelected = selected === team.id;
+            const isSelected = entityMatches(team, selected);
             return (
               <motion.button
                 key={team.id}
-                onClick={() => onSelect(isSelected ? null : team.id)}
+                onClick={() => onSelect(isSelected ? null : entityUrlValue(team))}
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.96 }}
                 className={`

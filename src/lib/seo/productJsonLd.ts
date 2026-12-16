@@ -173,18 +173,22 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
 }
 
 /** `parent`: página intermedia opcional (p. ej. la del equipo: /camisetas/real-madrid). */
-export function buildBreadcrumbJsonLd(
-    teamName: string,
-    productName: string,
-    slug: string,
-    parent: { name: string; path: string } | null = null
-) {
-    const productUrl = `${SITE_URL}/producto/${slug}`;
+/** Un nivel del breadcrumb: el último (sin href) es la página actual. */
+export interface BreadcrumbTrailItem {
+    label: string;
+    href?: string;
+}
+
+/**
+ * BreadcrumbList (schema.org) a partir del MISMO trail que se muestra en pantalla,
+ * para que Google vea exactamente la jerarquía visible: Inicio › Liga › Equipo › Producto.
+ */
+export function buildBreadcrumbJsonLd(trail: BreadcrumbTrailItem[], currentPath: string) {
+    const base = SITE_URL.replace(/\/$/, '');
+    const toAbsolute = (path: string) => (/^https?:\/\//.test(path) ? path : `${base}${path}`);
     const crumbs = [
-        { name: 'Inicio', item: SITE_URL },
-        { name: 'Catálogo', item: `${SITE_URL}/catalogo` },
-        ...(parent ? [{ name: parent.name, item: `${SITE_URL}${parent.path}` }] : []),
-        { name: parent ? productName : `${teamName} — ${productName}`, item: productUrl },
+        { name: 'Inicio', item: base },
+        ...trail.map((t) => ({ name: t.label, item: toAbsolute(t.href || currentPath) })),
     ];
 
     return {

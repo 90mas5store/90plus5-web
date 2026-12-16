@@ -29,7 +29,7 @@ export function normalizeText(s: string | null | undefined): string {
         .replace(/\p{Diacritic}/gu, '');
 }
 
-type CatalogTeam = { id: string; name: string; logo_url: string | null };
+type CatalogTeam = { id: string; name: string; slug: string | null; logo_url: string | null };
 const EMPTY_TEAMS: CatalogTeam[] = [];
 const EMPTY_BRANDS: Brand[] = [];
 

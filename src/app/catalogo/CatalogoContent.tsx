@@ -29,7 +29,7 @@ import { useCatalogUrlSync } from '@/hooks/useCatalogUrlSync';
 import { useCatalogMetadata, normalizeText } from '@/hooks/useCatalogMetadata';
 import { useCatalogProducts } from '@/hooks/useCatalogProducts';
 import { humanizeSlug } from '@/lib/utils/slug';
-import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes';
+import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH, entityMatches, entityUrlValue } from '@/lib/seo/catalogRoutes';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -41,6 +41,8 @@ interface CatalogoContentProps {
     topSellerIds?: string[];
     /** Texto de la página limpia (solo en /camisetas, /ligas, /categorias, /marcas) */
     seoContent?: CatalogSeoContent | null;
+    /** Nombre real del equipo de la ruta limpia (/camisetas/{slug}), resuelto en el servidor */
+    routeTeam?: { slug: string; name: string } | null;
 }
 
 export default function CatalogoContent({
@@ -50,6 +52,7 @@ export default function CatalogoContent({
     initialSearchMeta,
     topSellerIds = [],
     seoContent = null,
+    routeTeam = null,
 }: CatalogoContentProps) {
     const {
         router,
@@ -99,7 +102,7 @@ export default function CatalogoContent({
     const [equipoSeleccionado, setEquipoSeleccionado] = useState<string | null>(equipoParam || null);
     const [marcaSeleccionada, setMarcaSeleccionada] = useState<string | null>(marcaParam || null);
     // Nombre de equipo traído de Supabase cuando solo tenemos el UUID (asociado a ese id)
-    const [remoteTeam, setRemoteTeam] = useState<{ id: string; name: string } | null>(null);
+    const [remoteTeam, setRemoteTeam] = useState<{ id: string; name: string; slug: string | null } | null>(null);
     const [catalogFilters, setCatalogFilters] = useState<CatalogFilters>({
         gender: generoParam || null,
         priceRange: precioParam || null,
@@ -137,13 +140,18 @@ export default function CatalogoContent({
         toast,
     });
 
-    // 🛡️ Nombre legible del equipo resuelto con lo que ya está en memoria (nunca un UUID)
+    // 🛡️ Nombre legible del equipo resuelto con lo que ya está en memoria (nunca un UUID).
+    // equipoSeleccionado es el slug (URL limpia) o, en URLs viejas, el id.
+    const selectedTeamObj = useMemo(
+        () => (equipoSeleccionado ? teams.find((t) => entityMatches(t, equipoSeleccionado)) ?? null : null),
+        [equipoSeleccionado, teams]
+    );
     const localTeamName = useMemo(() => {
         if (!equipoSeleccionado) return null;
+        if (routeTeam && routeTeam.slug === equipoSeleccionado) return routeTeam.name;
+        if (selectedTeamObj) return selectedTeamObj.name;
         const fromProducts = productos.find((p) => p.team_id === equipoSeleccionado)?.equipo;
         if (fromProducts) return fromProducts;
-        const fromTeams = teams.find((t) => t.id === equipoSeleccionado)?.name;
-        if (fromTeams) return fromTeams;
         const match = liveMatches[equipoSeleccionado];
         if (match) {
             const name = match.isHome
@@ -152,11 +160,12 @@ export default function CatalogoContent({
             if (name) return name;
         }
         return null;
-    }, [equipoSeleccionado, teams, liveMatches, productos]);
+    }, [equipoSeleccionado, routeTeam, selectedTeamObj, liveMatches, productos]);
 
-    // Si solo tenemos un UUID que no está en memoria, se consulta a Supabase (setState en callback asíncrono)
+    // Si solo tenemos un UUID que no está en la lista de equipos, se consulta a Supabase
+    // (nombre + slug para reescribir la URL limpia). setState en callback asíncrono.
     const needsRemoteTeam =
-        Boolean(equipoSeleccionado) && !localTeamName && UUID_PATTERN.test(equipoSeleccionado || '');
+        Boolean(equipoSeleccionado) && !selectedTeamObj && UUID_PATTERN.test(equipoSeleccionado || '');
     useEffect(() => {
         if (!needsRemoteTeam || !equipoSeleccionado) return;
         let isMounted = true;
@@ -164,11 +173,11 @@ export default function CatalogoContent({
         try {
             createClient()
                 .from('teams')
-                .select('name')
+                .select('name, slug')
                 .eq('id', teamId)
                 .single()
                 .then(({ data }) => {
-                    if (isMounted && data?.name) setRemoteTeam({ id: teamId, name: data.name });
+                    if (isMounted && data?.name) setRemoteTeam({ id: teamId, name: data.name, slug: data.slug ?? null });
                 });
         } catch {
             // Ignorar errores en background
@@ -313,6 +322,20 @@ export default function CatalogoContent({
         setEquipoSeleccionado(null);
         handleSync({ liga: null, equipo: null });
     }, [setLigaSeleccionada, handleSync]);
+
+    // 🔁 URLs viejas con UUID (?equipo=067d…): en cuanto se conoce el slug del equipo,
+    // se reescribe la URL a la forma limpia (/camisetas/{slug}). Solo efecto externo (router).
+    const upgradeTeamSlug = selectedTeamObj
+        ? entityUrlValue(selectedTeamObj)
+        : remoteTeam && remoteTeam.id === equipoSeleccionado
+        ? entityUrlValue(remoteTeam)
+        : null;
+    useEffect(() => {
+        if (!equipoSeleccionado || !upgradeTeamSlug) return;
+        if (!UUID_PATTERN.test(equipoSeleccionado) || upgradeTeamSlug === equipoSeleccionado) return;
+        const current = resolveCatalogUrl(pathname || CATALOG_BASE_PATH, new URLSearchParams(searchParams.toString()));
+        router.replace(buildCatalogHref({ ...current, equipo: upgradeTeamSlug }), { scroll: false });
+    }, [equipoSeleccionado, upgradeTeamSlug, pathname, searchParams, router]);
 
     // 🚀 Prefetch
     usePrefetch();

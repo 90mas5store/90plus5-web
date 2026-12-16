@@ -205,6 +205,7 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
                 initialSearchMeta={catalogResult.searchMeta}
                 topSellerIds={topSellerIds}
                 seoContent={seoContent}
+                routeTeam={entity?.key === 'equipo' ? { slug: entity.slug, name: entity.name } : null}
             />
         </Suspense>
     );
