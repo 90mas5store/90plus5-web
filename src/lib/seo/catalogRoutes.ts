@@ -1,7 +1,8 @@
 /**
  * URLs limpias del catálogo (única fuente de verdad).
  *
- *   /camisetas/real-madrid      ← equipo
+ *   /ligas/premier-league/manchester-city  ← equipo con liga (su URL canónica)
+ *   /camisetas/real-madrid      ← equipo sin liga
  *   /marcas/adidas              ← marca
  *   /ligas/premier-league       ← liga
  *   /categorias/tenis           ← categoría
@@ -92,8 +93,13 @@ export function readCatalogParams(params: URLSearchParams): CatalogUrlValues {
 /** Interpreta una ruta limpia: "/camisetas/real-madrid" → { equipo: "real-madrid" }. */
 export function parseCatalogPath(pathname: string | null | undefined): CatalogUrlValues {
     if (!pathname) return {};
-    const [, prefix, slug, extra] = pathname.split('/');
-    if (!prefix || !slug || extra !== undefined) return {};
+    const [, prefix, slug, extra, rest] = pathname.split('/');
+    if (!prefix || !slug || rest !== undefined) return {};
+    // Equipo dentro de su liga: /ligas/premier-league/manchester-city
+    if (extra !== undefined) {
+        if (prefix !== CATALOG_ROUTE_PREFIX.liga || !extra) return {};
+        return { liga: decodeURIComponent(slug), equipo: decodeURIComponent(extra) };
+    }
     const key = (Object.keys(CATALOG_ROUTE_PREFIX) as CatalogPrimaryKey[]).find(
         (k) => CATALOG_ROUTE_PREFIX[k] === prefix
     );
@@ -106,24 +112,39 @@ export function catalogPathFor(key: CatalogPrimaryKey, slug: string): string {
 }
 
 /**
+ * Ruta de un equipo: dentro de su liga si la tiene (/ligas/premier-league/manchester-city)
+ * o, si no tiene liga, /camisetas/{equipo}.
+ */
+export function teamPathFor(teamSlug: string, leagueSlug?: string | null): string {
+    return isPathSlug(leagueSlug)
+        ? `${catalogPathFor('liga', leagueSlug)}/${encodeURIComponent(teamSlug)}`
+        : catalogPathFor('equipo', teamSlug);
+}
+
+/**
  * Construye el href canónico para un estado de filtros: el filtro principal va
- * en la ruta y el resto en la query string.
+ * en la ruta y el resto en la query string. Equipo + liga → /ligas/{liga}/{equipo}.
  */
 export function buildCatalogHref(values: CatalogUrlValues): string {
     const primaryKey = PRIMARY_ORDER.find((k) => isPathSlug(values[k]));
+    const nestedLeague = primaryKey === 'equipo' && isPathSlug(values.liga) ? values.liga : null;
     const params = new URLSearchParams();
 
     // Filtros principales que no van en la ruta (otros principales, UUIDs, nombres) → query
     for (const key of PRIMARY_ORDER) {
         const v = values[key];
-        if (v && key !== primaryKey) params.set(key, v);
+        if (v && key !== primaryKey && !(key === 'liga' && nestedLeague)) params.set(key, v);
     }
     for (const key of SECONDARY_KEYS) {
         const v = values[key];
         if (v && !(key === 'orden' && v === 'relevance')) params.set(key, v);
     }
 
-    const path = primaryKey ? catalogPathFor(primaryKey, values[primaryKey] as string) : CATALOG_BASE_PATH;
+    const path = !primaryKey
+        ? CATALOG_BASE_PATH
+        : primaryKey === 'equipo'
+        ? teamPathFor(values.equipo as string, nestedLeague)
+        : catalogPathFor(primaryKey, values[primaryKey] as string);
     const qs = params.toString();
     return qs ? `${path}?${qs}` : path;
 }

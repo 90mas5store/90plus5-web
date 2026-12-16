@@ -7,7 +7,7 @@ import { adaptSupabaseProductToProduct } from '@/lib/api';
 import { SupabaseRawProduct } from '@/lib/types';
 import { Metadata } from 'next';
 import { buildMetadata } from '@/lib/seo/buildMetadata';
-import { catalogPathFor, isPathSlug } from '@/lib/seo/catalogRoutes';
+import { catalogPathFor, isPathSlug, teamPathFor } from '@/lib/seo/catalogRoutes';
 import {
     buildProductJsonLd,
     buildBreadcrumbJsonLd,
@@ -206,19 +206,19 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
 
 type LeagueRef = { name: string; slug: string | null };
 
-/** Liga del producto (directa o, si no tiene, la del equipo). null si no hay. */
+/** Liga del producto: la del equipo (su URL canónica) o, si no tiene equipo/liga, la del producto. */
 async function getProductLeague(product: SupabaseProduct): Promise<LeagueRef | null> {
     try {
         const supabase = await createClient();
-        if (product.league_id) {
-            const { data } = await supabase.from('leagues').select('name, slug').eq('id', product.league_id).maybeSingle();
-            if (data?.name) return { name: data.name, slug: data.slug ?? null };
-        }
         if (product.team_id) {
             const { data } = await supabase.from('teams').select('leagues(name, slug)').eq('id', product.team_id).maybeSingle();
             const raw = (data as { leagues?: LeagueRef | LeagueRef[] | null } | null)?.leagues;
             const league = Array.isArray(raw) ? raw[0] : raw;
             if (league?.name) return { name: league.name, slug: league.slug ?? null };
+        }
+        if (product.league_id) {
+            const { data } = await supabase.from('leagues').select('name, slug').eq('id', product.league_id).maybeSingle();
+            if (data?.name) return { name: data.name, slug: data.slug ?? null };
         }
     } catch {
         // Sin liga: el breadcrumb cae a la categoría
@@ -249,7 +249,7 @@ function buildProductTrail(product: SupabaseProduct, league: LeagueRef | null, i
         else trail.push({ label: 'Catálogo', href: '/catalogo' });
 
         if (product.teams?.name && isPathSlug(product.teams.slug)) {
-            trail.push({ label: product.teams.name, href: catalogPathFor('equipo', product.teams.slug) });
+            trail.push({ label: product.teams.name, href: teamPathFor(product.teams.slug, league?.slug) });
         } else if (product.brands?.name && isPathSlug(product.brands.slug)) {
             trail.push({ label: product.brands.name, href: catalogPathFor('marca', product.brands.slug) });
         }

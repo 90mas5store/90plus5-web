@@ -9,7 +9,7 @@ import {
     getRateLimitTierForPath
 } from '@/lib/rateLimit'
 import { SITE_URL, PRODUCTION_URL, SITE_CONFIG } from '@/lib/config/site'
-import { buildCatalogHref, readCatalogParams, CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes'
+import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes'
 
 /**
  * 🔐 Verifica si un usuario está en la whitelist de admins usando Service Role.
@@ -114,12 +114,21 @@ function getCorsHeaders(origin: string | null): Record<string, string> {
 }
 
 export async function middleware(req: NextRequest) {
-    // 🔀 URLs limpias: /catalogo?equipo=real-madrid → 301 → /camisetas/real-madrid
-    // (conserva el resto de filtros como query; UUIDs y búsquedas se quedan en /catalogo)
-    if (req.nextUrl.pathname === CATALOG_BASE_PATH) {
-        const href = buildCatalogHref(readCatalogParams(req.nextUrl.searchParams))
-        if (!href.startsWith(`${CATALOG_BASE_PATH}?`) && href !== CATALOG_BASE_PATH) {
-            return NextResponse.redirect(new URL(href, req.url), 301)
+    // 🔀 URLs limpias del catálogo:
+    //   /catalogo?liga=premier-league&equipo=manchester-city → 301 → /ligas/premier-league/manchester-city
+    //   /camisetas/manchester-city?liga=premier-league       → 301 → /ligas/premier-league/manchester-city
+    //   /ligas/premier-league?equipo=manchester-city         → 301 → /ligas/premier-league/manchester-city
+    // (conserva el resto de filtros como query; UUIDs y búsquedas se quedan como están)
+    const isCatalogRoute =
+        req.nextUrl.pathname === CATALOG_BASE_PATH ||
+        /^\/(camisetas|ligas|marcas|categorias)\//.test(req.nextUrl.pathname)
+    if (isCatalogRoute) {
+        if (req.nextUrl.searchParams.size > 0) {
+            const href = buildCatalogHref(resolveCatalogUrl(req.nextUrl.pathname, req.nextUrl.searchParams))
+            const target = new URL(href, req.url)
+            if (target.pathname !== req.nextUrl.pathname) {
+                return NextResponse.redirect(target, 301)
+            }
         }
         return NextResponse.next()
     }
@@ -241,7 +250,11 @@ export const config = {
         // Matcher combinado: Rutas Admin + API + redirección a URLs limpias del catálogo
         '/admin/:path*',
         '/api/:path*',
-        '/catalogo'
+        '/catalogo',
+        '/camisetas/:path*',
+        '/ligas/:path*',
+        '/marcas/:path*',
+        '/categorias/:path*',
     ],
 }
 

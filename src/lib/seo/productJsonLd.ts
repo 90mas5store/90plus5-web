@@ -172,7 +172,6 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
     };
 }
 
-/** `parent`: página intermedia opcional (p. ej. la del equipo: /camisetas/real-madrid). */
 /** Un nivel del breadcrumb: el último (sin href) es la página actual. */
 export interface BreadcrumbTrailItem {
     label: string;

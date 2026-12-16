@@ -98,9 +98,15 @@ export default function CatalogoContent({
         ligaParam,
     });
 
-    // 2️⃣ Estados locales de filtros
+    // 2️⃣ Estados locales de filtros (sincronizados con la URL al navegar con Atrás/Adelante)
     const [equipoSeleccionado, setEquipoSeleccionado] = useState<string | null>(equipoParam || null);
     const [marcaSeleccionada, setMarcaSeleccionada] = useState<string | null>(marcaParam || null);
+    const [lastEntityParams, setLastEntityParams] = useState({ equipo: equipoParam, marca: marcaParam });
+    if (equipoParam !== lastEntityParams.equipo || marcaParam !== lastEntityParams.marca) {
+        setLastEntityParams({ equipo: equipoParam, marca: marcaParam });
+        if (equipoParam !== lastEntityParams.equipo) setEquipoSeleccionado(equipoParam || null);
+        if (marcaParam !== lastEntityParams.marca) setMarcaSeleccionada(marcaParam || null);
+    }
     // Nombre de equipo traído de Supabase cuando solo tenemos el UUID (asociado a ese id)
     const [remoteTeam, setRemoteTeam] = useState<{ id: string; name: string; slug: string | null } | null>(null);
     const [catalogFilters, setCatalogFilters] = useState<CatalogFilters>({
@@ -261,6 +267,8 @@ export default function CatalogoContent({
     const handleSelectLeague = useCallback((leagueName: string) => {
         const nuevaLiga = ligaSeleccionada === leagueName ? null : leagueName;
         setLigaSeleccionada(nuevaLiga);
+        setEquipoSeleccionado(null);
+        setMarcaSeleccionada(null);
         // Solo hacer auto-scroll si el usuario ya bajó viendo productos
         if (nuevaLiga && typeof window !== 'undefined' && window.scrollY > 300) {
             shouldScrollOnFilterRef.current = true;
@@ -324,7 +332,7 @@ export default function CatalogoContent({
     }, [setLigaSeleccionada, handleSync]);
 
     // 🔁 URLs viejas con UUID (?equipo=067d…): en cuanto se conoce el slug del equipo,
-    // se reescribe la URL a la forma limpia (/camisetas/{slug}). Solo efecto externo (router).
+    // se reescribe la URL a la forma limpia (/ligas/{liga}/{slug} o /camisetas/{slug}). Solo efecto externo (router).
     const upgradeTeamSlug = selectedTeamObj
         ? entityUrlValue(selectedTeamObj)
         : remoteTeam && remoteTeam.id === equipoSeleccionado

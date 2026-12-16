@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { SITE_URL } from '@/lib/config/site'
-import { catalogPathFor, isPathSlug, type CatalogPrimaryKey } from '@/lib/seo/catalogRoutes'
+import { catalogPathFor, isPathSlug, teamPathFor, type CatalogPrimaryKey } from '@/lib/seo/catalogRoutes'
 
 const BASE_URL = SITE_URL
 
@@ -65,12 +65,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
         // Ligas asignadas a productos activos vía la tabla intermedia product_leagues
         const activeProductIds = new Set((products || []).map((p: any) => p.id));
+        const teamLeaguePairs = new Set<string>();
+        (products || []).forEach((p: any) => {
+            if (p.team_id && p.league_id) teamLeaguePairs.add(`${p.team_id}:${p.league_id}`);
+        });
+        const productTeamMap = new Map<string, string>(
+            (products || []).filter((p: any) => p.team_id).map((p: any) => [p.id, p.team_id])
+        );
         const { data: productLeagues } = await supabase.from('product_leagues').select('product_id, league_id');
         (productLeagues || []).forEach((pl: any) => {
-            if (activeProductIds.has(pl.product_id)) productsByEntity.liga.add(pl.league_id);
+            if (activeProductIds.has(pl.product_id)) {
+                productsByEntity.liga.add(pl.league_id);
+                const teamId = productTeamMap.get(pl.product_id);
+                if (teamId) teamLeaguePairs.add(`${teamId}:${pl.league_id}`);
+            }
         });
 
-                const ENTITY_SOURCES: { key: CatalogPrimaryKey; table: string; priority: number }[] = [
+        const ENTITY_SOURCES: { key: CatalogPrimaryKey; table: string; priority: number }[] = [
             { key: 'categoria', table: 'categories', priority: 0.8 },
             { key: 'equipo', table: 'teams', priority: 0.8 },
             { key: 'liga', table: 'leagues', priority: 0.75 },
@@ -80,15 +91,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const entityRoutes: MetadataRoute.Sitemap = (
             await Promise.all(
                 ENTITY_SOURCES.map(async ({ key, table, priority }) => {
-                    const { data } = await supabase.from(table).select('id, slug').is('deleted_at', null);
+                    const select = key === 'equipo' ? 'id, slug, league_id, leagues(slug)' : 'id, slug';
+                    const { data } = await supabase.from(table).select(select).is('deleted_at', null);
                     return (data || [])
                         .filter((row: any) => isPathSlug(row.slug) && productsByEntity[key].has(row.id))
-                        .map((row: any) => ({
-                            url: `${BASE_URL}${catalogPathFor(key, row.slug)}`,
-                            lastModified: new Date(),
-                            changeFrequency: 'weekly' as const,
-                            priority,
-                        }));
+                        .map((row: any) => {
+                            let path: string;
+                            if (key === 'equipo') {
+                                const league = Array.isArray(row.leagues) ? row.leagues[0] : row.leagues;
+                                const hasProductsInLeague =
+                                    Boolean(row.league_id) && teamLeaguePairs.has(`${row.id}:${row.league_id}`);
+                                path = teamPathFor(row.slug, hasProductsInLeague ? league?.slug : null);
+                            } else {
+                                path = catalogPathFor(key, row.slug);
+                            }
+                            return {
+                                url: `${BASE_URL}${path}`,
+                                lastModified: new Date(),
+                                changeFrequency: 'weekly' as const,
+                                priority,
+                            };
+                        });
                 })
             )
         ).flat();

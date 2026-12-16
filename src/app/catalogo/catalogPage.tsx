@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import CatalogoContent from './CatalogoContent';
 import { CatalogPageSkeleton } from '@/components/skeletons/ProductSkeletons';
@@ -9,12 +9,13 @@ import { SEO, SITE_CONFIG } from '@/lib/config/site';
 import { buildMetadata } from '@/lib/seo/buildMetadata';
 import {
     buildCatalogHref,
-    catalogPathFor,
+    isPathSlug,
     readCatalogParams,
     type CatalogPrimaryKey,
     type CatalogUrlValues,
 } from '@/lib/seo/catalogRoutes';
 import {
+    entityCanonicalPath,
     getCatalogEntity,
     getCatalogSeoContent,
     type CatalogEntity,
@@ -70,7 +71,7 @@ export async function buildEntityMetadata(entity: CatalogEntity): Promise<Metada
     return buildMetadata({
         title: TITLE_BY_KEY[entity.key](entity.name),
         description: truncate(seo.paragraphs.join(' '), META_DESCRIPTION_MAX),
-        path: catalogPathFor(entity.key, entity.slug),
+        path: entityCanonicalPath(entity),
     });
 }
 
@@ -229,6 +230,15 @@ async function getTopSellerIds(): Promise<string[]> {
     }
 }
 
+/**
+ * Equipo con liga: su URL canónica vive dentro de la liga → 301
+ * (/camisetas/manchester-city → /ligas/premier-league/manchester-city), conservando filtros.
+ */
+function redirectTeamToLeague(entity: CatalogEntity, values: CatalogUrlValues) {
+    if (entity.key !== 'equipo' || !isPathSlug(entity.leagueSlug)) return;
+    permanentRedirect(buildCatalogHref({ ...values, liga: values.liga || entity.leagueSlug }));
+}
+
 // ─────────────── Fábrica de páginas limpias por tipo ───────────────
 
 interface EntityPageProps {
@@ -246,10 +256,11 @@ export function createCatalogEntityPage(key: CatalogPrimaryKey) {
         return getCatalogEntity(key, decodeURIComponent(slug));
     }
 
-    async function generateMetadata({ params }: EntityPageProps): Promise<Metadata> {
+    async function generateMetadata({ params, searchParams }: EntityPageProps): Promise<Metadata> {
         const entity = await resolve(params);
-        // notFound() aquí (antes del streaming) garantiza un 404 real para slugs inexistentes
+        // notFound()/redirect aquí (antes del streaming) garantizan un 404/301 real
         if (!entity) notFound();
+        redirectTeamToLeague(entity, await readCatalogValues(searchParams, { [key]: entity.slug }));
         return buildEntityMetadata(entity);
     }
 
@@ -257,8 +268,50 @@ export function createCatalogEntityPage(key: CatalogPrimaryKey) {
         const entity = await resolve(params);
         if (!entity) notFound();
         const values = await readCatalogValues(searchParams, { [key]: entity.slug });
+        redirectTeamToLeague(entity, values);
         return <CatalogPageView values={values} entity={entity} />;
     }
 
     return { generateMetadata, EntityPage };
+}
+
+// ─────────── Equipo dentro de una liga: /ligas/[slug]/[equipo] ───────────
+
+interface TeamInLeaguePageProps {
+    params: { slug: string; equipo: string } | Promise<{ slug: string; equipo: string }>;
+    searchParams: RawSearchParams;
+}
+
+/**
+ * Página de un equipo navegando dentro de una liga. La URL canónica es la de su liga
+ * propia: si se llega desde otra (ej. Champions League), el canonical apunta a
+ * /ligas/premier-league/manchester-city y no hay contenido duplicado.
+ */
+export function createTeamInLeaguePage() {
+    async function resolve(params: TeamInLeaguePageProps['params']) {
+        const { slug, equipo } = await Promise.resolve(params);
+        const [league, team] = await Promise.all([
+            getCatalogEntity('liga', decodeURIComponent(slug)),
+            getCatalogEntity('equipo', decodeURIComponent(equipo)),
+        ]);
+        return league && team ? { league, team } : null;
+    }
+
+    async function generateMetadata({ params }: TeamInLeaguePageProps): Promise<Metadata> {
+        const resolved = await resolve(params);
+        if (!resolved) notFound();
+        return buildEntityMetadata(resolved.team);
+    }
+
+    async function TeamInLeaguePage({ params, searchParams }: TeamInLeaguePageProps) {
+        const resolved = await resolve(params);
+        if (!resolved) notFound();
+        const values = await readCatalogValues(searchParams, {
+            liga: resolved.league.slug,
+            equipo: resolved.team.slug,
+        });
+        return <CatalogPageView values={values} entity={resolved.team} />;
+    }
+
+    return { generateMetadata, TeamInLeaguePage };
 }

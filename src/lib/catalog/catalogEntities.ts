@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SITE_CONFIG, formatLeadTime } from '@/lib/config/site';
 import type { CatalogPrimaryKey } from '@/lib/seo/catalogRoutes';
+import { catalogPathFor, teamPathFor } from '@/lib/seo/catalogRoutes';
 
 /** Equipo, liga, categoría o marca que tiene su propia página limpia. */
 export interface CatalogEntity {
@@ -11,6 +12,16 @@ export interface CatalogEntity {
     seoDescription: string | null;
     /** Para equipos: liga a la que pertenecen (si existe) */
     leagueName?: string | null;
+    /**
+     * Para equipos: slug de su liga propia si tiene productos activos en ella
+     * (define la URL canónica /ligas/{liga}/{equipo}; si es null, usa /camisetas/{equipo}).
+     */
+    leagueSlug?: string | null;
+}
+
+/** URL canónica de la página de una entidad (equipos con liga van dentro de la liga). */
+export function entityCanonicalPath(entity: CatalogEntity): string {
+    return entity.key === 'equipo' ? teamPathFor(entity.slug, entity.leagueSlug) : catalogPathFor(entity.key, entity.slug);
 }
 
 export interface CatalogSeoContent {
@@ -29,7 +40,7 @@ const ENTITY_TABLE: Record<CatalogPrimaryKey, { table: string; productColumn: st
 export async function getCatalogEntity(key: CatalogPrimaryKey, slug: string): Promise<CatalogEntity | null> {
     const supabase = createAdminClient();
     const { table } = ENTITY_TABLE[key];
-    const select = key === 'equipo' ? 'id, name, slug, seo_description, leagues(name)' : 'id, name, slug, seo_description';
+    const select = key === 'equipo' ? 'id, name, slug, seo_description, leagues(id, name, slug)' : 'id, name, slug, seo_description';
 
     const { data, error } = await supabase
         .from(table)
@@ -44,9 +55,28 @@ export async function getCatalogEntity(key: CatalogPrimaryKey, slug: string): Pr
         name: string;
         slug: string;
         seo_description: string | null;
-        leagues?: { name: string } | { name: string }[] | null;
+        leagues?: { id: string; name: string; slug?: string | null } | { id: string; name: string; slug?: string | null }[] | null;
     };
     const league = Array.isArray(row.leagues) ? row.leagues[0] : row.leagues;
+
+    // Solo usar /ligas/{liga}/{equipo} si el equipo tiene al menos 1 producto activo en esa liga
+    // (evita redirigir /camisetas/{equipo} a una página de liga vacía).
+    let canonicalLeagueSlug: string | null = null;
+    if (key === 'equipo' && league?.id && league.slug) {
+        const [direct, linked] = await Promise.all([
+            supabase.from('products').select('id').eq('team_id', row.id).eq('league_id', league.id).eq('active', true).limit(1),
+            supabase
+                .from('products')
+                .select('id, product_leagues!inner(league_id)')
+                .eq('team_id', row.id)
+                .eq('product_leagues.league_id', league.id)
+                .eq('active', true)
+                .limit(1),
+        ]);
+        if (direct.data?.length || linked.data?.length) {
+            canonicalLeagueSlug = league.slug;
+        }
+    }
 
     return {
         key,
@@ -55,6 +85,7 @@ export async function getCatalogEntity(key: CatalogPrimaryKey, slug: string): Pr
         slug: row.slug,
         seoDescription: row.seo_description?.trim() || null,
         leagueName: league?.name ?? null,
+        leagueSlug: canonicalLeagueSlug,
     };
 }
 

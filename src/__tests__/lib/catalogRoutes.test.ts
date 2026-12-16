@@ -6,6 +6,7 @@ import {
     parseCatalogPath,
     readCatalogParams,
     resolveCatalogUrl,
+    teamPathFor,
 } from '@/lib/seo/catalogRoutes';
 
 describe('URLs limpias del catálogo', () => {
@@ -30,21 +31,30 @@ describe('URLs limpias del catálogo', () => {
         expect(buildCatalogHref({ query: 'manga larga' })).toBe('/catalogo?query=manga+larga');
     });
 
-    it('los equipos se escriben en la URL por slug (no por id)', () => {
+    it('los equipos se escriben en la URL por slug (no por id) y dentro de su liga si la tienen', () => {
         const liverpool = { id: '067d0186-17de-497d-9532-c90ad1e0effb', slug: 'liverpool' };
         expect(entityUrlValue(liverpool)).toBe('liverpool');
         expect(entityUrlValue({ id: liverpool.id, slug: null })).toBe(liverpool.id);
         expect(entityMatches(liverpool, 'liverpool')).toBe(true);
         expect(entityMatches(liverpool, liverpool.id)).toBe(true);
         expect(entityMatches(liverpool, 'arsenal')).toBe(false);
-        // Desde /ligas/premier-league: el equipo pasa a la ruta y la liga queda como contexto
+        // Desde /ligas/premier-league: el equipo vive dentro de la liga, sin query extra
         expect(buildCatalogHref({ liga: 'premier-league', equipo: entityUrlValue(liverpool) })).toBe(
-            '/camisetas/liverpool?liga=premier-league'
+            '/ligas/premier-league/liverpool'
         );
+        // Sin liga: /camisetas/{equipo} (nunca un segmento en blanco)
+        expect(teamPathFor('seleccion-honduras', null)).toBe('/camisetas/seleccion-honduras');
+        expect(teamPathFor('seleccion-honduras', '')).toBe('/camisetas/seleccion-honduras');
+        expect(teamPathFor('manchester-city', 'premier-league')).toBe('/ligas/premier-league/manchester-city');
     });
 
-    it('interpreta rutas limpias y alias de query', () => {
+    it('interpreta rutas limpias (incluyendo /ligas/{liga}/{equipo}) y alias de query', () => {
         expect(parseCatalogPath('/camisetas/real-madrid')).toEqual({ equipo: 'real-madrid' });
+        expect(parseCatalogPath('/ligas/premier-league/manchester-city')).toEqual({
+            liga: 'premier-league',
+            equipo: 'manchester-city',
+        });
+        expect(parseCatalogPath('/camisetas/real-madrid/extra')).toEqual({});
         expect(parseCatalogPath('/producto/x')).toEqual({});
         expect(readCatalogParams(new URLSearchParams('team=barcelona&q=retro'))).toEqual({
             equipo: 'barcelona',
@@ -53,6 +63,11 @@ describe('URLs limpias del catálogo', () => {
         expect(resolveCatalogUrl('/ligas/serie-a', new URLSearchParams('talla=L'))).toEqual({
             liga: 'serie-a',
             talla: 'L',
+        });
+        expect(resolveCatalogUrl('/ligas/premier-league/manchester-city', new URLSearchParams('talla=M'))).toEqual({
+            liga: 'premier-league',
+            equipo: 'manchester-city',
+            talla: 'M',
         });
     });
 });
