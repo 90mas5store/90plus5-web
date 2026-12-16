@@ -221,7 +221,7 @@ function TrackingContent() {
 
 export default function TrackingPage() {
     return (
-        <main
+        <div
             style={{ paddingTop: "calc(var(--header-height, 4.5rem) + 1.25rem)" }}
             className="min-h-dvh bg-[#07080a] text-white relative overflow-hidden pb-24 md:pb-28 px-3.5 sm:px-6"
         >
@@ -244,6 +244,6 @@ export default function TrackingPage() {
             >
                 <TrackingContent />
             </Suspense>
-        </main>
+        </div>
     );
 }

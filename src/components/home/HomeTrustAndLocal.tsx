@@ -1,76 +1,58 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle, ShieldCheck, MapPin, CreditCard, Sparkles } from "lucide-react";
 import { BUSINESS_LOGIC } from "@/lib/constants";
 
-export default function HomeTrustAndLocal() {
-    const pillars = [
-        {
-            icon: MapPin,
-            title: "Tegucigalpa & Cobertura",
-            desc: "Punto de entrega en la capital y envíos seguros a los 18 departamentos de Honduras.",
-        },
-        {
-            icon: CreditCard,
-            title: "Pagos Locales",
-            desc: "Transferencia bancaria (BAC, Atlántida, Ficohsa, Banpaís) y pago seguro con tarjetas.",
-        },
-        {
-            icon: Sparkles,
-            title: "Dorsal Oficial",
-            desc: "Personaliza tu camiseta con el nombre y número oficial de tu jugador favorito.",
-        },
-        {
-            icon: ShieldCheck,
-            title: "Garantía 90+5",
-            desc: "Revisamos minuciosamente cada prenda antes del despacho para asegurar calidad de élite.",
-        },
-    ];
+const PILLARS = [
+    {
+        title: "Tegucigalpa y los 18 departamentos",
+        desc: "Punto de entrega en la capital y envíos seguros a todo Honduras.",
+    },
+    {
+        title: "Pagos locales",
+        desc: "Transferencia bancaria (BAC, Atlántida, Ficohsa, Banpaís) o tarjeta.",
+    },
+    {
+        title: "Dorsal oficial",
+        desc: "Nombre y número de tu jugador favorito, con la tipografía del club.",
+    },
+    {
+        title: "Garantía 90+5",
+        desc: "Revisamos cada prenda antes del despacho.",
+    },
+];
 
+export default function HomeTrustAndLocal() {
     return (
         <section aria-label="Por qué comprar en 90+5 Store" className="py-8 sm:py-14 border-t border-white/[0.08] bg-[#08090d]">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
-                
-                {/* Cuadrícula de Pilares */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6 mb-8 sm:mb-12">
-                    {pillars.map((item, idx) => {
-                        const Icon = item.icon;
-                        return (
-                            <div
-                                key={idx}
-                                className="p-3.5 sm:p-6 rounded-xl sm:rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-white/15 transition-all duration-200"
-                            >
-                                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mb-2.5 sm:mb-4">
-                                    <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                                </div>
-                                <h3 className="text-xs sm:text-base font-extrabold text-white mb-1">
-                                    {item.title}
-                                </h3>
-                                <p className="text-[10px] sm:text-[13px] text-white/55 leading-relaxed">
-                                    {item.desc}
-                                </p>
-                            </div>
-                        );
-                    })}
-                </div>
 
-                {/* Banner de Pedidos Especiales por WhatsApp */}
-                <div className="rounded-2xl sm:rounded-3xl border border-emerald-500/20 bg-gradient-to-r from-emerald-950/40 via-[#0a1510] to-[#0a1215] p-5 sm:p-9 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-6 relative overflow-hidden">
-                    <div className="max-w-xl text-center md:text-left relative z-10">
-                        <div className="flex items-center justify-center md:justify-start gap-1.5 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1.5">
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>Atención Directa 24/7</span>
+                {/* Pilares como lista tipográfica: sin íconos ni tarjetas */}
+                <dl className="grid sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-white/[0.08] border-y border-white/[0.08] mb-10 sm:mb-14">
+                    {PILLARS.map((item) => (
+                        <div key={item.title} className="py-4 sm:py-6 sm:pr-6">
+                            <dt className="text-sm sm:text-base font-extrabold text-white">
+                                {item.title}
+                            </dt>
+                            <dd className="text-sm text-white/80 leading-relaxed mt-1">
+                                {item.desc}
+                            </dd>
                         </div>
-                        <h3 className="text-lg sm:text-2xl md:text-3xl font-black text-white tracking-tight">
+                    ))}
+                </dl>
+
+                {/* Pedidos especiales por WhatsApp: una frase potente + acción, sin caja */}
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6">
+                    <div className="max-w-2xl">
+                        <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
                             ¿Buscas una camiseta difícil de conseguir?
-                        </h3>
-                        <p className="text-white/65 text-xs sm:text-sm mt-1 leading-relaxed">
+                        </h2>
+                        <p className="text-white/80 text-sm sm:text-base mt-2 leading-relaxed">
                             Mándanos una foto de la prenda por WhatsApp. Te ayudamos a cotizarla, conseguir tu talla y personalizarla con dorsal oficial.
                         </p>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto relative z-10">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
                         <a
                             href={`https://wa.me/${BUSINESS_LOGIC.CONTACT.WHATSAPP_NUMBER}?text=Hola%2090%2B5%20Store%2C%20quisiera%20cotizar%20una%20camiseta%20especial`}
                             onClick={() => {
@@ -83,17 +65,16 @@ export default function HomeTrustAndLocal() {
                             }}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs sm:text-sm transition-all duration-200 shadow-xl shadow-emerald-500/20 active:scale-95 text-center"
+                            className="inline-flex items-center justify-center px-5 py-3 rounded-control bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm transition-colors active:scale-[0.98] text-center"
                         >
-                            <MessageCircle className="w-4 h-4 fill-black" />
-                            <span>Escribir por WhatsApp</span>
+                            Escribir por WhatsApp
                         </a>
 
                         <Link
                             href="/rastreo"
-                            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl sm:rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white font-bold text-xs sm:text-sm transition-all duration-200 text-center"
+                            className="inline-flex items-center justify-center px-4 py-3 text-white font-bold text-sm underline decoration-white/30 underline-offset-4 hover:decoration-white text-center"
                         >
-                            <span>Rastrear Pedido</span>
+                            Rastrear pedido
                         </Link>
                     </div>
                 </div>

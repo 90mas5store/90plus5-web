@@ -14,6 +14,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/lib/motion";
 import { SITE_URL, SITE_CONFIG, CONTACT, SOCIAL_LINKS, SEO } from "@/lib/config/site";
+import { buildMetadata } from "@/lib/seo/buildMetadata";
 import dynamic from "next/dynamic";
 
 const CartDrawer = dynamic(() => import("../components/cart/CartDrawer"), { ssr: false });
@@ -35,10 +36,10 @@ const satoshi = localFont({
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),
     title: {
-        default: "90+5 Store | Tienda Deportiva en Tegucigalpa · Camisetas de Fútbol en Honduras",
-        template: "%s | 90+5 Store",
+        default: SEO.homeTitle,
+        template: `%s | ${SITE_CONFIG.name}`,
     },
-    description: "La tienda deportiva online líder en Honduras con sede en Tegucigalpa. Camisetas de fútbol oficiales versión jugador y aficionado bajo pedido (3 a 5 semanas) y envíos a todo Honduras. Experiencia 100% digital centrada en ti.",
+    description: SEO.homeDescription,
     applicationName: SITE_CONFIG.name,
     authors: [{ name: SITE_CONFIG.name, url: SITE_URL }],
     keywords: [
@@ -69,29 +70,9 @@ export const metadata: Metadata = {
         shortcut: "/logo.svg",
     },
     manifest: "/manifest.json",
-    openGraph: {
-        title: "90+5 Store | Tienda Deportiva Online en Honduras · Sede Tegucigalpa",
-        description: "Camisetas de fútbol oficiales versión jugador y aficionado bajo pedido (3 a 5 semanas) con personalización y envíos seguros a toda Honduras.",
-        url: SITE_URL,
-        siteName: SITE_CONFIG.name,
-        locale: SITE_CONFIG.locale,
-        type: "website",
-        images: [
-            {
-                url: "/og-image.jpg",
-                width: 1200,
-                height: 630,
-                alt: "90+5 Store - Tienda Deportiva en Honduras",
-            },
-        ],
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: "90+5 Store | Tienda Deportiva #1 en Honduras",
-        description: "Camisetas de fútbol bajo pedido (3-5 semanas) y envíos seguros a toda Honduras. Atención personalizada 1 a 1. ⚽🔥",
-        images: ["/og-image.jpg"],
-        creator: SOCIAL_LINKS.twitterHandle,
-    },
+    // Open Graph / Twitter por defecto (cada página pública los redefine con buildMetadata)
+    openGraph: buildMetadata({ title: SEO.homeTitle, description: SEO.homeDescription, path: "/" }).openGraph,
+    twitter: buildMetadata({ title: SEO.homeTitle, description: SEO.homeDescription, path: "/" }).twitter,
     verification: {
         google: SEO.googleVerification,
     },
@@ -173,7 +154,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             "url": SITE_URL,
                             "telephone": CONTACT.phone,
                             "email": CONTACT.email,
-                            "image": `${SITE_URL}/og-image.jpg`,
+                            "image": `${SITE_URL}${SEO.defaultOgImage}`,
                             "logo": `${SITE_URL}/logo.svg`,
                             "priceRange": SITE_CONFIG.priceRange,
                             "currenciesAccepted": SITE_CONFIG.currency,
@@ -219,7 +200,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                                     { "@type": "ListItem", "position": 1, "name": "Camisetas versión jugador con tecnología transpirable" },
                                     { "@type": "ListItem", "position": 2, "name": "Camisetas versión aficionado con escudos bordados" },
                                     { "@type": "ListItem", "position": 3, "name": "Equipaciones oficiales de la Liga Hondubet" },
-                                    { "@type": "ListItem", "position": 4, "name": "Camisetas oficiales del Mundial 2026" },
+                                    { "@type": "ListItem", "position": 4, "name": "Camisetas oficiales de selecciones nacionales" },
                                     { "@type": "ListItem", "position": 5, "name": "Camisetas Retro y Clásicos del Fútbol" },
                                     { "@type": "ListItem", "position": 6, "name": "Personalización oficial con tipografía de jugadores o nombre propio" }
                                 ]
@@ -254,50 +235,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         })
                     }}
                 />
-                {/* 🧠 JSON-LD: SiteNavigationElement */}
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{
-                        __html: JSON.stringify({
-                            "@context": "https://schema.org",
-                            "@graph": [
-                                {
-                                    "@type": "SiteNavigationElement",
-                                    "name": "Catálogo",
-                                    "url": `${SITE_URL}/catalogo`
-                                },
-                                {
-                                    "@type": "SiteNavigationElement",
-                                    "name": "Mundial 2026",
-                                    "url": `${SITE_URL}/catalogo?categoria=Mundial2026`
-                                },
-                                {
-                                    "@type": "SiteNavigationElement",
-                                    "name": "Streetwear",
-                                    "url": `${SITE_URL}/catalogo?categoria=streetwear`
-                                },
-                                {
-                                    "@type": "SiteNavigationElement",
-                                    "name": "Fútbol",
-                                    "url": `${SITE_URL}/catalogo?categoria=Futbol`
-                                },
-                                {
-                                    "@type": "SiteNavigationElement",
-                                    "name": "Liga Hondubet",
-                                    "url": `${SITE_URL}/catalogo?liga=Liga-Hondubet`
-                                },
-                                {
-                                    "@type": "SiteNavigationElement",
-                                    "name": "Premier League",
-                                    "url": `${SITE_URL}/catalogo?liga=premier-league`
-                                }
-                            ]
-                        })
-                    }}
-                />
-                {/* ⚡ Optimización de conexiones a CDNs (Supabase, ESPN) */}
-                <link rel="preconnect" href="https://fhvxolslqrrkefsvbcrq.supabase.co" />
-                <link rel="dns-prefetch" href="https://fhvxolslqrrkefsvbcrq.supabase.co" />
+                {/* (SiteNavigationElement eliminado: tenía categorías escritas a mano que ya no existen) */}
+                {/* ⚡ Optimización de conexiones a CDNs (el preconnect a Supabase ya sale de la variable de entorno arriba) */}
                 <link rel="dns-prefetch" href="https://a.espncdn.com" />
             </head>
             <body className="bg-background text-textLight antialiased relative overflow-x-hidden">

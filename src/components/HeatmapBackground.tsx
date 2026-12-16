@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "@/lib/motion";
 import { useMemo, useState, useEffect } from "react";
+import { usePrefersReducedMotion } from "@/hooks/useOptimization";
 
 interface HeatmapBackgroundProps {
   liga?: string;
@@ -36,15 +37,9 @@ const colorMap: Record<string, [string, string]> = {
 export default function HeatmapBackground({ liga = "default", opacity = 0.25 }: HeatmapBackgroundProps) {
   const [heatSpots, setHeatSpots] = useState<HeatSpot[]>([]);
   const [particles, setParticles] = useState<Particle[]>([]);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const [c1, c2] = colorMap[liga] ?? colorMap.default;
-
-  // Detect prefers-reduced-motion
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mq.matches);
-  }, []);
 
   // ⚙️ Solo generar spots en cliente — reducidos a 3 spots + 5 partículas (47% menos carga GPU)
   useEffect(() => {

@@ -12,6 +12,18 @@ import { useSearchCatalog } from '@/hooks/useSearchCatalog';
 import { useRecentSearches } from '@/hooks/useRecentSearches';
 import SearchResultsDropdown from '@/components/search/SearchResultsDropdown';
 import { SearchResult } from '@/types/search';
+import { useClientValue, subscribeToWindowEvents } from '@/hooks/useClientValue';
+
+/** Ancho a partir del cual el buscador usa la versión de escritorio (coincide con `md:` de Tailwind). */
+const MOBILE_BREAKPOINT_PX = 768;
+const subscribeToResize = subscribeToWindowEvents('resize');
+
+function getShortcutLabel(): string {
+    const isMac =
+        navigator.platform?.toLowerCase().includes('mac') ||
+        navigator.userAgent?.toLowerCase().includes('mac');
+    return isMac ? '⌘K' : 'Ctrl K';
+}
 
 interface SearchTriggerProps {
     className?: string;
@@ -44,26 +56,13 @@ export default function SearchTrigger({
     );
 
     const [searchValue, setSearchValue] = useState('');
-    const [mounted, setMounted] = useState(false);
-    const [isMobile, setIsMobile] = useState(false);
-    const [shortcutKey, setShortcutKey] = useState('Ctrl K');
+    // Valores del navegador leídos sin setState en efectos (seguros para hidratación)
+    const mounted = useClientValue(() => true, false);
+    const isMobile = useClientValue(() => window.innerWidth < MOBILE_BREAKPOINT_PX, false, subscribeToResize);
+    const shortcutKey = useClientValue(getShortcutLabel, 'Ctrl K');
     const desktopContainerRef = useRef<HTMLDivElement>(null);
 
     const prefersReducedMotion = usePrefersReducedMotion();
-
-    useEffect(() => {
-        setMounted(true);
-        if (typeof navigator !== 'undefined') {
-            const isMac = navigator.platform?.toLowerCase().includes('mac') || navigator.userAgent?.toLowerCase().includes('mac');
-            setShortcutKey(isMac ? '⌘K' : 'Ctrl K');
-        }
-        const checkMobile = () => {
-            setIsMobile(window.innerWidth < 768);
-        };
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-        return () => window.removeEventListener('resize', checkMobile);
-    }, []);
 
     // Bloquear scroll de fondo en móvil mientras la búsqueda esté activa
     useEffect(() => {

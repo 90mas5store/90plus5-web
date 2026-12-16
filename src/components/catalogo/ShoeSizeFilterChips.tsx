@@ -1,10 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { Footprints } from 'lucide-react';
-import { ShoeSizeSystem, convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
-
-const SHOE_UNIT_STORAGE_KEY = '90plus5_shoe_unit';
+import { useShoeUnitPreference } from '@/hooks/useShoeUnitPreference';
+import { convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
 
 const STANDARD_CATALOG_SHOE_SIZES = [
     '5',
@@ -35,27 +33,8 @@ export default function ShoeSizeFilterChips({
     genderFilter,
     onSelectSize,
 }: ShoeSizeFilterChipsProps) {
-    const [shoeUnit, setShoeUnit] = useState<ShoeSizeSystem>('US');
-
-    useEffect(() => {
-        try {
-            const saved = window.localStorage.getItem(SHOE_UNIT_STORAGE_KEY);
-            if (saved === 'US' || saved === 'EU') {
-                setShoeUnit(saved);
-            }
-        } catch {
-            // Ignore storage errors
-        }
-    }, []);
-
-    const handleUnitChange = (next: ShoeSizeSystem) => {
-        setShoeUnit(next);
-        try {
-            window.localStorage.setItem(SHOE_UNIT_STORAGE_KEY, next);
-        } catch {
-            // Ignore storage errors
-        }
-    };
+    // Unidad preferida (US/EU) recordada en el navegador
+    const [shoeUnit, handleUnitChange] = useShoeUnitPreference();
 
     const visibleSizes =
         genderFilter === 'woman'

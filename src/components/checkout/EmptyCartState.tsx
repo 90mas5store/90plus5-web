@@ -8,7 +8,7 @@ export default function EmptyCartState() {
     const router = useRouter();
 
     return (
-        <main className="min-h-dvh flex flex-col items-center justify-center bg-[#0a0a0a] text-white px-6">
+        <div className="min-h-dvh flex flex-col items-center justify-center bg-[#0a0a0a] text-white px-6">
             <div className="w-24 h-24 bg-white/5 rounded-full flex items-center justify-center border border-white/10 mb-6">
                 <ShoppingBag className="w-12 h-12 text-gray-600" />
             </div>
@@ -17,6 +17,6 @@ export default function EmptyCartState() {
             <MainButton onClick={() => router.push('/catalogo')} className="px-10 py-4 font-black tracking-widest">
                 VOLVER AL CATÁLOGO
             </MainButton>
-        </main>
+        </div>
     );
 }

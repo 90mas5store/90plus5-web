@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import Image from "next/image";
 import { Sparkles, Trophy, Footprints, ShieldCheck, Truck, ArrowLeft } from "lucide-react";
 import { getLeagueLogoUrl } from "@/lib/leagueLogos";
+import { SEO } from "@/lib/config/site";
 
 interface CatalogHeroProProps {
     categorySlug?: string | null;
@@ -38,12 +39,13 @@ export default function CatalogHeroPro({
 
     // Determinar título dinámico limpio
     const heroTitle = useMemo(() => {
-        if (teamName) return teamName;
-        if (leagueName) return leagueName;
+        // Títulos con la consulta que la gente busca ("camisetas de X"), salvo calzado
+        if (teamName) return isShoeCategory ? teamName : `Camisetas de ${teamName}`;
+        if (leagueName) return isShoeCategory ? leagueName : `Camisetas de ${leagueName}`;
         if (brandName) return `Colección ${brandName}`;
         if (categoryName) return categoryName;
         return "Catálogo Oficial";
-    }, [teamName, leagueName, brandName, categoryName]);
+    }, [teamName, leagueName, brandName, categoryName, isShoeCategory]);
 
     const activeLogo = useMemo(() => {
         if (leagueName || leagueSlug) {
@@ -128,7 +130,7 @@ export default function CatalogHeroPro({
                             </div>
 
                             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
-                                Camisetas de Fútbol & Indumentaria
+                                {SEO.catalogH1}
                             </h1>
 
                             <p className="mt-1.5 text-xs sm:text-sm text-white/60 font-medium max-w-xl">

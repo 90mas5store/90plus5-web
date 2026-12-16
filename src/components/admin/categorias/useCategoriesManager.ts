@@ -31,6 +31,7 @@ export function useCategoriesManager() {
     const [formData, setFormData] = useState<CategoryFormData>({
         name: '',
         slug: '',
+        seo_description: '',
         icon_url: '',
         active: true,
         order_index: 0,
@@ -73,6 +74,7 @@ export function useCategoriesManager() {
             setFormData({
                 name: editingCategory.name,
                 slug: editingCategory.slug,
+                seo_description: editingCategory.seo_description || '',
                 icon_url: editingCategory.icon_url || '',
                 active: editingCategory.active,
                 order_index: editingCategory.order_index || 0,
@@ -83,6 +85,7 @@ export function useCategoriesManager() {
             setFormData({
                 name: '',
                 slug: '',
+                seo_description: '',
                 icon_url: '',
                 active: true,
                 order_index: categories.length + 1,
@@ -111,6 +114,7 @@ export function useCategoriesManager() {
             const payload = {
                 name: formData.name.trim(),
                 slug: formData.slug.trim(),
+                seo_description: formData.seo_description.trim() || null,
                 icon_url: formData.icon_url,
                 active: formData.active,
                 order_index: formData.order_index,

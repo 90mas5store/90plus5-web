@@ -7,7 +7,6 @@ import { z } from 'zod';
 
 const cardConfigSchema = z.object({
     id: z.string(),
-    tag: z.string().min(1, 'La etiqueta es requerida').max(40),
     title: z.string().min(1, 'El título es requerido').max(60),
     subtitle: z.string().min(1, 'La descripción es requerida').max(250),
     href: z.string().min(1, 'El enlace es requerido'),
@@ -16,7 +15,6 @@ const cardConfigSchema = z.object({
 
 const updateStylesSchema = z.object({
     enabled: z.boolean(),
-    badge: z.string().min(1).max(40),
     title: z.string().min(1).max(80),
     subtitle: z.string().max(250),
     card1: cardConfigSchema,

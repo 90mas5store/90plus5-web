@@ -31,12 +31,19 @@ module.exports = {
         mono: ["var(--font-satoshi)", "system-ui", "sans-serif"],
       },
 
-      // 💫 Sombras y glows personalizados para las "auras"
+      // Escala de radios amplia y suave (estilo Apple): tarjetas 24px, controles 14px,
+      // etiquetas 10px. Radios concéntricos: el control interior siempre más chico que su tarjeta.
+      borderRadius: {
+        card: "1.5rem",
+        control: "0.875rem",
+        tag: "0.625rem",
+      },
+
+      // Sombras neutras de profundidad (sin glows de color): las superficies grandes
+      // se leen más "gruesas" con una sombra más profunda que los chips pequeños.
       boxShadow: {
-        glowRed: "0 0 25px rgba(229,9,20,0.3)",
-        glowWhite: "0 0 20px rgba(255,255,255,0.1)",
-        glowSoft: "0 0 35px rgba(255,255,255,0.06)",
-        card: "0 0 25px rgba(0,0,0,0.5)",
+        card: "0 10px 30px rgba(0,0,0,0.5)",
+        raised: "0 20px 50px rgba(0,0,0,0.6)",
       },
 
       // 🌌 Gradientes suaves reutilizables para fondo de aura

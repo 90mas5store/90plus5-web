@@ -7,7 +7,6 @@ import { z } from 'zod';
 
 const marqueeItemSchema = z.object({
     id: z.string().min(1),
-    icon: z.enum(['clock', 'truck', 'sparkles', 'shield', 'message', 'flame', 'star', 'tag', 'zap']),
     highlight: z.string().max(50, 'El texto destacado no puede superar 50 caracteres'),
     text: z.string().min(1, 'El texto es obligatorio').max(250, 'El texto no puede superar 250 caracteres'),
     active: z.boolean(),

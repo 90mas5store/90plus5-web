@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import { blobToFile } from '@/lib/image/removeBackground';
+import { uploadToStorage } from '@/lib/images/uploadToStorage';
 import ImageTouchUpModal from './image-editor/ImageTouchUpModal';
 
 interface ImageUploadProps {
@@ -52,31 +53,9 @@ export default function ImageUpload({
         setPreview(value || '');
     }, [value]);
 
-    // Subir un archivo al bucket de Supabase Storage
-    const uploadFileToSupabase = async (file: File): Promise<string> => {
-        const fileExt = file.name.split('.').pop()?.toLowerCase() || 'png';
-        const contentType =
-            file.type ||
-            (fileExt === 'webp'
-                ? 'image/webp'
-                : fileExt === 'png'
-                  ? 'image/png'
-                  : 'image/jpeg');
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-
-        const { error: uploadError } = await supabase.storage
-            .from(bucket)
-            .upload(fileName, file, {
-                cacheControl: '3600',
-                upsert: false,
-                contentType,
-            });
-
-        if (uploadError) throw uploadError;
-
-        const { data } = supabase.storage.from(bucket).getPublicUrl(fileName);
-        return data.publicUrl;
-    };
+    // Subir un archivo al bucket (genera también sus versiones optimizadas)
+    const uploadFileToSupabase = (file: File): Promise<string> =>
+        uploadToStorage(supabase, file, { bucket });
 
     // Procesar y subir archivo directamente (rápido, sin congelar la UI)
     const processSelectedFile = async (file: File) => {

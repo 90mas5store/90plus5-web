@@ -74,7 +74,7 @@ export default function PerfilPage() {
 
     if (!usuario) {
         return (
-            <main className="min-h-dvh bg-black text-white flex flex-col justify-center items-center gap-6 px-4">
+            <div className="min-h-dvh bg-black text-white flex flex-col justify-center items-center gap-6 px-4">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -93,12 +93,12 @@ export default function PerfilPage() {
                         Iniciar sesión
                     </Button>
                 </motion.div>
-            </main>
+            </div>
         );
     }
 
     return (
-        <main className="min-h-dvh bg-black text-white pt-24 pb-16 px-6">
+        <div className="min-h-dvh bg-black text-white pt-24 pb-16 px-6">
             {/* ENCABEZADO */}
             <motion.section
                 initial={{ opacity: 0, y: -10 }}
@@ -134,6 +134,6 @@ export default function PerfilPage() {
             {/* SECCIONES */}
             <DatosUsuario usuario={usuario} />
             <HistorialPedidos usuario={usuario} />
-        </main>
+        </div>
     );
 }

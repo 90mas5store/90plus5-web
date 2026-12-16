@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
     Ruler,
     Edit,
@@ -84,7 +84,11 @@ export default function SizesTab({
     }, [categories]);
 
     // Sincronizar el formulario cuando se entra en modo edición o se resetea
-    useEffect(() => {
+    // (ajuste de estado durante el render al cambiar la talla editada, sin efecto)
+    // null = aún no sincronizado (así también se sincroniza en el primer render)
+    const [synced, setSynced] = useState<{ size: typeof editingSize; category: typeof shoeCategory } | null>(null);
+    if (!synced || synced.size !== editingSize || synced.category !== shoeCategory) {
+        setSynced({ size: editingSize, category: shoeCategory });
         if (editingSize) {
             // Detectar tipo según categoría o etiqueta
             const isShoe =
@@ -117,7 +121,7 @@ export default function SizesTab({
             setSelectedType('clothing');
             setSelectedAudiences(['man', 'woman']);
         }
-    }, [editingSize, shoeCategory]);
+    }
 
     // Función para alternar una audiencia individual (SELECCIÓN MÚLTIPLE)
     const toggleAudience = (aud: AudienceKey) => {

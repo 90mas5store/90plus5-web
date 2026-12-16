@@ -3,18 +3,11 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Trophy, Star, Flame, Globe, ChevronLeft, ChevronRight, ShoppingBag, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { m as motion, AnimatePresence } from "@/lib/motion";
 import { SpecialBanner } from "@/lib/types";
 import { usePrefersReducedMotion } from "@/hooks/useOptimization";
 import { HeroShowcaseSettings, DEFAULT_HERO_SETTINGS } from "@/lib/heroSettings";
-
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-    globe: Globe,
-    trophy: Trophy,
-    star: Star,
-    flame: Flame,
-};
 
 export interface UnifiedHeroSlide {
     id: string;
@@ -27,8 +20,6 @@ export interface UnifiedHeroSlide {
     logoUrl?: string;
     decorationImageUrl?: string;
     badgePrimaryText?: string;
-    badgeSecondaryText?: string;
-    badgeSecondaryIcon?: string;
     imagePositionDesktop?: string;
     imagePositionMobile?: string;
     isMainHero?: boolean;
@@ -80,8 +71,6 @@ export default function HomeHeroCommerce({
                     logoUrl: sb.logo_url || undefined,
                     decorationImageUrl: sb.decoration_image_url || undefined,
                     badgePrimaryText: sb.badge_primary_text || (isFirst ? "Nueva Temporada" : "Colección Exclusiva"),
-                    badgeSecondaryText: sb.badge_secondary_text || (isFirst ? "90+5 Store Honduras" : "Edición Limitada"),
-                    badgeSecondaryIcon: sb.badge_secondary_icon || (isFirst ? "trophy" : "star"),
                     imagePositionDesktop: sb.image_position_desktop || "50% 50%",
                     imagePositionMobile: sb.image_position_mobile || "50% 50%",
                     isMainHero: isFirst || sb.slug === "hero-principal",
@@ -100,8 +89,6 @@ export default function HomeHeroCommerce({
                 backgroundImageUrl: b.image_url || undefined,
                 backgroundVideoUrl: b.video_url || undefined,
                 badgePrimaryText: "Drop Oficial",
-                badgeSecondaryText: "Disponibles Ya",
-                badgeSecondaryIcon: "flame",
                 imagePositionDesktop: b.image_position_desktop || "50% 40%",
                 imagePositionMobile: b.image_position_mobile || "50% 50%",
             }));
@@ -116,8 +103,6 @@ export default function HomeHeroCommerce({
                 linkUrl: "/catalogo",
                 buttonText: "Comprar Ahora",
                 badgePrimaryText: "Nueva Temporada",
-                badgeSecondaryText: "90+5 Store Honduras",
-                badgeSecondaryIcon: "trophy",
                 backgroundImageUrl: "/heroes/home.jpg",
                 isMainHero: true,
             },
@@ -144,7 +129,6 @@ export default function HomeHeroCommerce({
     }, [slides.length]);
 
     const currentSlide = slides[currentIndex] || slides[0];
-    const IconComponent = ICON_MAP[currentSlide.badgeSecondaryIcon || "trophy"] || Trophy;
     const isVideoFailed = currentSlide.id ? !!videoFailedMap[currentSlide.id] : false;
 
     const posMobile = currentSlide.imagePositionMobile || "50% 20%";
@@ -163,12 +147,12 @@ export default function HomeHeroCommerce({
             onMouseLeave={() => setIsHovered(false)}
         >
             {/* CHIP FLOTANTE ESTILO APPLE EN MÓVIL: Da estatus de producto oficial sin tapar la foto */}
-            <div className="md:hidden absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 border border-white/15 backdrop-blur-md text-[10px] text-white/90 shadow-md pointer-events-none">
+            <div className="md:hidden absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 border border-white/15 backdrop-blur-md text-[10px] text-white/90 pointer-events-none">
                 {heroSettings.showSpecs && heroSettings.specsVersion ? (
                     <span className="text-[#FFD700] font-bold">{heroSettings.specsVersion}</span>
                 ) : heroSettings.showQuickTag && heroSettings.quickTagBadge ? (
                     <>
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                         <span className="font-semibold">{heroSettings.quickTagBadge}</span>
                     </>
                 ) : (
@@ -177,7 +161,7 @@ export default function HomeHeroCommerce({
             </div>
 
             {/* FONDO MULTIMEDIA CON CAPA CROSSFADE Y CLARIDAD APPLE */}
-            <AnimatePresence mode="sync">
+            <AnimatePresence mode="sync" initial={false}>
                 <motion.div
                     key={`bg-${currentSlide.id}`}
                     initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.04 }}
@@ -192,21 +176,6 @@ export default function HomeHeroCommerce({
                     }}
                     className="absolute inset-0 z-0 pointer-events-none transition-transform duration-700 ease-out overflow-hidden"
                 >
-                    {/* CAPA AMBIENTAL DE RESPALDO: Si la imagen tiene recortes o transparencias, difumina los colores de la misma imagen para que NUNCA aparezcan franjas negras */}
-                    {currentSlide.backgroundImageUrl && (
-                        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                            <Image
-                                src={currentSlide.backgroundImageUrl}
-                                alt=""
-                                fill
-                                sizes="33vw"
-                                priority={false}
-                                aria-hidden="true"
-                                className="w-full h-full object-cover blur-3xl scale-125 opacity-55 brightness-95 saturate-150"
-                            />
-                        </div>
-                    )}
-
                     {/* CAPA PRINCIPAL EN ZOOM-TO-FILL: Rellena el 100% del espacio sin importar el tamaño o proporción del archivo */}
                     {currentSlide.backgroundVideoUrl && canLoadVideo && !isVideoFailed ? (
                         <video
@@ -242,47 +211,14 @@ export default function HomeHeroCommerce({
                 </motion.div>
             </AnimatePresence>
 
-            {/* Acentos de luz ambiental */}
-            <div className="absolute top-1/4 left-8 w-80 h-80 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
-
             {/* CONTENIDO EDITORIAL */}
             <div className="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pb-10 pt-4 sm:py-12 md:py-14 w-full flex flex-col md:flex-row items-center justify-between gap-4 md:gap-10">
                 
                 {/* COLUMNA IZQUIERDA: CÁPSULA TRANSLÚCIDA APPLE PARA TEXTO Y ACCIONES */}
-                <div className="w-full md:max-w-xl lg:max-w-2xl flex flex-col items-start text-left p-3.5 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-black/55 md:bg-black/40 border border-white/15 md:border-white/10 border-t-white/30 md:border-t-white/20 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
+                <div className="w-full md:max-w-xl lg:max-w-2xl flex flex-col items-start text-left p-3.5 sm:p-6 md:p-8 rounded-card bg-black/45 md:bg-black/40 border border-white/15 md:border-white/10 border-t-white/30 md:border-t-white/20 backdrop-blur-xl backdrop-saturate-150 shadow-raised">
                     
-                    {/* OVERLINE / KICKER TIPOGRÁFICO ELEGANTE ESTILO APPLE */}
-                    {(currentSlide.badgePrimaryText || currentSlide.badgeSecondaryText) && (
-                        <AnimatePresence mode="wait">
-                            <motion.div
-                                key={`badges-${currentSlide.id}`}
-                                initial={{ opacity: 0, y: -6 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0 }}
-                                transition={{ duration: 0.25 }}
-                                className="flex flex-wrap items-center gap-2 mb-2 sm:mb-3 text-[11px] sm:text-xs uppercase tracking-widest"
-                            >
-                                {currentSlide.badgePrimaryText && (
-                                    <span className="flex items-center gap-1.5 text-white font-extrabold">
-                                        <Sparkles className="w-3 h-3 text-white/80 fill-white/20 shrink-0" />
-                                        <span>{currentSlide.badgePrimaryText}</span>
-                                    </span>
-                                )}
-                                {currentSlide.badgePrimaryText && currentSlide.badgeSecondaryText && (
-                                    <span className="text-white/30">·</span>
-                                )}
-                                {currentSlide.badgeSecondaryText && (
-                                    <span className="flex items-center gap-1.5 text-white/60 font-semibold">
-                                        <IconComponent className="w-3 h-3 text-white/50 shrink-0" />
-                                        <span>{currentSlide.badgeSecondaryText}</span>
-                                    </span>
-                                )}
-                            </motion.div>
-                        </AnimatePresence>
-                    )}
-
-                    {/* TÍTULO */}
-                    <AnimatePresence mode="wait">
+                    {/* TÍTULO (la etiqueta de campaña va como contexto en línea, no como kicker encima) */}
+                    <AnimatePresence mode="wait" initial={false}>
                         <motion.div
                             key={`title-${currentSlide.id}`}
                             initial={{ opacity: 0, y: 12 }}
@@ -308,7 +244,10 @@ export default function HomeHeroCommerce({
                                 </h2>
                             </div>
 
-                            <p className="text-[11.5px] sm:text-sm md:text-base text-white/80 font-normal leading-snug sm:leading-relaxed max-w-xl text-balance line-clamp-2 md:line-clamp-none">
+                            <p className="text-[11.5px] sm:text-sm md:text-base text-white/85 font-normal leading-snug sm:leading-relaxed max-w-xl text-balance line-clamp-2 md:line-clamp-none">
+                                {currentSlide.badgePrimaryText && (
+                                    <span className="font-bold text-white">{currentSlide.badgePrimaryText} · </span>
+                                )}
                                 {currentSlide.subtitle}
                             </p>
                         </motion.div>
@@ -318,17 +257,15 @@ export default function HomeHeroCommerce({
                     <div className="flex flex-row items-center gap-2 sm:gap-4 mt-3 sm:mt-7 w-full sm:w-auto">
                         <Link
                             href={currentSlide.linkUrl}
-                            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white text-black font-extrabold text-xs sm:text-sm hover:bg-neutral-100 transition-all shadow-lg active:scale-95 group text-center cursor-pointer"
+                            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3.5 rounded-control bg-white text-black font-extrabold text-xs sm:text-sm hover:bg-neutral-100 transition-all active:scale-95 text-center cursor-pointer"
                         >
-                            <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
-                            <span className="truncate">{currentSlide.buttonText}</span>
-                            <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-1 transition-transform shrink-0" />
+                            <span className="truncate">{currentSlide.buttonText} →</span>
                         </Link>
 
                         {heroSettings.showSecondaryButton && (
                             <Link
                                 href={heroSettings.secondaryButtonUrl || "/catalogo"}
-                                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white font-bold text-xs sm:text-sm backdrop-blur-md transition-all active:scale-95 text-center cursor-pointer"
+                                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3.5 rounded-control bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 border-t-white/25 text-white font-bold text-xs sm:text-sm backdrop-blur-md transition-all active:scale-95 text-center cursor-pointer"
                             >
                                 <span className="truncate">{heroSettings.secondaryButtonText || "Ver Catálogo"}</span>
                             </Link>
@@ -337,11 +274,7 @@ export default function HomeHeroCommerce({
 
                     {/* CONFIANZA */}
                     {heroSettings.showTrustNotice && heroSettings.trustNotice && (
-                        <div className="flex items-center gap-2 mt-2.5 sm:mt-4 pt-2.5 sm:pt-4 border-t border-white/10 text-white/70 text-[10px] sm:text-xs font-medium w-full">
-                            <span className="flex h-1.5 w-1.5 sm:h-2 sm:w-2 relative shrink-0">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-emerald-500"></span>
-                            </span>
+                        <div className="flex items-center gap-2 mt-2.5 sm:mt-4 pt-2.5 sm:pt-4 border-t border-white/10 text-white/80 text-[10px] sm:text-xs font-medium w-full">
                             <span className="truncate">{heroSettings.trustNotice}</span>
                         </div>
                     )}
@@ -359,40 +292,31 @@ export default function HomeHeroCommerce({
                             transition={{ duration: 0.5 }}
                             className="relative w-44 h-44 sm:w-56 sm:h-56 md:w-72 md:h-72 lg:w-80 lg:h-80 shrink-0 pointer-events-none flex items-center justify-center"
                         >
-                            <motion.div
-                                animate={prefersReducedMotion ? undefined : { y: [0, -10, 0] }}
-                                transition={prefersReducedMotion ? undefined : { repeat: Infinity, duration: 4.5, ease: "easeInOut" }}
-                                className="relative w-full h-full"
-                            >
+                            <div className="relative w-full h-full">
                                 <Image
                                     src={currentSlide.decorationImageUrl}
                                     alt="Elemento decorativo 90+5"
                                     fill
                                     sizes="320px"
-                                    className="object-contain drop-shadow-[0_20px_45px_rgba(0,0,0,0.85)]"
+                                    className="object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.6)]"
                                 />
-                            </motion.div>
+                            </div>
                         </motion.div>
                     ) : (
                         /* Píldora interactiva estilo Apple Vision / Quick View: Da utilidad directa a la imagen */
                         heroSettings.showQuickTag && (
                             <Link
                                 href={currentSlide.linkUrl}
-                                className="group/tag inline-flex items-center gap-3 px-4 py-3 rounded-2xl bg-black/50 hover:bg-black/75 border border-white/15 hover:border-white/30 backdrop-blur-xl text-white shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 text-left cursor-pointer"
+                                className="group/tag inline-flex items-center gap-3 px-4 py-3 rounded-card bg-black/50 hover:bg-black/70 border border-white/15 border-t-white/25 hover:border-white/30 backdrop-blur-xl backdrop-saturate-150 text-white shadow-raised transition-colors duration-300 active:scale-95 text-left cursor-pointer"
                             >
-                                <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-primary group-hover/tag:bg-primary group-hover/tag:text-black transition-colors shrink-0">
-                                    <ShoppingBag className="w-4 h-4" />
-                                </div>
                                 <div className="text-left">
                                     {heroSettings.quickTagBadge && (
-                                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                            <span>{heroSettings.quickTagBadge}</span>
+                                        <div className="text-[11px] font-semibold text-white/80">
+                                            {heroSettings.quickTagBadge}
                                         </div>
                                     )}
-                                    <div className="text-xs sm:text-sm font-black text-white group-hover/tag:text-primary transition-colors flex items-center gap-1">
-                                        <span>{heroSettings.quickTagAction || currentSlide.buttonText}</span>
-                                        <ArrowRight className="w-3.5 h-3.5 group-hover/tag:translate-x-1 transition-transform" />
+                                    <div className="text-xs sm:text-sm font-black text-white group-hover/tag:text-primary transition-colors">
+                                        {heroSettings.quickTagAction || currentSlide.buttonText} →
                                     </div>
                                 </div>
                             </Link>
@@ -401,10 +325,10 @@ export default function HomeHeroCommerce({
 
                     {/* Especificaciones visuales de la prenda visible */}
                     {heroSettings.showSpecs && (heroSettings.specsSizes || heroSettings.specsVersion) && (
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/45 border border-white/10 backdrop-blur-md text-[11px] text-white/80 font-medium shadow-lg select-none">
+                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-tag bg-black/45 border border-white/10 border-t-white/20 backdrop-blur-md text-[11px] text-white/90 font-medium select-none">
                             {heroSettings.specsSizes && <span>{heroSettings.specsSizes}</span>}
                             {heroSettings.specsSizes && heroSettings.specsVersion && (
-                                <span className="text-white/30">•</span>
+                                <span className="text-white/60">•</span>
                             )}
                             {heroSettings.specsVersion && (
                                 <span className="text-[#FFD700] font-bold">{heroSettings.specsVersion}</span>
@@ -420,14 +344,14 @@ export default function HomeHeroCommerce({
                     <button
                         onClick={handlePrev}
                         aria-label="Hero anterior"
-                        className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/50 hover:bg-black/80 border border-white/15 text-white items-center justify-center backdrop-blur-md transition-all active:scale-90"
+                        className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 text-white items-center justify-center backdrop-blur-md transition-all active:scale-90"
                     >
                         <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
                         onClick={handleNext}
                         aria-label="Hero siguiente"
-                        className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/50 hover:bg-black/80 border border-white/15 text-white items-center justify-center backdrop-blur-md transition-all active:scale-90"
+                        className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 text-white items-center justify-center backdrop-blur-md transition-all active:scale-90"
                     >
                         <ChevronRight className="w-5 h-5" />
                     </button>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useClientValue } from '@/hooks/useClientValue';
 import { useRouter, usePathname } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { motion, AnimatePresence } from '@/lib/motion';
@@ -34,7 +35,7 @@ export default function SearchBar({
     const pathname = usePathname();
     const [isOpen, setIsOpen] = useState(autoFocus || isMobileModal || false);
     const [activeIndex, setActiveIndex] = useState(-1);
-    const [shortcutKey, setShortcutKey] = useState('Ctrl');
+    const shortcutKey = useClientValue(getShortcutKey, 'Ctrl');
 
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -56,26 +57,34 @@ export default function SearchBar({
 
     const prefersReducedMotion = usePrefersReducedMotion();
 
-    useEffect(() => {
-        setShortcutKey(getShortcutKey());
-    }, []);
+    // Auto-abrir si se pide autofoco o es el modal móvil (ajuste durante el render)
+    const shouldAutoOpen = Boolean(autoFocus || isMobileModal);
+    const [lastShouldAutoOpen, setLastShouldAutoOpen] = useState(shouldAutoOpen);
+    if (shouldAutoOpen !== lastShouldAutoOpen) {
+        setLastShouldAutoOpen(shouldAutoOpen);
+        if (shouldAutoOpen) setIsOpen(true);
+    }
 
-    // Auto-focus and pre-load catalog if requested or in mobile takeover
+    // Efecto externo: precargar catálogo y enfocar el input
     useEffect(() => {
-        if (autoFocus || isMobileModal) {
-            setIsOpen(true);
+        if (shouldAutoOpen) {
             loadCatalogData();
-            setTimeout(() => inputRef.current?.focus(), 50);
+            const id = setTimeout(() => inputRef.current?.focus(), 50);
+            return () => clearTimeout(id);
         }
-    }, [autoFocus, isMobileModal, loadCatalogData]);
+    }, [shouldAutoOpen, loadCatalogData]);
 
     // Auto-open when inside an overlay or when active
     useEffect(() => {
         const isInsideOverlay = containerRef.current?.closest('[data-search-overlay]');
         if (isInsideOverlay) {
-            setIsOpen(true);
             loadCatalogData();
-            setTimeout(() => inputRef.current?.focus(), 100);
+            // Abrir y enfocar después de montar (depende de medir el DOM)
+            const id = setTimeout(() => {
+                setIsOpen(true);
+                inputRef.current?.focus();
+            }, 100);
+            return () => clearTimeout(id);
         }
     }, [loadCatalogData]);
 
@@ -99,10 +108,12 @@ export default function SearchBar({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [onClose, isMobileModal]);
 
-    // Reset active index when query changes
-    useEffect(() => {
+    // Reset active index when query changes (ajuste durante el render)
+    const [lastValue, setLastValue] = useState(value);
+    if (value !== lastValue) {
+        setLastValue(value);
         setActiveIndex(-1);
-    }, [value]);
+    }
 
     const handleClose = useCallback(() => {
         setIsOpen(false);

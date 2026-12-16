@@ -1,19 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 
-export type MarqueeIconType = 
-    | 'clock' 
-    | 'truck' 
-    | 'sparkles' 
-    | 'shield' 
-    | 'message' 
-    | 'flame' 
-    | 'star' 
-    | 'tag' 
-    | 'zap';
-
 export interface MarqueeItem {
     id: string;
-    icon: MarqueeIconType;
     highlight: string;
     text: string;
     active: boolean;
@@ -33,35 +21,30 @@ export const DEFAULT_MARQUEE_SETTINGS: MarqueeBarSettings = {
     items: [
         {
             id: 'cutoff',
-            icon: 'clock',
             highlight: 'Cierre de Pedidos',
             text: 'Pedidos los 5, 15 y 25 de cada mes (Próximo: {proximo_cierre}) · Llegada en ~1 mes (3-4 semanas)',
             active: true,
         },
         {
             id: 'shipping',
-            icon: 'truck',
             highlight: 'Envíos Honduras',
             text: 'Envíos seguros a los 18 departamentos de Honduras y entregas locales en Tegucigalpa',
             active: true,
         },
         {
             id: 'dorsal',
-            icon: 'sparkles',
             highlight: 'Dorsal Oficial',
             text: 'Personalización oficial disponible: Nombre, número y parches de torneo',
             active: true,
         },
         {
             id: 'quality',
-            icon: 'shield',
             highlight: '100% Calidad',
             text: 'Calidad Premium Garantizada · Versión Jugador y Versión Aficionado',
             active: true,
         },
         {
             id: 'support',
-            icon: 'message',
             highlight: 'Soporte WhatsApp',
             text: 'Atención personalizada 1 a 1 y asesoría en tallas vía WhatsApp',
             active: true,
@@ -138,7 +121,6 @@ export async function getMarqueeSettings(): Promise<MarqueeBarSettings> {
             items: Array.isArray(val.items) && val.items.length > 0
                 ? val.items.map((item, idx) => ({
                     id: item.id || `item-${idx}`,
-                    icon: item.icon || 'sparkles',
                     highlight: item.highlight || '',
                     text: item.text || '',
                     active: typeof item.active === 'boolean' ? item.active : true,

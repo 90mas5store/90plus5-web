@@ -24,6 +24,18 @@ export function sanitizeSlugPart(text: string): string {
 }
 
 /**
+ * Convierte un slug en un nombre legible: "real-madrid" → "Real Madrid".
+ * Útil como respaldo mientras se resuelve el nombre real desde la BD.
+ */
+export function humanizeSlug(slug: string): string {
+    return (slug || '')
+        .replace(/[-_]+/g, ' ')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase())
+}
+
+/**
  * Mapea valores de género del sistema a etiquetas legibles para el slug.
  */
 export function mapGenderToSlug(gender?: string | null): string {

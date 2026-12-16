@@ -5,6 +5,7 @@ import { Grid3x3, Sparkles, ArrowRight } from "lucide-react";
 import { m as motion, AnimatePresence } from "@/lib/motion";
 import { Category } from "@/lib/types";
 import { useSeasonSettings } from "@/hooks/useSeasonSettings";
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 
 export interface CategoriesDropdownProps {
     categorias: Category[];
@@ -165,7 +166,7 @@ export default function CategoriesDropdown({
                                             return (
                                                 <Link
                                                     key={categoria.id}
-                                                    href={`/catalogo?categoria=${encodeURIComponent(categoria.slug)}`}
+                                                    href={buildCatalogHref({ categoria: categoria.slug })}
                                                     onClick={closeMenu}
                                                     className={`group/item relative px-3.5 py-3 rounded-2xl transition-all duration-200 active:scale-[0.98] ${
                                                         isActive
@@ -229,11 +230,11 @@ export default function CategoriesDropdown({
 
                                 <div className="relative z-20 mt-3">
                                     <Link
-                                        href={
-                                            currentCategory
-                                                ? `/catalogo?categoria=${encodeURIComponent(currentCategory.slug)}&temporada=${encodeURIComponent(seasonSettings.season)}`
-                                                : `/catalogo?temporada=${encodeURIComponent(seasonSettings.season)}`
-                                        }
+                                        href={buildCatalogHref({
+                                            categoria: currentCategory?.slug,
+                                            // La temporada solo se agrega si el admin la configuró
+                                            temporada: seasonSettings.season || null,
+                                        })}
                                         onClick={closeMenu}
                                         className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3.5 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs shadow-[0_4px_16px_rgba(229,9,20,0.4)] border-t border-white/25 active:scale-95 transition-all"
                                     >

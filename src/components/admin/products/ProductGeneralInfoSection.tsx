@@ -409,7 +409,7 @@ export default function ProductGeneralInfoSection({
                                         </p>
                                         {occupant ? (
                                             <p className="text-amber-400/90 text-[11px] pl-5">
-                                                📌 Actualmente ocupado por <strong>"{occupantLabel}"</strong>. Al guardar, este producto tomará el puesto #{reqOrder} y los demás se correrán un número (+1).
+                                                📌 Actualmente ocupado por <strong>&ldquo;{occupantLabel}&rdquo;</strong>. Al guardar, este producto tomará el puesto #{reqOrder} y los demás se correrán un número (+1).
                                             </p>
                                         ) : (
                                             <p className="text-emerald-400/90 text-[11px] pl-5">

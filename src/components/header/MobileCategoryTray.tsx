@@ -5,6 +5,7 @@ import { Sparkles, X, ArrowRight } from "lucide-react";
 import { m as motion, AnimatePresence } from "@/lib/motion";
 import { Category } from "@/lib/types";
 import { triggerHaptic } from "./haptics";
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 
 interface MobileCategoryTrayProps {
     isOpen: boolean;
@@ -108,7 +109,7 @@ export default function MobileCategoryTray({
                                         return (
                                             <Link
                                                 key={categoria.id}
-                                                href={`/catalogo?categoria=${encodeURIComponent(categoria.slug)}`}
+                                                href={buildCatalogHref({ categoria: categoria.slug })}
                                                 onClick={() => {
                                                     triggerHaptic(10);
                                                     onClose();

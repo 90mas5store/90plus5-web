@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import EscaparateHeader from '@/components/admin/escaparate/EscaparateHeader';
@@ -25,14 +25,13 @@ function EscaparateContent() {
         isValidTab(initialTab) ? initialTab : 'special'
     );
 
-    useEffect(() => {
-        const tab = searchParams.get('tab');
-        if (tab === 'banners') {
-            setActiveTab('special');
-        } else if (tab && isValidTab(tab)) {
-            setActiveTab(tab);
-        }
-    }, [searchParams]);
+    // Sincroniza la pestaña con ?tab= cuando cambia la URL (sin efecto)
+    const [lastQueryTab, setLastQueryTab] = useState(queryTab);
+    if (queryTab !== lastQueryTab) {
+        setLastQueryTab(queryTab);
+        if (queryTab === 'banners') setActiveTab('special');
+        else if (queryTab && isValidTab(queryTab)) setActiveTab(queryTab);
+    }
 
     return (
         <div className="space-y-4 sm:space-y-6">

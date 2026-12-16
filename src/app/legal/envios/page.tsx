@@ -1,18 +1,18 @@
 import { Metadata } from "next";
-import { SITE_URL } from "@/lib/config/site";
+import { buildMetadata } from "@/lib/seo/buildMetadata";
+import { formatLegalDate } from "@/lib/config/site";
 
-export const metadata: Metadata = {
-  title: "Envíos y Devoluciones",
-  description:
-    "Información de envíos a todo Honduras: costos, tiempos de entrega y política de devoluciones de 90+5 Store.",
-  alternates: { canonical: `${SITE_URL}/legal/envios` },
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Envíos y devoluciones",
+  description: "Información de envíos a todo Honduras: costos, tiempos de entrega y política de devoluciones de 90+5 Store.",
+  path: "/legal/envios",
+});
 
 export default function EnviosPage() {
     return (
         <article>
             <h1>Envíos y Devoluciones</h1>
-            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: Diciembre 2026</p>
+            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: {formatLegalDate()}</p>
 
             <h2>1. Cobertura de Envíos</h2>
             <p>

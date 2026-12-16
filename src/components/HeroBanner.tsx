@@ -28,7 +28,6 @@ export default function HeroBanner(props: HeroBannerProps) {
         videoRef,
         prefersReducedMotion,
         isLoading,
-        isInitialMountRef,
         safeCurrentSlide,
         currentSlideData,
         finalImageSrc,
@@ -55,9 +54,9 @@ export default function HeroBanner(props: HeroBannerProps) {
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
-            {/* Skeleton Loader - Only show if not initial mount to avoid LCP delay */}
+            {/* Skeleton: isLoading nunca se activa en el montaje inicial (evita retrasar el LCP) */}
             <AnimatePresence>
-                {isLoading && !isInitialMountRef.current && (
+                {isLoading && (
                     <motion.div
                         className="absolute inset-0 z-40"
                         initial={{ opacity: 1 }}

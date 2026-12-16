@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import SizeRecommenderModal from '@/components/product/SizeRecommenderModal';
 import ProductColorwaySelector from '@/components/product/options/ProductColorwaySelector';
 import ProductVersionSelector from '@/components/product/options/ProductVersionSelector';
@@ -12,13 +12,9 @@ import {
     ProductOptionsState,
     SelectedOption,
 } from '@/types/productCustomizer';
-import {
-    ShoeSizeSystem,
-    convertShoeSizeLabel,
-    isShoeProduct,
-} from '@/lib/utils/shoeSizes';
+import { convertShoeSizeLabel, isShoeProduct } from '@/lib/utils/shoeSizes';
+import { useShoeUnitPreference } from '@/hooks/useShoeUnitPreference';
 
-const SHOE_UNIT_STORAGE_KEY = '90plus5_shoe_unit';
 
 interface ProductCustomizerOptionsProps {
     producto: CustomizerProduct;
@@ -72,35 +68,18 @@ export default function ProductCustomizerOptions({
     setNombrePersonalizado,
 }: ProductCustomizerOptionsProps) {
     const toast = useToastMessage();
-    const [shoeUnit, setShoeUnit] = useState<ShoeSizeSystem>('US');
+    // Unidad de calzado (US/EU) compartida con el filtro del catálogo
+    const [shoeUnit, handleShoeUnitChange] = useShoeUnitPreference();
 
-    useEffect(() => {
-        try {
-            const saved = window.localStorage.getItem(SHOE_UNIT_STORAGE_KEY);
-            if (saved === 'US' || saved === 'EU') {
-                setShoeUnit(saved);
-            }
-        } catch {
-            // Ignore storage errors
-        }
-    }, []);
-
-    const handleShoeUnitChange = (next: ShoeSizeSystem) => {
-        setShoeUnit(next);
-        try {
-            window.localStorage.setItem(SHOE_UNIT_STORAGE_KEY, next);
-        } catch {
-            // Ignore storage errors
-        }
-    };
-
+    const allTallas = opciones?.tallas;
+    const variantSizesMap = opciones?.variantSizesMap;
     const visibleTallas = useMemo(() => {
-        return (opciones?.tallas || []).filter((t) => {
-            if (!versionSeleccionada || !opciones?.variantSizesMap) return true;
-            const allowedSizes = opciones.variantSizesMap[versionSeleccionada.id];
+        return (allTallas || []).filter((t) => {
+            if (!versionSeleccionada || !variantSizesMap) return true;
+            const allowedSizes = variantSizesMap[versionSeleccionada.id];
             return allowedSizes ? allowedSizes.includes(t.id) : true;
         });
-    }, [opciones?.tallas, opciones?.variantSizesMap, versionSeleccionada]);
+    }, [allTallas, variantSizesMap, versionSeleccionada]);
 
     const isShoe = useMemo(() => {
         return isShoeProduct({

@@ -32,6 +32,7 @@ export function useLeaguesManager() {
     const [formData, setFormData] = useState<LeagueFormData>({
         name: '',
         slug: '',
+        seo_description: '',
         image_url: '',
         category_id: '',
         active: true,
@@ -85,6 +86,7 @@ export function useLeaguesManager() {
             setFormData({
                 name: editingLeague.name,
                 slug: editingLeague.slug,
+                seo_description: editingLeague.seo_description || '',
                 image_url: editingLeague.image_url || '',
                 category_id: editingLeague.category_id || '',
                 active: editingLeague.active,
@@ -96,6 +98,7 @@ export function useLeaguesManager() {
             setFormData({
                 name: '',
                 slug: '',
+                seo_description: '',
                 image_url: '',
                 category_id: '',
                 active: true,
@@ -125,6 +128,7 @@ export function useLeaguesManager() {
             const payload = {
                 name: formData.name.trim(),
                 slug: formData.slug.trim(),
+                seo_description: formData.seo_description.trim() || null,
                 image_url: formData.image_url,
                 category_id: formData.category_id || null,
                 active: formData.active,

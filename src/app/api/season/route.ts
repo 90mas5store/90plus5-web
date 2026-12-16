@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSeasonSettings } from '@/lib/seasonSettings';
+import { getSeasonSettings, DEFAULT_SEASON_SETTINGS } from '@/lib/seasonSettings';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,13 +13,6 @@ export async function GET() {
         });
     } catch (err) {
         console.error('[API /api/season] Error:', err);
-        return NextResponse.json({
-            season: '2026/27',
-            seasonShort: '26/27',
-            badge: 'NOVEDADES',
-            title: 'Equipaciones 2026/27',
-            subtitle: 'Versión Jugador y Aficionado bajo pedido con personalización oficial.',
-            buttonText: 'Explorar Catálogo',
-        });
+        return NextResponse.json(DEFAULT_SEASON_SETTINGS);
     }
 }

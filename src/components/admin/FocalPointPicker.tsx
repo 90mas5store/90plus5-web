@@ -26,10 +26,13 @@ export default function FocalPointPicker({ imageUrl, value, onChange, label, asp
     const [currentSrc, setCurrentSrc] = useState(imageUrl);
     const [hasError, setHasError] = useState(false);
 
-    useEffect(() => {
+    // Nueva imagen → reinicia origen y error (ajuste durante el render, sin efecto)
+    const [lastImageUrl, setLastImageUrl] = useState(imageUrl);
+    if (imageUrl !== lastImageUrl) {
+        setLastImageUrl(imageUrl);
         setCurrentSrc(imageUrl);
         setHasError(false);
-    }, [imageUrl]);
+    }
 
     const { x, y } = parseFocalPoint(value || "50% 50%");
 

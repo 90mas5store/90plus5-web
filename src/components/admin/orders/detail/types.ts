@@ -1,3 +1,5 @@
+import { SITE_URL } from "@/lib/config/site";
+
 export interface OrderDetailItem {
     id: string;
     quantity: number;
@@ -140,7 +142,7 @@ export function buildContextualWhatsAppUrl(order: {
     const firstName = order.customer_name?.split(' ')[0] || '';
     const normalized = normalizeOrderStatus(order.status);
 
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://90mas5.store').replace(/\/$/, '');
+    const siteUrl = SITE_URL;
     const payUrl = `${siteUrl}/pagar/${order.id}`;
 
     let msg = `¡Hola ${firstName}! Te saludamos de 90+5 Store respecto a tu pedido #${shortId}.`;

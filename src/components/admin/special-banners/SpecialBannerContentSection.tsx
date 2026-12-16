@@ -1,6 +1,6 @@
 import React from "react";
 import { Sparkles, Link as LinkIcon, ExternalLink } from "lucide-react";
-import { SpecialBanner, ICON_OPTIONS } from "./types";
+import { SpecialBanner } from "./types";
 
 interface SpecialBannerContentSectionProps {
     formData: Partial<SpecialBanner>;
@@ -63,48 +63,18 @@ export default function SpecialBannerContentSection({
                         />
                     </div>
 
-                    {/* Badges */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-gray-400 ml-1">BADGE PRINCIPAL</label>
-                            <input
-                                value={formData.badge_primary_text || ""}
-                                onChange={e => onUpdateField("badge_primary_text", e.target.value)}
-                                className="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white text-sm focus:border-primary outline-none transition-all placeholder:text-gray-700"
-                                placeholder="Edición Especial"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-gray-400 ml-1">BADGE SECUNDARIO</label>
-                            <input
-                                value={formData.badge_secondary_text || ""}
-                                onChange={e => onUpdateField("badge_secondary_text", e.target.value)}
-                                className="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white text-sm focus:border-primary outline-none transition-all placeholder:text-gray-700"
-                                placeholder="Partidazo LaLiga"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Icon selector */}
+                    {/* Etiqueta de campaña (Home + colección) */}
                     <div className="space-y-2">
-                        <label className="text-xs font-bold text-gray-400 ml-1">ICONO DEL BADGE SECUNDARIO</label>
-                        <div className="flex gap-2 flex-wrap">
-                            {ICON_OPTIONS.map(opt => (
-                                <button
-                                    key={opt.value}
-                                    type="button"
-                                    onClick={() => onUpdateField("badge_secondary_icon", opt.value)}
-                                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-sm font-bold cursor-pointer ${
-                                        formData.badge_secondary_icon === opt.value
-                                            ? "bg-white/10 border-white/30 text-white"
-                                            : "border-white/10 text-gray-500 hover:text-white hover:bg-white/5"
-                                    }`}
-                                >
-                                    <opt.Icon className="w-4 h-4" />
-                                    <span className="text-xs">{opt.label}</span>
-                                </button>
-                            ))}
-                        </div>
+                        <label className="text-xs font-bold text-gray-400 ml-1">ETIQUETA DE CAMPAÑA</label>
+                        <input
+                            value={formData.badge_primary_text || ""}
+                            onChange={e => onUpdateField("badge_primary_text", e.target.value)}
+                            className="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white text-sm focus:border-primary outline-none transition-all placeholder:text-gray-700"
+                            placeholder="Edición Especial"
+                        />
+                        <p className="text-[11px] text-gray-500 ml-1">
+                            Se muestra en negrita al inicio del subtítulo, en el Home y en la página de la colección.
+                        </p>
                     </div>
                 </div>
             </div>

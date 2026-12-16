@@ -259,7 +259,7 @@ describe('Unified Algorithmic Search Engine (Propuesta B)', () => {
         expect(res.meta.matchQuality).toBe('partial');
         expect(res.products.length).toBe(1);
         expect(res.products[0].product.id).toBe('p-boca');
-        expect(res.meta.suggestedAlternative?.href).toContain('categoria=ninos');
+        expect(res.meta.suggestedAlternative?.href).toBe('/categorias/ninos');
     });
 
     it('resuelve "honduras selección niños" encontrando el kit de niños de Honduras', () => {

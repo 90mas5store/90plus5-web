@@ -9,16 +9,16 @@ import {
     Eye,
     RotateCcw,
     Layers,
-    Sparkles,
-    History,
-    ShieldCheck,
-    ArrowRight,
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import {
     HomeStylesSettings,
+    StyleCardConfig,
     DEFAULT_HOME_STYLES_SETTINGS,
 } from '@/lib/homeStylesSettings';
+
+const CARD_KEYS = ['card1', 'card2', 'card3'] as const;
+type CardKey = (typeof CARD_KEYS)[number];
 
 export default function AdminHomeStylesSettingsPage() {
     const toast = useToastMessage();
@@ -37,7 +37,6 @@ export default function AdminHomeStylesSettingsPage() {
             if (data.card1) {
                 setForm({
                     enabled: typeof data.enabled === 'boolean' ? data.enabled : true,
-                    badge: data.badge || DEFAULT_HOME_STYLES_SETTINGS.badge,
                     title: data.title || DEFAULT_HOME_STYLES_SETTINGS.title,
                     subtitle: data.subtitle || DEFAULT_HOME_STYLES_SETTINGS.subtitle,
                     card1: { ...DEFAULT_HOME_STYLES_SETTINGS.card1, ...(data.card1 || {}) },
@@ -57,6 +56,10 @@ export default function AdminHomeStylesSettingsPage() {
     useEffect(() => {
         loadConfig();
     }, [loadConfig]);
+
+    const updateCard = (key: CardKey, updates: Partial<StyleCardConfig>) => {
+        setForm((prev) => ({ ...prev, [key]: { ...prev[key], ...updates } }));
+    };
 
     const handleResetDefaults = () => {
         if (confirm('¿Restaurar los textos originales recomendados de la Guía de Estilos?')) {
@@ -112,7 +115,7 @@ export default function AdminHomeStylesSettingsPage() {
                         <span>Guía de Estilos y Versiones</span>
                     </h1>
                     <p className="text-sm text-gray-400 mt-1">
-                        Edita los títulos, descripciones, etiquetas y enlaces de las 3 tarjetas de versiones en el Home.
+                        Edita el título, las descripciones y los enlaces de las 3 versiones que se listan en el Home.
                     </p>
                 </div>
 
@@ -145,79 +148,47 @@ export default function AdminHomeStylesSettingsPage() {
                 </div>
             ) : (
                 <form onSubmit={handleSave} className="space-y-6">
-                    {/* 🔴 PREVISUALIZACIÓN EN VIVO */}
-                    <div className="rounded-2xl border border-white/10 bg-[#0c0d12] p-5 sm:p-6 space-y-4 shadow-xl">
+                    {/* 🔴 PREVISUALIZACIÓN EN VIVO: misma estructura que HomeEditorialBento (lista con divisores) */}
+                    <div className="rounded-2xl border border-white/10 bg-[#07080a] p-5 sm:p-6 space-y-4 shadow-xl">
                         <div className="flex items-center justify-between text-xs">
                             <span className="font-bold text-white flex items-center gap-2">
                                 <Eye className="w-4 h-4 text-primary" />
                                 <span>Previsualización en Vivo</span>
                             </span>
-                            <span className="text-white/40">
-                                {form.enabled ? '🟢 Sección Visible' : '⚪ Sección Oculta'}
+                            <span className="text-white/60">
+                                {form.enabled ? 'Sección visible' : 'Sección oculta'}
                             </span>
                         </div>
 
-                        {/* Encabezado previo */}
-                        <div className="text-center max-w-xl mx-auto pt-2">
-                            {form.badge && (
-                                <span className="inline-block px-3 py-0.5 rounded-full bg-white/10 text-white/80 text-[10px] font-bold uppercase tracking-wider mb-2">
-                                    {form.badge}
-                                </span>
-                            )}
-                            <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                                {form.title}
-                            </h3>
-                            <p className="text-xs text-white/60 mt-1 line-clamp-2">
-                                {form.subtitle}
-                            </p>
-                        </div>
-
-                        {/* 3 Tarjetas en miniatura */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2">
-                            {/* Card 1 */}
-                            <div className="rounded-2xl border border-red-500/30 bg-gradient-to-b from-red-950/70 to-black p-4 flex flex-col justify-between min-h-[160px]">
-                                <div>
-                                    <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-red-500/15 text-red-300 border border-red-500/25 mb-2">
-                                        {form.card1.tag}
-                                    </span>
-                                    <h4 className="text-sm font-black text-white uppercase">{form.card1.title}</h4>
-                                    <p className="text-[11px] text-white/60 mt-1 line-clamp-3">{form.card1.subtitle}</p>
-                                </div>
-                                <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-bold text-white mt-3">
-                                    <span>{form.card1.buttonText}</span>
-                                    <ArrowRight className="w-3 h-3 text-red-400" />
-                                </div>
+                        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8 pt-2">
+                            <div>
+                                <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                                    {form.title}
+                                </h3>
+                                {form.subtitle && (
+                                    <p className="text-xs sm:text-sm text-white/80 mt-1.5 leading-relaxed">
+                                        {form.subtitle}
+                                    </p>
+                                )}
                             </div>
 
-                            {/* Card 2 */}
-                            <div className="rounded-2xl border border-blue-500/30 bg-gradient-to-b from-blue-950/70 to-black p-4 flex flex-col justify-between min-h-[160px]">
-                                <div>
-                                    <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-blue-500/15 text-blue-300 border border-blue-500/25 mb-2">
-                                        {form.card2.tag}
-                                    </span>
-                                    <h4 className="text-sm font-black text-white uppercase">{form.card2.title}</h4>
-                                    <p className="text-[11px] text-white/60 mt-1 line-clamp-3">{form.card2.subtitle}</p>
-                                </div>
-                                <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-bold text-white mt-3">
-                                    <span>{form.card2.buttonText}</span>
-                                    <ArrowRight className="w-3 h-3 text-blue-400" />
-                                </div>
-                            </div>
-
-                            {/* Card 3 */}
-                            <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-b from-amber-950/70 to-black p-4 flex flex-col justify-between min-h-[160px]">
-                                <div>
-                                    <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/25 mb-2">
-                                        {form.card3.tag}
-                                    </span>
-                                    <h4 className="text-sm font-black text-white uppercase">{form.card3.title}</h4>
-                                    <p className="text-[11px] text-white/60 mt-1 line-clamp-3">{form.card3.subtitle}</p>
-                                </div>
-                                <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-bold text-white mt-3">
-                                    <span>{form.card3.buttonText}</span>
-                                    <ArrowRight className="w-3 h-3 text-amber-400" />
-                                </div>
-                            </div>
+                            <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+                                {CARD_KEYS.map((key) => (
+                                    <li key={key} className="grid gap-1 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-6">
+                                        <div>
+                                            <h4 className="text-base sm:text-lg font-black text-white uppercase tracking-tight">
+                                                {form[key].title}
+                                            </h4>
+                                            <p className="text-xs text-white/80 leading-relaxed mt-0.5 line-clamp-2">
+                                                {form[key].subtitle}
+                                            </p>
+                                        </div>
+                                        <span className="text-xs font-bold text-white underline decoration-white/30 underline-offset-4 whitespace-nowrap">
+                                            {form[key].buttonText} →
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
                     </div>
 
@@ -226,7 +197,7 @@ export default function AdminHomeStylesSettingsPage() {
                         <div className="flex items-center justify-between border-b border-white/10 pb-4">
                             <div>
                                 <label className="text-sm font-bold text-white block">Visibilidad de la Sección</label>
-                                <span className="text-xs text-white/50">Mostrar u ocultar la Guía de Estilos en el Home</span>
+                                <span className="text-xs text-white/50">Mostrar u ocultar la guía de versiones en el Home</span>
                             </div>
                             <button
                                 type="button"
@@ -243,19 +214,8 @@ export default function AdminHomeStylesSettingsPage() {
                             </button>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-                            <div className="sm:col-span-4">
-                                <label className="text-xs font-bold text-white/60 uppercase tracking-wider block mb-1">
-                                    Píldora Superior
-                                </label>
-                                <input
-                                    type="text"
-                                    value={form.badge}
-                                    onChange={(e) => setForm((prev) => ({ ...prev, badge: e.target.value }))}
-                                    className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-primary"
-                                />
-                            </div>
-                            <div className="sm:col-span-8">
+                        <div className="grid grid-cols-1 gap-4">
+                            <div>
                                 <label className="text-xs font-bold text-white/60 uppercase tracking-wider block mb-1">
                                     Título Principal
                                 </label>
@@ -266,7 +226,7 @@ export default function AdminHomeStylesSettingsPage() {
                                     className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-primary"
                                 />
                             </div>
-                            <div className="sm:col-span-12">
+                            <div>
                                 <label className="text-xs font-bold text-white/60 uppercase tracking-wider block mb-1">
                                     Subtítulo de la Sección
                                 </label>
@@ -280,181 +240,53 @@ export default function AdminHomeStylesSettingsPage() {
                         </div>
                     </div>
 
-                    {/* 🗂️ EDICIÓN DE LAS 3 TARJETAS */}
-                    <div className="space-y-4">
-                        {/* Tarjeta 1 */}
-                        <div className="rounded-2xl border border-red-500/20 bg-white/[0.02] p-5 space-y-4">
-                            <div className="flex items-center gap-2 border-b border-white/10 pb-3">
-                                <Sparkles className="w-4 h-4 text-red-400" />
-                                <h3 className="text-sm font-bold text-white">Tarjeta 1 — Versión Jugador</h3>
-                                <span className="text-[10px] px-2 py-0.5 rounded bg-red-500/10 text-red-300 font-mono ml-auto">
-                                    Borde Rojo
-                                </span>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-                                <div className="sm:col-span-4">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Píldora</label>
-                                    <input
-                                        type="text"
-                                        value={form.card1.tag}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card1: { ...prev.card1, tag: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-8">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Título</label>
-                                    <input
-                                        type="text"
-                                        value={form.card1.title}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card1: { ...prev.card1, title: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-12">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Descripción</label>
-                                    <textarea
-                                        rows={2}
-                                        value={form.card1.subtitle}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card1: { ...prev.card1, subtitle: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-6">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Texto del Botón</label>
-                                    <input
-                                        type="text"
-                                        value={form.card1.buttonText}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card1: { ...prev.card1, buttonText: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-6">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Enlace (URL)</label>
-                                    <input
-                                        type="text"
-                                        value={form.card1.href}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card1: { ...prev.card1, href: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono"
-                                    />
+                    {/* 🗂️ EDICIÓN DE LAS 3 FILAS */}
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.02] divide-y divide-white/[0.06]">
+                        {CARD_KEYS.map((key, idx) => (
+                            <div key={key} className="p-5 space-y-3.5">
+                                <h3 className="text-sm font-bold text-white">
+                                    Fila {idx + 1} <span className="text-white/50 font-medium">· {form[key].title}</span>
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+                                    <div className="sm:col-span-12">
+                                        <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Título</label>
+                                        <input
+                                            type="text"
+                                            value={form[key].title}
+                                            onChange={(e) => updateCard(key, { title: e.target.value })}
+                                            className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
+                                        />
+                                    </div>
+                                    <div className="sm:col-span-12">
+                                        <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Descripción</label>
+                                        <textarea
+                                            rows={2}
+                                            value={form[key].subtitle}
+                                            onChange={(e) => updateCard(key, { subtitle: e.target.value })}
+                                            className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
+                                        />
+                                    </div>
+                                    <div className="sm:col-span-6">
+                                        <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Texto del enlace</label>
+                                        <input
+                                            type="text"
+                                            value={form[key].buttonText}
+                                            onChange={(e) => updateCard(key, { buttonText: e.target.value })}
+                                            className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
+                                        />
+                                    </div>
+                                    <div className="sm:col-span-6">
+                                        <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Enlace (URL)</label>
+                                        <input
+                                            type="text"
+                                            value={form[key].href}
+                                            onChange={(e) => updateCard(key, { href: e.target.value })}
+                                            className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono"
+                                        />
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-
-                        {/* Tarjeta 2 */}
-                        <div className="rounded-2xl border border-blue-500/20 bg-white/[0.02] p-5 space-y-4">
-                            <div className="flex items-center gap-2 border-b border-white/10 pb-3">
-                                <History className="w-4 h-4 text-blue-400" />
-                                <h3 className="text-sm font-bold text-white">Tarjeta 2 — Streetwear & Retro</h3>
-                                <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 font-mono ml-auto">
-                                    Borde Azul
-                                </span>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-                                <div className="sm:col-span-4">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Píldora</label>
-                                    <input
-                                        type="text"
-                                        value={form.card2.tag}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card2: { ...prev.card2, tag: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-8">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Título</label>
-                                    <input
-                                        type="text"
-                                        value={form.card2.title}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card2: { ...prev.card2, title: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-12">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Descripción</label>
-                                    <textarea
-                                        rows={2}
-                                        value={form.card2.subtitle}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card2: { ...prev.card2, subtitle: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-6">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Texto del Botón</label>
-                                    <input
-                                        type="text"
-                                        value={form.card2.buttonText}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card2: { ...prev.card2, buttonText: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-6">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Enlace (URL)</label>
-                                    <input
-                                        type="text"
-                                        value={form.card2.href}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card2: { ...prev.card2, href: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Tarjeta 3 */}
-                        <div className="rounded-2xl border border-amber-500/20 bg-white/[0.02] p-5 space-y-4">
-                            <div className="flex items-center gap-2 border-b border-white/10 pb-3">
-                                <ShieldCheck className="w-4 h-4 text-amber-400" />
-                                <h3 className="text-sm font-bold text-white">Tarjeta 3 — Versión Aficionado</h3>
-                                <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 font-mono ml-auto">
-                                    Borde Dorado
-                                </span>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-                                <div className="sm:col-span-4">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Píldora</label>
-                                    <input
-                                        type="text"
-                                        value={form.card3.tag}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card3: { ...prev.card3, tag: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-8">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Título</label>
-                                    <input
-                                        type="text"
-                                        value={form.card3.title}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card3: { ...prev.card3, title: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-12">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Descripción</label>
-                                    <textarea
-                                        rows={2}
-                                        value={form.card3.subtitle}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card3: { ...prev.card3, subtitle: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-6">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Texto del Botón</label>
-                                    <input
-                                        type="text"
-                                        value={form.card3.buttonText}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card3: { ...prev.card3, buttonText: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-                                <div className="sm:col-span-6">
-                                    <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Enlace (URL)</label>
-                                    <input
-                                        type="text"
-                                        value={form.card3.href}
-                                        onChange={(e) => setForm((prev) => ({ ...prev, card3: { ...prev.card3, href: e.target.value } }))}
-                                        className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono"
-                                    />
-                                </div>
-                            </div>
-                        </div>
+                        ))}
                     </div>
 
                     {/* Barra de Guardado */}

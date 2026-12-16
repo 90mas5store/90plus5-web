@@ -42,30 +42,12 @@ export default function CatalogLeagueNav({
     const [canScrollTeamsLeft, setCanScrollTeamsLeft] = useState(false);
     const [canScrollTeamsRight, setCanScrollTeamsRight] = useState(false);
 
-    const defaultLeagues = [
-        { nombre: "Champions League", slug: "ucl", imagen: "/logos/ligas/UCL.svg" },
-        { nombre: "Premier League", slug: "premier-league", imagen: "/logos/ligas/PremierLeague.svg" },
-        { nombre: "LaLiga", slug: "la-liga", imagen: "/logos/ligas/LaLiga.svg" },
-        { nombre: "Serie A", slug: "serie-a", imagen: "/logos/ligas/SerieA.svg" },
-        { nombre: "Liga Hondubet", slug: "liga-hondubet", imagen: "/logos/ligas/LigaHondubet.svg" },
-        { nombre: "Bundesliga", slug: "bundesliga", imagen: "/logos/ligas/Bundesliga.svg" },
-        { nombre: "Mundial 2026", slug: "mundial-2026", imagen: "/logos/ligas/Mundial2026.webp" },
-    ];
-
     const isFootwearCategory = Boolean(
         categorySlug && /tenis|calzado|zapato|sneaker/i.test(categorySlug)
     ) || Boolean(categoryName && /tenis|calzado|zapato|sneaker/i.test(categoryName));
 
-    const isGeneralOrFutbol =
-        !isFootwearCategory &&
-        (!categoryName || !categorySlug || categorySlug.toLowerCase() === 'futbol');
-    const displayLeagues = isFootwearCategory
-        ? []
-        : ligas.length > 0
-        ? ligas
-        : isGeneralOrFutbol
-        ? defaultLeagues
-        : [];
+    // Ligas siempre desde la base de datos (sin listas escritas a mano)
+    const displayLeagues = isFootwearCategory ? [] : ligas;
     const effectiveTeams = isFootwearCategory ? [] : teams;
 
     const updateLeaguesScroll = useCallback(() => {

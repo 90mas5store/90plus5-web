@@ -58,14 +58,14 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-5 md:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
         {/* 🏷️ Branding */}
         <div className="md:col-span-1 space-y-4">
-          <motion.h2
+          <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             className="text-3xl md:text-4xl font-extrabold text-[#E50914] drop-shadow-[0_0_15px_rgba(229,9,20,0.4)]"
           >
             90<span className="text-white">+</span>5
-          </motion.h2>
+          </motion.p>
           <p className="text-sm text-gray-400 max-w-xs leading-relaxed">
             La tienda deportiva online #1 en Honduras.
             <br />

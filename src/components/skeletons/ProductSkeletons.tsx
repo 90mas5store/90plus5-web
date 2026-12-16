@@ -182,7 +182,7 @@ export const ProductCustomizationSkeleton = memo(ProductCustomizationSkeletonCom
 
 function CatalogPageSkeletonComponent() {
     return (
-        <main
+        <div
             style={{ paddingTop: 'calc(var(--header-height, 4.5rem) + 0.25rem)' }}
             className="min-h-dvh bg-[#07080a] text-white pb-24 relative overflow-hidden"
         >
@@ -210,7 +210,7 @@ function CatalogPageSkeletonComponent() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-6 sm:mt-8">
                 <ProductGridSkeleton count={8} />
             </div>
-        </main>
+        </div>
     );
 }
 

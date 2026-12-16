@@ -32,17 +32,15 @@ export default function WhatsAppButton() {
     return (
         <motion.button
             onClick={handleClick}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            whileHover={{ scale: 1.1 }}
+            whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.9 }}
-            className="fixed bottom-[calc(5.75rem_+_env(safe-area-inset-bottom))] right-4 md:bottom-6 md:right-6 z-40 p-3 md:p-4 bg-[#25D366] text-white rounded-full shadow-[0_4px_20px_rgba(37,211,102,0.4)] hover:shadow-[0_4px_30px_rgba(37,211,102,0.6)] active:scale-95 transition-all flex items-center justify-center group"
+            className="fixed bottom-[calc(5.75rem_+_env(safe-area-inset-bottom))] right-4 md:bottom-6 md:right-6 z-40 p-3 md:p-4 bg-[#25D366] text-white rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.45)] active:scale-95 transition-all flex items-center justify-center group"
             aria-label="Contactar por WhatsApp"
         >
             <WhatsAppIcon className="w-6 h-6 md:w-8 md:h-8" />
 
             {/* Tooltip opcional en Desktop */}
-            <span className="hidden md:block absolute right-full mr-4 px-3 py-1 bg-black/80 backdrop-blur-md text-white text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+            <span className="hidden md:block absolute right-full mr-4 px-3 py-1 bg-black/70 backdrop-blur-md border border-white/10 text-white text-xs font-bold rounded-tag opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                 ¿Ayuda con tu talla?
             </span>
         </motion.button>

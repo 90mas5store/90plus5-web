@@ -46,6 +46,7 @@ export function useTeamsManager() {
     const [formData, setFormData] = useState<TeamFormData>({
         name: '',
         slug: '',
+        seo_description: '',
         logo_url: '',
         country: '',
         league_id: '',
@@ -109,6 +110,7 @@ export function useTeamsManager() {
             setFormData({
                 name: editingTeam.name,
                 slug: editingTeam.slug || '',
+                seo_description: editingTeam.seo_description || '',
                 logo_url: editingTeam.logo_url || '',
                 country: editingTeam.country || '',
                 league_id: editingTeam.league_id || '',
@@ -121,6 +123,7 @@ export function useTeamsManager() {
             setFormData({
                 name: '',
                 slug: '',
+                seo_description: '',
                 logo_url: '',
                 country: '',
                 league_id: '',
@@ -143,6 +146,7 @@ export function useTeamsManager() {
             const payload = {
                 name: formData.name.trim(),
                 slug: formData.slug.trim(),
+                seo_description: formData.seo_description.trim() || null,
                 logo_url: formData.logo_url,
                 country: formData.country.trim(),
                 league_id: formData.league_id || null,

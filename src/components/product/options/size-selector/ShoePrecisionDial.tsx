@@ -111,14 +111,20 @@ export default function ShoePrecisionDial({
         });
     };
 
-    // Sincronizar cuando la talla cambia externamente (ej. desde la Calculadora CM)
+    // Sincronizar el foco cuando la talla cambia externamente (ej. desde la Calculadora CM):
+    // ajuste de estado durante el render; la animación del dial va en el efecto de abajo
+    const [lastSelectedIdx, setLastSelectedIdx] = useState(selectedIdx);
+    if (selectedIdx !== lastSelectedIdx) {
+        setLastSelectedIdx(selectedIdx);
+        if (selectedIdx >= 0) setFocusedIdx(selectedIdx);
+    }
+
     useEffect(() => {
         if (selectedIdx >= 0 && !dragRef.current.active) {
             const targetX = -selectedIdx * ITEM_PITCH;
             if (Math.abs(x.get() - targetX) > 1) {
                 activeAnimRef.current?.stop();
                 lastDetentIdxRef.current = selectedIdx;
-                setFocusedIdx(selectedIdx);
                 if (prefersReducedMotion) {
                     x.set(targetX);
                 } else {

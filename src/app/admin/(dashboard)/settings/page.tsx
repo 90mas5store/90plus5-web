@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import SettingsHeader from '@/components/admin/settings/SettingsHeader';
@@ -24,12 +24,13 @@ function SettingsContent() {
         isValidTab(initialTab) ? initialTab : 'admins'
     );
 
-    useEffect(() => {
-        const queryTab = searchParams.get('tab');
-        if (queryTab && isValidTab(queryTab)) {
-            setActiveTab(queryTab);
-        }
-    }, [searchParams]);
+    // Sincroniza la pestaña con ?tab= cuando cambia la URL (sin efecto)
+    const queryTab = searchParams.get('tab');
+    const [lastQueryTab, setLastQueryTab] = useState(queryTab);
+    if (queryTab !== lastQueryTab) {
+        setLastQueryTab(queryTab);
+        if (queryTab && isValidTab(queryTab)) setActiveTab(queryTab);
+    }
 
     return (
         <div className="space-y-4 sm:space-y-6">

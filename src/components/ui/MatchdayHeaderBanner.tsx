@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useClientValue } from '@/hooks/useClientValue';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Sparkles, ArrowRight, Flame, Trophy, Clock, ChevronLeft, ChevronRight } from "lucide-react";
@@ -8,6 +9,7 @@ import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { useLiveMatches, LiveMatchData, LiveGoalAlert } from "@/hooks/useLiveMatches";
 import { translateTeamNameToSpanish, translateTeamShortName, translateTeamAbbr } from "@/lib/teamNames";
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 
 const MatchCenterModal = dynamic(() => import("@/components/match/MatchCenterModal"), { ssr: false });
 
@@ -59,12 +61,15 @@ export default function MatchdayHeaderBanner() {
     return () => clearTimeout(timer);
   }, [goalQueue]);
 
-  // Soporte de apertura directa de Match Center vía URL (?match=equipo)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
+  // Soporte de apertura directa de Match Center vía URL (?match=equipo).
+  // Se resuelve una sola vez, cuando ya hay partidos cargados (ajuste durante el render).
+  const urlSearch = useClientValue(() => window.location.search, '');
+  const [deepLinkHandled, setDeepLinkHandled] = useState(false);
+  if (!deepLinkHandled && urlSearch && Object.keys(liveMatches).length > 0) {
+    setDeepLinkHandled(true);
+    const params = new URLSearchParams(urlSearch);
     const matchQuery = params.get('match') || params.get('partido');
-    if (matchQuery && Object.keys(liveMatches).length > 0) {
+    if (matchQuery) {
       const q = matchQuery.toLowerCase().trim();
       const found = Object.values(liveMatches).find(
         m => m.homeTeam.toLowerCase().includes(q) || m.awayTeam.toLowerCase().includes(q)
@@ -74,7 +79,7 @@ export default function MatchdayHeaderBanner() {
         setIsModalOpen(true);
       }
     }
-  }, [liveMatches]);
+  }
 
   const rawEntries = Object.entries(liveMatches);
 
@@ -186,12 +191,10 @@ export default function MatchdayHeaderBanner() {
     return () => clearInterval(interval);
   }, [matchItems.length, isMultiple, isHovered]);
 
-  // Protección de índice si cambia el número de partidos
-  useEffect(() => {
-    if (currentMatchIndex >= matchItems.length && matchItems.length > 0) {
-      setCurrentMatchIndex(0);
-    }
-  }, [matchItems.length, currentMatchIndex]);
+  // Protección de índice si cambia el número de partidos (ajuste durante el render)
+  if (currentMatchIndex >= matchItems.length && matchItems.length > 0) {
+    setCurrentMatchIndex(0);
+  }
 
   const currentGoal = goalQueue[0] || null;
 
@@ -394,7 +397,7 @@ export default function MatchdayHeaderBanner() {
                 {(activeItem.hasHomeInDb || activeItem.hasAwayInDb) && (
                   <Link
                     href={activeItem.storeTeamId
-                      ? `/catalogo?equipo=${encodeURIComponent(activeItem.storeTeamId)}`
+                      ? buildCatalogHref({ equipo: activeItem.storeTeamId })
                       : `/catalogo?query=${encodeURIComponent(activeItem.storeTeamName)}`}
                     className="inline-flex items-center justify-center h-8 px-3.5 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs tracking-tight shadow-sm active:scale-95 whitespace-nowrap cursor-pointer transition-all gap-1.5"
                   >
@@ -462,7 +465,7 @@ export default function MatchdayHeaderBanner() {
               <div className="shrink-0 flex items-center h-7">
                 <Link
                   href={activeItem.storeTeamId
-                    ? `/catalogo?equipo=${encodeURIComponent(activeItem.storeTeamId)}`
+                    ? buildCatalogHref({ equipo: activeItem.storeTeamId })
                     : `/catalogo?query=${encodeURIComponent(activeItem.storeTeamName)}`}
                   className="inline-flex items-center justify-center h-7 px-2.5 rounded-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-300 font-bold text-[10px] tracking-tight active:scale-95 transition-all shadow-sm gap-1"
                 >

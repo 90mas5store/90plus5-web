@@ -786,7 +786,7 @@ export default function ProductVariantsSection({
                                                             No hay tallas en la categoría seleccionada ({activeTab === 'clothing' ? 'Ropa' : 'Calzado'}).
                                                         </p>
                                                         <p className="text-[11px] text-gray-600 mt-1">
-                                                            Haz clic en "+ Crear Talla" para añadir una nueva medida.
+                                                            Haz clic en &ldquo;+ Crear Talla&rdquo; para añadir una nueva medida.
                                                         </p>
                                                     </div>
                                                 );

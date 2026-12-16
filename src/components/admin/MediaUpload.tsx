@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Loader2, UploadCloud, X, Image as ImageIcon, Film } from "lucide-react";
 import Image from "next/image";
 import { toast } from "react-hot-toast";
+import { uploadToStorage } from "@/lib/images/uploadToStorage";
 
 interface MediaUploadProps {
     value?: string;
@@ -27,19 +28,8 @@ export default function MediaUpload({ value, onChange, onRemove, type = 'both', 
             const file = acceptedFiles[0];
             if (!file) return;
 
-            const fileExt = file.name.split('.').pop();
-            const fileName = `${Math.random().toString(36).substring(2)}_${Date.now()}.${fileExt}`;
-            const filePath = `banners/${fileName}`;
-
-            const { error: uploadError } = await supabase.storage
-                .from('products') // Usamos el bucket de products o creamos uno de 'banners'? Por simplicidad products funciona si es público.
-                .upload(filePath, file);
-
-            if (uploadError) throw uploadError;
-
-            const { data: { publicUrl } } = supabase.storage
-                .from('products')
-                .getPublicUrl(filePath);
+            // Imágenes: también genera sus versiones optimizadas; videos se suben tal cual
+            const publicUrl = await uploadToStorage(supabase, file, { folder: 'banners' });
 
             onChange(publicUrl);
         } catch (error) {

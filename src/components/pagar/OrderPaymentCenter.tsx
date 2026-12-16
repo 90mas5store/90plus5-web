@@ -338,7 +338,7 @@ export default function OrderPaymentCenter({
     };
 
     return (
-        <main className="min-h-dvh bg-[#07080a] text-white pt-24 pb-16 px-4 sm:px-6 relative overflow-hidden">
+        <div className="min-h-dvh bg-[#07080a] text-white pt-24 pb-16 px-4 sm:px-6 relative overflow-hidden">
             {/* Ambient glow sutil */}
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[640px] h-[360px] bg-primary/[0.04] blur-[140px] -z-10 pointer-events-none" />
 
@@ -939,6 +939,6 @@ export default function OrderPaymentCenter({
                 onFailure={handle3DSFailure}
                 onCancel={handle3DSCancel}
             />
-        </main>
+        </div>
     );
 }

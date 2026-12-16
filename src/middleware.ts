@@ -8,6 +8,8 @@ import {
     getRateLimitHeaders,
     getRateLimitTierForPath
 } from '@/lib/rateLimit'
+import { SITE_URL, PRODUCTION_URL, SITE_CONFIG } from '@/lib/config/site'
+import { buildCatalogHref, readCatalogParams, CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes'
 
 /**
  * 🔐 Verifica si un usuario está en la whitelist de admins usando Service Role.
@@ -74,15 +76,15 @@ function isOriginAllowed(origin: string | null, req?: NextRequest): boolean {
     }
 
     // 3. Orígenes explícitamente permitidos por env o defecto
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://90mas5.store').replace(/\/$/, '');
+    const siteUrl = SITE_URL;
     const allowedFromEnv = process.env.ALLOWED_ORIGINS
         ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim().replace(/\/$/, ''))
         : [];
 
     const defaultAllowedOrigins = [
         siteUrl,
-        'https://90mas5.store',
-        'https://www.90mas5.store',
+        PRODUCTION_URL,
+        `https://www.${SITE_CONFIG.domain}`,
         ...allowedFromEnv,
     ];
 
@@ -101,7 +103,7 @@ function isOriginAllowed(origin: string | null, req?: NextRequest): boolean {
 }
 
 function getCorsHeaders(origin: string | null): Record<string, string> {
-    const allowedOrigin = origin || process.env.NEXT_PUBLIC_SITE_URL || 'https://90mas5.store';
+    const allowedOrigin = origin || SITE_URL;
     return {
         'Access-Control-Allow-Origin': allowedOrigin,
         'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
@@ -112,6 +114,16 @@ function getCorsHeaders(origin: string | null): Record<string, string> {
 }
 
 export async function middleware(req: NextRequest) {
+    // 🔀 URLs limpias: /catalogo?equipo=real-madrid → 301 → /camisetas/real-madrid
+    // (conserva el resto de filtros como query; UUIDs y búsquedas se quedan en /catalogo)
+    if (req.nextUrl.pathname === CATALOG_BASE_PATH) {
+        const href = buildCatalogHref(readCatalogParams(req.nextUrl.searchParams))
+        if (!href.startsWith(`${CATALOG_BASE_PATH}?`) && href !== CATALOG_BASE_PATH) {
+            return NextResponse.redirect(new URL(href, req.url), 301)
+        }
+        return NextResponse.next()
+    }
+
     let res = NextResponse.next()
     const origin = req.headers.get('origin');
 
@@ -226,9 +238,10 @@ export async function middleware(req: NextRequest) {
 // ⚡ Configuración del Matcher
 export const config = {
     matcher: [
-        // Matcher combinado: Rutas Admin + API
+        // Matcher combinado: Rutas Admin + API + redirección a URLs limpias del catálogo
         '/admin/:path*',
-        '/api/:path*'
+        '/api/:path*',
+        '/catalogo'
     ],
 }
 

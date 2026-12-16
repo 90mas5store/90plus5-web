@@ -6,6 +6,7 @@ import { Shirt, Sparkles, ChevronRight, Tag } from "lucide-react";
 import type { LiveMatchData } from "@/hooks/useLiveMatches";
 import type { Product } from "@/lib/types";
 import ProductImage from "@/components/ProductImage";
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 
 interface MatchCommercialBannerProps {
   match: LiveMatchData;
@@ -207,7 +208,7 @@ function MatchCommercialBannerComponent({
             <Link
               href={
                 currentTeamId
-                  ? `/catalogo?equipo=${encodeURIComponent(currentTeamId)}`
+                  ? buildCatalogHref({ equipo: currentTeamId })
                   : `/catalogo?query=${encodeURIComponent(currentTeamName)}`
               }
               onClick={onClose}

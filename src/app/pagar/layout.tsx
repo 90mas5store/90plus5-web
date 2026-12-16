@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { SITE_CONFIG } from '@/lib/config/site';
 
 export const metadata: Metadata = {
-    title: 'Pagar Pedido | 90+5 Store',
+    title: { default: 'Pagar pedido', template: `%s | ${SITE_CONFIG.name}` },
     description: 'Completa el pago o abona al saldo de tu pedido con tarjeta o transferencia bancaria.',
     robots: { index: false, follow: false },
 };

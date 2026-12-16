@@ -16,6 +16,7 @@ import {
     Megaphone,
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
+import { DEFAULT_SEASON_SETTINGS, defaultSeasonTitle, shortenSeason } from '@/lib/config/seasonDefaults';
 
 interface SeasonConfig {
     season: string;
@@ -32,15 +33,7 @@ export default function AdminSeasonSettingsPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
-    const [form, setForm] = useState<SeasonConfig>({
-        season: '2026/27',
-        seasonShort: '26/27',
-        badge: 'NOVEDADES',
-        title: 'Equipaciones 2026/27',
-        subtitle: 'Versión Jugador y Aficionado bajo pedido con personalización oficial.',
-        buttonText: 'Explorar Catálogo',
-        updated_at: null,
-    });
+    const [form, setForm] = useState<SeasonConfig>({ ...DEFAULT_SEASON_SETTINGS, updated_at: null });
 
     const loadConfig = useCallback(async () => {
         setLoading(true);
@@ -51,11 +44,11 @@ export default function AdminSeasonSettingsPage() {
             if (data.season) {
                 setForm({
                     season: data.season,
-                    seasonShort: data.seasonShort || '26/27',
-                    badge: data.badge || 'NOVEDADES',
-                    title: data.title || `Equipaciones ${data.season}`,
-                    subtitle: data.subtitle || 'Versión Jugador y Aficionado bajo pedido con personalización oficial.',
-                    buttonText: data.buttonText || 'Explorar Catálogo',
+                    seasonShort: data.seasonShort || shortenSeason(data.season),
+                    badge: data.badge || DEFAULT_SEASON_SETTINGS.badge,
+                    title: data.title || defaultSeasonTitle(data.season),
+                    subtitle: data.subtitle || DEFAULT_SEASON_SETTINGS.subtitle,
+                    buttonText: data.buttonText || DEFAULT_SEASON_SETTINGS.buttonText,
                     updated_at: data.updated_at,
                 });
             }
@@ -73,15 +66,21 @@ export default function AdminSeasonSettingsPage() {
 
     const handleSeasonChange = (newSeason: string) => {
         // Autogenerar abreviatura si coincide con formato YYYY/YY
-        const match = newSeason.match(/^20(\d{2})[\/\-_](\d{2})$/);
-        const autoShort = match ? `${match[1]}/${match[2]}` : form.seasonShort;
+        const shortened = shortenSeason(newSeason);
+        const autoShort = shortened !== newSeason ? shortened : form.seasonShort;
 
-        setForm((prev) => ({
-            ...prev,
-            season: newSeason,
-            seasonShort: autoShort,
-            title: prev.title.startsWith('Equipaciones') ? `Equipaciones ${newSeason}` : prev.title,
-        }));
+        setForm((prev) => {
+            // El título sigue a la temporada mientras sea un título automático
+            // (el por defecto o "Equipaciones …"); si el admin lo personalizó, se respeta.
+            const isAutoTitle =
+                prev.title === defaultSeasonTitle(prev.season) || prev.title.startsWith('Equipaciones');
+            return {
+                ...prev,
+                season: newSeason,
+                seasonShort: autoShort,
+                title: isAutoTitle ? defaultSeasonTitle(newSeason.trim()) : prev.title,
+            };
+        });
     };
 
     const handleSave = async (e: React.FormEvent) => {
@@ -178,7 +177,7 @@ export default function AdminSeasonSettingsPage() {
                                         type="text"
                                         value={form.season}
                                         onChange={(e) => handleSeasonChange(e.target.value)}
-                                        placeholder="Ej. 2026/27 o 2027/28"
+                                        placeholder="Formato AAAA/AA"
                                         required
                                         className="w-full bg-neutral-800/80 border border-neutral-700/80 rounded-xl px-4 py-3 text-white focus:border-primary focus:ring-1 focus:ring-primary outline-none text-sm transition-all"
                                     />
@@ -195,7 +194,7 @@ export default function AdminSeasonSettingsPage() {
                                         type="text"
                                         value={form.seasonShort}
                                         onChange={(e) => setForm((p) => ({ ...p, seasonShort: e.target.value }))}
-                                        placeholder="Ej. 26/27"
+                                        placeholder="Formato AA/AA"
                                         required
                                         className="w-full bg-neutral-800/80 border border-neutral-700/80 rounded-xl px-4 py-3 text-white focus:border-primary focus:ring-1 focus:ring-primary outline-none text-sm transition-all"
                                     />

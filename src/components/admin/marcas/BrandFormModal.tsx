@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Save, Loader2 } from 'lucide-react';
 import LogoUpload from '@/components/admin/LogoUpload';
 import { Brand, BrandFormData } from './types';
+import SeoDescriptionField from '@/components/admin/SeoDescriptionField';
 
 interface BrandFormModalProps {
     isOpen: boolean;
@@ -95,6 +96,14 @@ export function BrandFormModal({
                                         placeholder="ej: nike"
                                     />
                                 </div>
+
+                                {/* Texto SEO de la página limpia (vacío = automático) */}
+                                <SeoDescriptionField
+                                    value={formData.seo_description}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, seo_description: v }))}
+                                    entityKey="marca"
+                                    slug={formData.slug}
+                                />
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>

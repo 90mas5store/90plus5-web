@@ -57,7 +57,7 @@ export function getPixelPayAppUrl(): string {
  */
 export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): string {
     const baseUrl = getPixelPayHostedEndpoint();
-    const siteUrl = (SITE_URL || 'https://90mas5.store').replace(/\/$/, '');
+    const siteUrl = SITE_URL;
 
     // Separar nombre y apellido del cliente
     const nameParts = params.customer.name.trim().split(/\s+/);

@@ -1,18 +1,18 @@
 import { Metadata } from "next";
-import { SITE_URL } from "@/lib/config/site";
+import { buildMetadata } from "@/lib/seo/buildMetadata";
+import { formatLegalDate } from "@/lib/config/site";
 
-export const metadata: Metadata = {
-  title: "Política de Privacidad",
-  description:
-    "Conoce cómo 90+5 Store recopila, usa y protege tu información personal. Política de privacidad actualizada.",
-  alternates: { canonical: `${SITE_URL}/legal/privacidad` },
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Política de privacidad",
+  description: "Conoce cómo 90+5 Store recopila, usa y protege tu información personal.",
+  path: "/legal/privacidad",
+});
 
 export default function PrivacidadPage() {
     return (
         <article>
             <h1>Política de Privacidad</h1>
-            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: Diciembre 2026</p>
+            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: {formatLegalDate()}</p>
 
             <h2>1. Información que Recopilamos</h2>
             <p>

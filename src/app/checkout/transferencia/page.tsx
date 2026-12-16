@@ -30,7 +30,7 @@ function TransferenciaContent() {
   };
 
   return (
-    <main className="min-h-dvh bg-black text-white flex flex-col items-center justify-center px-6 py-20">
+    <div className="min-h-dvh bg-black text-white flex flex-col items-center justify-center px-6 py-20">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -70,7 +70,7 @@ function TransferenciaContent() {
           ← Volver al catálogo
         </button>
       </motion.div>
-    </main>
+    </div>
   );
 }
 

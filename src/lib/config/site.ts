@@ -1,7 +1,3 @@
-
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://90mas5.store";
-
 export const SITE_CONFIG = {
   name: "90+5 Store",
   nameShort: "90+5",
@@ -12,9 +8,38 @@ export const SITE_CONFIG = {
   country: "Honduras",
   location: "Tegucigalpa, Honduras",
   priceRange: "HNL 350 - HNL 900",
-  currentSeason: "2026/27",
-  currentSeasonShort: "26/27",
 } as const;
+
+/** Dominio canónico de producción, derivado de SITE_CONFIG.domain (única fuente). */
+export const PRODUCTION_URL = `https://${SITE_CONFIG.domain}`;
+
+const LOCAL_HOST_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?/i;
+
+/**
+ * Resuelve la URL pública del sitio.
+ * - Usa NEXT_PUBLIC_SITE_URL si está definida.
+ * - Nunca permite una URL local (localhost) en un despliegue de producción de Vercel:
+ *   en ese caso cae al dominio canónico. Esto protege canonical, sitemap, robots,
+ *   imágenes OG, links de correos y URLs de retorno de pagos.
+ */
+export function resolveSiteUrl(env: Record<string, string | undefined> = process.env): string {
+  const raw = (env.NEXT_PUBLIC_SITE_URL || "").trim().replace(/\/+$/, "");
+  const isProduction =
+    env.VERCEL_ENV === "production" ||
+    env.NEXT_PUBLIC_VERCEL_ENV === "production" ||
+    (env.NODE_ENV === "production" && Boolean(env.VERCEL));
+
+  if (raw && !(isProduction && LOCAL_HOST_PATTERN.test(raw))) return raw;
+  return PRODUCTION_URL;
+}
+
+export const SITE_URL = resolveSiteUrl({
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  VERCEL_ENV: process.env.VERCEL_ENV,
+  NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV,
+  NODE_ENV: process.env.NODE_ENV,
+  VERCEL: process.env.VERCEL,
+});
 
 export const CONTACT = {
   email: "contacto@90mas5.store",
@@ -36,4 +61,46 @@ export const SOCIAL_LINKS = {
 export const SEO = {
   googleVerification: "CzTKVzB0AjaAMCpZbKFoVnPrICCmgkyRV70C5sJO8Qo",
   themeColor: "#E50914",
+  /** Imagen por defecto para compartir (1200×630, JPG). */
+  defaultOgImage: "/og-image.jpg",
+  defaultOgImageAlt: "90+5 Store - Tienda Deportiva en Honduras",
+  /** Título y descripción de la portada (también son los valores por defecto del sitio). */
+  homeTitle: "90+5 Store | Camisetas de Fútbol en Honduras · Tienda Deportiva en Tegucigalpa",
+  homeDescription:
+    "Camisetas de fútbol oficiales versión jugador y aficionado en Honduras. Personalización con dorsal y parches oficiales, pedidos desde Tegucigalpa y envíos seguros a los 18 departamentos.",
+  /** H1 de la portada: la consulta principal que queremos posicionar. */
+  homeH1: "Camisetas de fútbol oficiales en Honduras · Tienda deportiva en Tegucigalpa",
+  /** H1 por defecto del catálogo cuando no hay filtro activo. */
+  catalogH1: "Camisetas de fútbol y ropa deportiva en Honduras",
+  /** Sufijo geográfico para títulos de listados filtrados. */
+  geoSuffix: "en Honduras",
 } as const;
+
+/**
+ * Fecha de última revisión de los textos legales (fecha legal, no temporada).
+ * Única fuente para las 3 páginas legales; se muestra formateada ("diciembre de 2026").
+ */
+export const LEGAL = {
+  lastUpdated: "2026-12-01",
+} as const;
+
+export function formatLegalDate(isoDate: string = LEGAL.lastUpdated): string {
+  const formatted = new Intl.DateTimeFormat("es-HN", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${isoDate}T00:00:00Z`)
+  );
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
+/**
+ * Política de pedidos (venta bajo pedido). Única fuente para textos que
+ * mencionan el tiempo de llegada.
+ */
+export const ORDER_POLICY = {
+  leadTimeWeeks: { min: 3, max: 5 },
+} as const;
+
+/** "3 a 5 semanas" */
+export function formatLeadTime(): string {
+  const { min, max } = ORDER_POLICY.leadTimeWeeks;
+  return `${min} a ${max} semanas`;
+}

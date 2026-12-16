@@ -37,6 +37,7 @@ export function useBrandsManager() {
     const [formData, setFormData] = useState<BrandFormData>({
         name: '',
         slug: '',
+        seo_description: '',
         logo_url: '',
         active: true,
         sort_order: 0,
@@ -78,6 +79,7 @@ export function useBrandsManager() {
             setFormData({
                 name: editingBrand.name,
                 slug: editingBrand.slug || '',
+                seo_description: editingBrand.seo_description || '',
                 logo_url: editingBrand.logo_url || '',
                 active: editingBrand.active,
                 sort_order: editingBrand.sort_order ?? 0,
@@ -86,6 +88,7 @@ export function useBrandsManager() {
             setFormData({
                 name: '',
                 slug: '',
+                seo_description: '',
                 logo_url: '',
                 active: true,
                 sort_order: brands.length + 1,
@@ -114,6 +117,7 @@ export function useBrandsManager() {
             const payload = {
                 name: formData.name.trim(),
                 slug,
+                seo_description: formData.seo_description.trim() || null,
                 logo_url: formData.logo_url || null,
                 active: formData.active,
                 sort_order: formData.sort_order,

@@ -102,7 +102,7 @@ export default function HeroShowcaseSettingsModal({ isOpen, onClose }: HeroShowc
                                 Textos & Elementos del Hero
                             </h2>
                             <p className="text-xs text-white/50">
-                                Personaliza la píldora interactiva sobre la imagen, tallas, confianza y botones.
+                                Personaliza el acceso rápido sobre la imagen, tallas, aviso de confianza y botón secundario.
                             </p>
                         </div>
                     </div>
@@ -128,7 +128,7 @@ export default function HeroShowcaseSettingsModal({ isOpen, onClose }: HeroShowc
                                 <div className="flex items-center gap-2">
                                     <ShoppingBag className="w-4 h-4 text-emerald-400" />
                                     <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-wider">
-                                        Píldora Interactiva (Sobre la Imagen)
+                                        Acceso rápido (sobre la imagen)
                                     </h3>
                                 </div>
                                 <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-bold select-none text-white/70">
@@ -141,18 +141,21 @@ export default function HeroShowcaseSettingsModal({ isOpen, onClose }: HeroShowc
                                     <span>Activa</span>
                                 </label>
                             </div>
+                            <p className="text-[11px] text-white/50 -mt-2">
+                                Tarjeta de vidrio a la derecha del hero en PC. Solo aparece si el banner no tiene imagen decorativa. En móvil hay un chip arriba a la derecha que muestra la versión, o esta línea superior si las especificaciones están apagadas.
+                            </p>
 
                             {settings.showQuickTag && (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                                     <div>
                                         <label className="block text-[11px] font-bold text-white/60 mb-1.5 uppercase">
-                                            Badge / Estado Superior
+                                            Línea superior (texto pequeño)
                                         </label>
                                         <input
                                             type="text"
                                             value={settings.quickTagBadge}
                                             onChange={(e) => setSettings({ ...settings, quickTagBadge: e.target.value })}
-                                            placeholder="Ej. Colección Oficial o En Stock"
+                                            placeholder="Ej. Colección Oficial (sin años de temporada)"
                                             className="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-primary outline-none"
                                         />
                                     </div>

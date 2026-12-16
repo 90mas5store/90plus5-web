@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useLocalStorageValue } from './useLocalStorageValue';
 
 const RECENT_KEY = '90plus5_recent_searches';
 const MAX_RECENT = 6;
@@ -46,62 +47,42 @@ export function trackSearchAnalytics(term: string, resultsCount?: number, option
     }
 }
 
-function getStoredSearches(): string[] {
-    if (typeof window === 'undefined') return [];
+function parseSearches(raw: string | null): string[] {
+    if (!raw) return [];
     try {
-        return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : [];
     } catch {
         return [];
     }
 }
 
 export function useRecentSearches() {
-    const [recentSearches, setRecentSearches] = useState<string[]>([]);
-
-    useEffect(() => {
-        setRecentSearches(getStoredSearches());
-    }, []);
+    // Lectura reactiva de localStorage (sin setState en efectos)
+    const [raw, setRaw] = useLocalStorageValue(RECENT_KEY);
+    const recentSearches = useMemo(() => parseSearches(raw), [raw]);
 
     const saveSearch = useCallback((term: string, resultsCount?: number, options?: TrackSearchOptions) => {
         if (typeof window === 'undefined' || !term.trim()) return;
         const cleanTerm = term.trim();
-        const current = getStoredSearches().filter(
+        const current = recentSearches.filter(
             (s) => s.toLowerCase() !== cleanTerm.toLowerCase()
         );
-        const updated = [cleanTerm, ...current].slice(0, MAX_RECENT);
-        try {
-            localStorage.setItem(RECENT_KEY, JSON.stringify(updated));
-            setRecentSearches(updated);
-        } catch {
-            // ignore localStorage quota errors
-        }
+        setRaw(JSON.stringify([cleanTerm, ...current].slice(0, MAX_RECENT)));
 
         trackSearchAnalytics(cleanTerm, resultsCount, options);
-    }, []);
+    }, [recentSearches, setRaw]);
 
     const removeSearch = useCallback((term: string) => {
         if (typeof window === 'undefined') return;
         const cleanTerm = term.trim().toLowerCase();
-        const current = getStoredSearches().filter(
-            (s) => s.toLowerCase() !== cleanTerm
-        );
-        try {
-            localStorage.setItem(RECENT_KEY, JSON.stringify(current));
-            setRecentSearches(current);
-        } catch {
-            // ignore
-        }
-    }, []);
+        setRaw(JSON.stringify(recentSearches.filter((s) => s.toLowerCase() !== cleanTerm)));
+    }, [recentSearches, setRaw]);
 
     const clearSearches = useCallback(() => {
         if (typeof window === 'undefined') return;
-        try {
-            localStorage.removeItem(RECENT_KEY);
-            setRecentSearches([]);
-        } catch {
-            // ignore
-        }
-    }, []);
+        setRaw(null);
+    }, [setRaw]);
 
     return {
         recentSearches,

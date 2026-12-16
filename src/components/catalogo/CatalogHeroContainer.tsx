@@ -6,6 +6,7 @@ import { ChevronRight, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { m as motion, AnimatePresence } from "@/lib/motion";
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 
 interface Props {
     categorySlug?: string | null;
@@ -187,7 +188,7 @@ export default function CatalogHeroContainer({
                                 <ChevronRight size={12} className="text-white/40 flex-shrink-0" />
                                 {leagueName || teamName ? (
                                     <Link
-                                        href={`/catalogo?categoria=${encodeURIComponent(categorySlug || '')}`}
+                                        href={buildCatalogHref({ categoria: categorySlug || '' })}
                                         onClick={(e) => {
                                             if (onClearLeague) {
                                                 e.preventDefault();

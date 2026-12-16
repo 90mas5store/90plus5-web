@@ -2,10 +2,9 @@
 
 import { useState, useRef, useCallback } from "react";
 import Link from "next/link";
-import { Star, Flame, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Product } from "@/lib/types";
 import ProductCard from "@/components/ui/ProductCard";
-import { usePrefersReducedMotion } from "@/hooks/useOptimization";
 import useToastMessage from "@/hooks/useToastMessage";
 
 interface HomeProductCarouselProps {
@@ -21,7 +20,6 @@ export default function HomeProductCarousel({
     const [activeTab, setActiveTab] = useState<TabType>("destacados");
 
     const scrollContainerRef = useRef<HTMLDivElement>(null);
-    const prefersReducedMotion = usePrefersReducedMotion();
     const toast = useToastMessage();
 
     const scroll = useCallback((direction: "left" | "right") => {
@@ -46,36 +44,34 @@ export default function HomeProductCarousel({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5 sm:mb-7">
                 <div>
                     {/* Conmutador de Pestañas: Destacados vs Más Vendidos */}
-                    <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/10 w-fit mb-3">
+                    <div className="flex items-center gap-1 p-1 rounded-control bg-white/[0.04] border border-white/10 w-fit mb-3">
                         <button
                             onClick={() => setActiveTab("destacados")}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-tag text-xs font-bold transition-all cursor-pointer ${
                                 activeTab === "destacados"
-                                    ? "bg-white text-black shadow-md"
-                                    : "text-white/60 hover:text-white"
+                                    ? "bg-white text-black"
+                                    : "text-white/80 hover:text-white"
                             }`}
                         >
-                            <Star className={`w-3.5 h-3.5 ${activeTab === "destacados" ? "text-primary fill-primary" : "text-white/50"}`} />
-                            <span>Selección 90+5</span>
+                            Selección 90+5
                         </button>
 
                         <button
                             onClick={() => setActiveTab("bestsellers")}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-tag text-xs font-bold transition-all cursor-pointer ${
                                 activeTab === "bestsellers"
-                                    ? "bg-white text-black shadow-md"
-                                    : "text-white/60 hover:text-white"
+                                    ? "bg-white text-black"
+                                    : "text-white/80 hover:text-white"
                             }`}
                         >
-                            <Flame className={`w-3.5 h-3.5 ${activeTab === "bestsellers" ? "text-amber-500 fill-amber-500" : "text-white/50"}`} />
-                            <span>Más Vendidos</span>
+                            Más Vendidos
                         </button>
                     </div>
 
                     <h2 className="text-xl sm:text-3xl font-black text-white tracking-tight">
                         {activeTab === "destacados" ? "Prendas Seleccionadas por 90+5" : "Los Más Pedidos en Todo Honduras"}
                     </h2>
-                    <p className="text-white/60 text-xs sm:text-sm font-medium mt-1">
+                    <p className="text-white/80 text-xs sm:text-sm font-medium mt-1">
                         {activeTab === "destacados"
                             ? "Piezas icónicas, ediciones especiales y camisetas de máxima demanda."
                             : "Las equipaciones favoritas elegidas por nuestros clientes este mes."}
@@ -88,14 +84,14 @@ export default function HomeProductCarousel({
                         <button
                             onClick={() => scroll("left")}
                             aria-label="Desplazar a la izquierda"
-                            className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center transition-colors active:scale-90"
+                            className="w-9 h-9 rounded-control bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center transition-colors active:scale-90"
                         >
                             <ChevronLeft className="w-4 h-4" />
                         </button>
                         <button
                             onClick={() => scroll("right")}
                             aria-label="Desplazar a la derecha"
-                            className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center transition-colors active:scale-90"
+                            className="w-9 h-9 rounded-control bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center transition-colors active:scale-90"
                         >
                             <ChevronRight className="w-4 h-4" />
                         </button>
@@ -103,10 +99,9 @@ export default function HomeProductCarousel({
 
                     <Link
                         href={activeTab === "destacados" ? "/catalogo" : "/catalogo?orden=top_sellers"}
-                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white hover:text-primary transition-colors py-1.5 px-3 rounded-lg hover:bg-white/5 group"
+                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white hover:text-primary transition-colors py-1.5 px-3 rounded-control hover:bg-white/5 group"
                     >
-                        <span>Ver Colección Completa</span>
-                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                        <span>Ver Colección Completa →</span>
                     </Link>
                 </div>
             </div>
@@ -124,7 +119,6 @@ export default function HomeProductCarousel({
                         <ProductCard
                             item={product}
                             topSeller={activeTab === "bestsellers"}
-                            enableGlow={!prefersReducedMotion}
                             onPress={() => toast.loading("Cargando personalización...")}
                         />
                     </div>

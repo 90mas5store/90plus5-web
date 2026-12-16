@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Upload, X, Loader2, Image as ImageIcon, Shield, Link as LinkIcon } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
+import { uploadToStorage } from '@/lib/images/uploadToStorage';
 
 interface LogoUploadProps {
     value?: string;
@@ -56,25 +57,10 @@ export default function LogoUpload({
 
         setIsUploading(true);
         try {
-            const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-            const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(2)}.${ext}`;
+            const publicUrl = await uploadToStorage(supabase, file, { folder });
 
-            const { error: uploadError } = await supabase.storage
-                .from('products')
-                .upload(fileName, file, {
-                    cacheControl: '3600',
-                    upsert: false,
-                    contentType: file.type || 'image/png',
-                });
-
-            if (uploadError) throw uploadError;
-
-            const { data } = supabase.storage
-                .from('products')
-                .getPublicUrl(fileName);
-
-            onChange(data.publicUrl);
-            setUrlInput(data.publicUrl);
+            onChange(publicUrl);
+            setUrlInput(publicUrl);
             toast.success('Logo subido exitosamente');
         } catch (err: any) {
             console.error('Error subiendo logo:', err);

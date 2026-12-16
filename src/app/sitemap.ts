@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { SITE_URL } from '@/lib/config/site'
+import { catalogPathFor, isPathSlug, type CatalogPrimaryKey } from '@/lib/seo/catalogRoutes'
 
 const BASE_URL = SITE_URL
 
@@ -28,15 +29,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }
 
         // 2. Productos activos (Prioridad máxima después del inicio)
-        const { data: products } = await supabase
+        const { data: products, error: productsError } = await supabase
             .from('products')
-            .select('slug, updated_at, featured, image_url')
-            .eq('active', true);
+            .select('id, slug, created_at, featured, image_url, team_id, league_id, category_id, brand_id')
+            .eq('active', true)
+            .is('deleted_at', null);
+        // Un error aquí deja el sitemap sin productos: que quede registrado
+        if (productsError) console.error('[sitemap] Error consultando productos:', productsError.message);
 
         const productRoutes: MetadataRoute.Sitemap = (products || [])
             .filter((p: any) => Boolean(p.slug))
             .map((product: any) => {
-                const lastMod = product.updated_at ? new Date(product.updated_at) : new Date();
+                // products no tiene updated_at: se usa created_at (antes la consulta fallaba y no salía ningún producto)
+                const lastMod = product.created_at ? new Date(product.created_at) : new Date();
                 return {
                     url: `${BASE_URL}/producto/${product.slug}`,
                     lastModified: isNaN(lastMod.getTime()) ? new Date() : lastMod,
@@ -48,75 +53,51 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                 };
             });
 
-        // 3. Páginas de categoría (/catalogo?categoria=...)
-        const { data: categories } = await supabase
-            .from('categories')
-            .select('slug')
-            .is('deleted_at', null);
+        // 3–6. Páginas limpias de equipo, liga, categoría y marca (/camisetas/x, /ligas/x…).
+        // Solo las que tienen productos activos: una página vacía es contenido "pobre" para Google.
+        const productsByEntity: Record<CatalogPrimaryKey, Set<string>> = {
+            equipo: new Set((products || []).map((p: any) => p.team_id).filter(Boolean)),
+            liga: new Set((products || []).map((p: any) => p.league_id).filter(Boolean)),
+            // (abajo se suman las ligas asignadas vía product_leagues)
+            categoria: new Set((products || []).map((p: any) => p.category_id).filter(Boolean)),
+            marca: new Set((products || []).map((p: any) => p.brand_id).filter(Boolean)),
+        };
 
-        const categoryRoutes: MetadataRoute.Sitemap = (categories || [])
-            .filter((c: any) => Boolean(c.slug))
-            .map((cat: any) => ({
-                url: `${BASE_URL}/catalogo?categoria=${encodeURIComponent(cat.slug)}`,
-                lastModified: new Date(),
-                changeFrequency: 'weekly',
-                priority: 0.75,
-            }));
+        // Ligas asignadas a productos activos vía la tabla intermedia product_leagues
+        const activeProductIds = new Set((products || []).map((p: any) => p.id));
+        const { data: productLeagues } = await supabase.from('product_leagues').select('product_id, league_id');
+        (productLeagues || []).forEach((pl: any) => {
+            if (activeProductIds.has(pl.product_id)) productsByEntity.liga.add(pl.league_id);
+        });
 
-        // 4. Páginas de equipos (/catalogo?equipo=...)
-        const { data: teams } = await supabase
-            .from('teams')
-            .select('slug')
-            .is('deleted_at', null);
+                const ENTITY_SOURCES: { key: CatalogPrimaryKey; table: string; priority: number }[] = [
+            { key: 'categoria', table: 'categories', priority: 0.8 },
+            { key: 'equipo', table: 'teams', priority: 0.8 },
+            { key: 'liga', table: 'leagues', priority: 0.75 },
+            { key: 'marca', table: 'brands', priority: 0.7 },
+        ];
 
-        const teamRoutes: MetadataRoute.Sitemap = (teams || [])
-            .filter((t: any) => Boolean(t.slug))
-            .map((team: any) => ({
-                url: `${BASE_URL}/catalogo?equipo=${encodeURIComponent(team.slug)}`,
-                lastModified: new Date(),
-                changeFrequency: 'weekly',
-                priority: 0.75,
-            }));
-
-        // 5. Páginas de liga (/catalogo?liga=...)
-        const { data: leagues } = await supabase
-            .from('leagues')
-            .select('slug')
-            .is('deleted_at', null);
-
-        const leagueRoutes: MetadataRoute.Sitemap = (leagues || [])
-            .filter((l: any) => Boolean(l.slug))
-            .map((league: any) => ({
-                url: `${BASE_URL}/catalogo?liga=${encodeURIComponent(league.slug)}`,
-                lastModified: new Date(),
-                changeFrequency: 'weekly',
-                priority: 0.7,
-            }));
-
-        // 6. Páginas de marcas (/catalogo?marca=...)
-        const { data: brands } = await supabase
-            .from('brands')
-            .select('slug')
-            .eq('active', true)
-            .is('deleted_at', null);
-
-        const brandRoutes: MetadataRoute.Sitemap = (brands || [])
-            .filter((b: any) => Boolean(b.slug))
-            .map((brand: any) => ({
-                url: `${BASE_URL}/catalogo?marca=${encodeURIComponent(brand.slug)}`,
-                lastModified: new Date(),
-                changeFrequency: 'weekly',
-                priority: 0.65,
-            }));
+        const entityRoutes: MetadataRoute.Sitemap = (
+            await Promise.all(
+                ENTITY_SOURCES.map(async ({ key, table, priority }) => {
+                    const { data } = await supabase.from(table).select('id, slug').is('deleted_at', null);
+                    return (data || [])
+                        .filter((row: any) => isPathSlug(row.slug) && productsByEntity[key].has(row.id))
+                        .map((row: any) => ({
+                            url: `${BASE_URL}${catalogPathFor(key, row.slug)}`,
+                            lastModified: new Date(),
+                            changeFrequency: 'weekly' as const,
+                            priority,
+                        }));
+                })
+            )
+        ).flat();
 
         // Productos van PRIMERO después de las rutas estáticas
         const allRoutes = [
             ...staticRoutes,
             ...productRoutes,
-            ...categoryRoutes,
-            ...teamRoutes,
-            ...leagueRoutes,
-            ...brandRoutes,
+            ...entityRoutes,
         ];
         const uniqueRoutes = Array.from(new Map(allRoutes.map((r) => [r.url, r])).values());
         return uniqueRoutes;

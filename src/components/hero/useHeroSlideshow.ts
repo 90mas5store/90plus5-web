@@ -112,12 +112,7 @@ export function useHeroSlideshow(props: HeroBannerProps) {
         return () => clearTimeout(id);
     }, [categorySlug, imageSrc, videoSrc, slides, getCacheKey]);
 
-    // Asegurar que si preparedSlides cambia de longitud, currentSlide no quede desfasado
-    useEffect(() => {
-        if (currentSlide >= preparedSlides.length) {
-            setCurrentSlide(0);
-        }
-    }, [currentSlide, preparedSlides.length]);
+    // (El índice desfasado se corrige al derivar safeCurrentSlide; no hace falta un efecto)
 
     // Carrusel automático
     useEffect(() => {
@@ -224,7 +219,6 @@ export function useHeroSlideshow(props: HeroBannerProps) {
         videoRef,
         prefersReducedMotion,
         isLoading,
-        isInitialMountRef,
         safeCurrentSlide,
         currentSlideData,
         finalImageSrc,

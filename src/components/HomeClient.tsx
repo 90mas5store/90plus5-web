@@ -6,6 +6,7 @@ import { usePrefetch, useProductPrefetch } from "@/hooks/usePrefetch";
 import { HeroShowcaseSettings } from "@/lib/heroSettings";
 import { MarqueeBarSettings } from "@/lib/marqueeSettings";
 import { HomeStylesSettings } from "@/lib/homeStylesSettings";
+import { SEO } from "@/lib/config/site";
 
 // Componentes modulares del nuevo Home
 import HomeTrustBar from "./home/HomeTrustBar";
@@ -60,11 +61,9 @@ export default function HomeClient({
     useProductPrefetch(initialDestacados.slice(0, 4));
 
     return (
-        <main className="bg-[#07080a] text-white min-h-dvh relative overflow-hidden selection:bg-primary selection:text-white">
+        <div className="bg-[#07080a] text-white min-h-dvh relative overflow-hidden selection:bg-primary selection:text-white">
             {/* Título semántico accesible */}
-            <h1 className="sr-only">
-                90+5 Store | Tienda Deportiva en Tegucigalpa · Camisetas de Fútbol en Honduras
-            </h1>
+            <h1 className="sr-only">{SEO.homeH1}</h1>
 
             {/* 1. MARQUESINA SLIM DE AVISOS (CIERRE DE PEDIDOS, ENVÍOS, DORSAL) */}
             <HomeTrustBar settings={initialMarqueeSettings} />
@@ -98,6 +97,6 @@ export default function HomeClient({
 
             {/* 8. CONFIANZA LOCAL & WHATSAPP DIRECTO */}
             <HomeTrustAndLocal />
-        </main>
+        </div>
     );
 }

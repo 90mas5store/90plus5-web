@@ -2,6 +2,8 @@ export interface Category {
     id: string;
     name: string;
     slug: string;
+    /** Texto SEO de su página limpia (vacío = automático) */
+    seo_description?: string | null;
     icon_url?: string;
     active: boolean;
     order_index: number;
@@ -12,6 +14,7 @@ export interface Category {
 export interface CategoryFormData {
     name: string;
     slug: string;
+    seo_description: string;
     icon_url: string;
     active: boolean;
     order_index: number;

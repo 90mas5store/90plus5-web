@@ -1,24 +1,35 @@
 'use client';
 
-import { useCallback } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useCallback, useMemo } from 'react';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { SortOption, CatalogFilters } from '@/components/catalogo/CatalogFilterPanel';
+import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes';
 
+/**
+ * Lee y escribe el estado del catálogo en la URL. Entiende tanto las rutas limpias
+ * (/camisetas/real-madrid, /ligas/…) como /catalogo?… y siempre escribe la forma canónica.
+ */
 export function useCatalogUrlSync() {
     const router = useRouter();
+    const pathname = usePathname();
     const searchParams = useSearchParams();
 
-    const categoriaParam = searchParams.get('categoria') || searchParams.get('category');
-    const queryParam = searchParams.get('query') || searchParams.get('q');
-    const ligaParam = searchParams.get('liga') || searchParams.get('league');
-    const equipoParam = searchParams.get('equipo') || searchParams.get('team');
-    const marcaParam = searchParams.get('marca') || searchParams.get('brand');
-    const temporadaParam = searchParams.get('temporada') || searchParams.get('season');
-    const generoParam = searchParams.get('genero') || searchParams.get('gender');
-    const precioParam = searchParams.get('precio') || searchParams.get('price');
-    const tallaParam = searchParams.get('talla') || searchParams.get('size');
-    const versionParam = searchParams.get('version');
-    const ordenParam = (searchParams.get('orden') || searchParams.get('sortBy') || searchParams.get('sort')) as SortOption | null;
+    const values = useMemo(
+        () => resolveCatalogUrl(pathname || CATALOG_BASE_PATH, new URLSearchParams(searchParams.toString())),
+        [pathname, searchParams]
+    );
+
+    const categoriaParam = values.categoria || null;
+    const queryParam = values.query || null;
+    const ligaParam = values.liga || null;
+    const equipoParam = values.equipo || null;
+    const marcaParam = values.marca || null;
+    const temporadaParam = values.temporada || null;
+    const generoParam = values.genero || null;
+    const precioParam = values.precio || null;
+    const tallaParam = values.talla || null;
+    const versionParam = values.version || null;
+    const ordenParam = (values.orden || null) as SortOption | null;
 
     const syncUrlWithFilters = useCallback((
         currentValues: {
@@ -42,40 +53,32 @@ export function useCatalogUrlSync() {
             query?: string | null;
         }
     ) => {
-        const params = new URLSearchParams();
+        const pick = <K extends keyof NonNullable<typeof overrides>>(key: K, fallback: string | null | undefined) =>
+            overrides && key in overrides ? overrides[key] : fallback;
 
-        const cat = overrides && 'categoria' in overrides ? overrides.categoria : currentValues.categoria;
-        const lig = overrides && 'liga' in overrides ? overrides.liga : currentValues.liga;
-        const eq = overrides && 'equipo' in overrides ? overrides.equipo : currentValues.equipo;
-        const mar = overrides && 'marca' in overrides ? overrides.marca : currentValues.marca;
-        const temp = overrides && 'temporada' in overrides ? overrides.temporada : currentValues.filters.season;
-        const gen = overrides && 'genero' in overrides ? overrides.genero : currentValues.filters.gender;
-        const pr = overrides && 'precio' in overrides ? overrides.precio : currentValues.filters.priceRange;
-        const tal = overrides && 'talla' in overrides ? overrides.talla : (currentValues.filters.size ?? null);
-        const ord = overrides && 'orden' in overrides ? overrides.orden : currentValues.filters.sortBy;
-        const q = overrides && 'query' in overrides ? overrides.query : currentValues.query;
+        const href = buildCatalogHref({
+            categoria: pick('categoria', currentValues.categoria),
+            liga: pick('liga', currentValues.liga),
+            equipo: pick('equipo', currentValues.equipo),
+            marca: pick('marca', currentValues.marca),
+            temporada: pick('temporada', currentValues.filters.season),
+            genero: pick('genero', currentValues.filters.gender),
+            precio: pick('precio', currentValues.filters.priceRange),
+            talla: pick('talla', currentValues.filters.size ?? null),
+            orden: pick('orden', currentValues.filters.sortBy),
+            query: pick('query', currentValues.query),
+            version: versionParam,
+        });
 
-        if (q) params.set('query', q);
-        if (cat) params.set('categoria', cat);
-        if (lig) params.set('liga', lig);
-        if (eq) params.set('equipo', eq);
-        if (mar) params.set('marca', mar);
-        if (temp) params.set('temporada', temp);
-        if (gen) params.set('genero', gen);
-        if (pr) params.set('precio', pr);
-        if (tal) params.set('talla', tal);
-        if (ord && ord !== 'relevance') params.set('orden', ord);
-
-        const newQueryString = params.toString();
-        const currentQueryString = searchParams.toString();
-        if (newQueryString !== currentQueryString) {
-            const newPath = newQueryString ? `/catalogo?${newQueryString}` : '/catalogo';
-            router.replace(newPath, { scroll: false });
+        const currentQs = searchParams.toString();
+        const currentHref = currentQs ? `${pathname}?${currentQs}` : pathname;
+        if (href !== currentHref) {
+            router.replace(href, { scroll: false });
         }
-    }, [router, searchParams]);
+    }, [router, searchParams, pathname, versionParam]);
 
     const clearAllFilters = useCallback(() => {
-        router.replace('/catalogo', { scroll: false });
+        router.replace(CATALOG_BASE_PATH, { scroll: false });
     }, [router]);
 
     return {

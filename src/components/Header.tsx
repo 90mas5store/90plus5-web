@@ -33,10 +33,14 @@ export default function Header() {
 
     const prefersReducedMotion = usePrefersReducedMotion();
 
-    useEffect(() => {
+    // Al cambiar de página se cierran buscador y bandeja (ajuste de estado durante el render,
+    // patrón recomendado por React en vez de un efecto)
+    const [lastPathname, setLastPathname] = useState(pathname);
+    if (pathname !== lastPathname) {
+        setLastPathname(pathname);
         setIsSearchOpen(false);
         setCategoryTrayOpen(false);
-    }, [pathname]);
+    }
 
     const totalQuantity = items.reduce((acc, item) => acc + (item.cantidad || 1), 0);
 

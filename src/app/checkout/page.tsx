@@ -521,7 +521,7 @@ export default function CheckoutPage() {
     }
 
     return (
-        <main className="min-h-dvh bg-[#07080a] text-white pt-20 sm:pt-24 pb-32 lg:pb-20 px-4 sm:px-6 relative overflow-hidden">
+        <div className="min-h-dvh bg-[#07080a] text-white pt-20 sm:pt-24 pb-32 lg:pb-20 px-4 sm:px-6 relative overflow-hidden">
             {/* Ambient glow sutil */}
             <div className="absolute top-0 left-1/4 w-[600px] h-[500px] bg-primary/[0.04] blur-[150px] -z-10 pointer-events-none" />
 
@@ -767,6 +767,6 @@ export default function CheckoutPage() {
                 onFailure={handleN1co3DSFailure}
                 onCancel={handleN1co3DSCancel}
             />
-        </main>
+        </div>
     );
 }

@@ -13,6 +13,7 @@ import {
     buildAdjacentCompounds,
     extractJoinedCompounds,
 } from './textUtils';
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 
 export type SearchMatchQuality = 'exact' | 'partial' | 'empty';
 
@@ -1051,7 +1052,7 @@ export function searchCatalog(
             suggestedAlternative = {
                 label: `Ver colección ${altCats[0].nombre}`,
                 query: altCats[0].nombre,
-                href: `/catalogo?categoria=${encodeURIComponent(altCats[0].slug)}`,
+                href: buildCatalogHref({ categoria: altCats[0].slug }),
             };
         } else {
             const altLeagues = matchTaxonomyList(index.leagues, unmatchedCatalogTokens, unmatchedStems, unmatchedQuery, 1);
@@ -1059,7 +1060,7 @@ export function searchCatalog(
                 suggestedAlternative = {
                     label: `Ver liga ${altLeagues[0].nombre}`,
                     query: altLeagues[0].nombre,
-                    href: `/catalogo?liga=${encodeURIComponent(altLeagues[0].slug)}`,
+                    href: buildCatalogHref({ liga: altLeagues[0].slug }),
                 };
             } else {
                 suggestedAlternative = {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useClientValue } from './useClientValue';
 
 /**
  * Hook para debounce de valores
@@ -66,25 +67,23 @@ export function useDebouncedCallback<T extends (...args: unknown[]) => any>(
 /**
  * Hook para detectar si el usuario prefiere reducir animaciones
  */
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+function getReducedMotionSnapshot(): boolean {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
+
+function subscribeToReducedMotion(onChange: () => void) {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+    const mediaQuery = window.matchMedia(REDUCED_MOTION_QUERY);
+    mediaQuery.addEventListener?.('change', onChange);
+    return () => mediaQuery.removeEventListener?.('change', onChange);
+}
+
 export function usePrefersReducedMotion(): boolean {
-    // Siempre false en SSR para evitar hidratación inconsistente
-    const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-    useEffect(() => {
-        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-        const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-        // Leer el valor real en el cliente tras montar
-        setPrefersReducedMotion(mediaQuery.matches);
-        const handleChange = (event: MediaQueryListEvent) => {
-            setPrefersReducedMotion(event.matches);
-        };
-        mediaQuery.addEventListener?.('change', handleChange);
-        return () => {
-            mediaQuery.removeEventListener?.('change', handleChange);
-        };
-    }, []);
-
-    return prefersReducedMotion;
+    // false en SSR/hidratación; valor real en el cliente y reactivo a cambios del sistema
+    return useClientValue(getReducedMotionSnapshot, false, subscribeToReducedMotion);
 }
 
 /**

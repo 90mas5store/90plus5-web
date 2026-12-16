@@ -4,12 +4,23 @@
 1. **NO PONER AÑOS DE TEMPORADA EN COPIES NI TÍTULOS**:
    - Queda estrictamente prohibido hardcodear años o rangos de temporada (ej: `2024/25`, `2025/26`, `24/25`, `25/26`) en títulos, subtítulos, banners, héroes, badges, píldoras ni metadatos SEO.
    - En su lugar, usar siempre términos perennes: *"Colección Oficial"*, *"Nueva Colección & Novedades"*, *"Camisetas Oficiales"*, *"Versión Jugador y Aficionado"*.
-   - Los años de temporada solo deben mostrarse si provienen de la base de datos de manera dinámica (`product.season`).
+   - Los años de temporada solo deben mostrarse si provienen de la base de datos de manera dinámica (`product.season`) o de textos que el dueño escribe en el admin (banners, temporada actual, marquesina, etc.). El admin SÍ puede contener años; el código NUNCA (ni en defaults, fallbacks, placeholders ni datos estructurados).
 
 ## Principios de Diseño y Posicionamiento
 - Estética deportiva de lujo oscura: fondo `#07080a`, acentos en rojo primario, biseles superiores de luz specular (`border-white/10`, `via-white/20`).
 - Modularidad estricta: componentes independientes, reutilizables y sin hardcodear datos (evitar archivos monolíticos).
+- **REGLA CERO HARDCODEO (TODO MODULARIZADO)**:
+  - Nada se escribe "a mano" dentro de componentes o páginas: dominios/URLs, textos de marca, teléfonos, redes, precios, plazos, listas de categorías/ligas, colores de marca, claves SEO, etc. viven en una sola fuente (`src/lib/config/*`, settings del admin en `store_settings`, o la base de datos) y se importan.
+  - La URL del sitio se obtiene SIEMPRE de `SITE_URL` (`src/lib/config/site.ts`); jamás concatenar dominios ni `localhost` en el código.
+  - Si un dato se repite en dos lugares, se extrae a un módulo/constante/helper compartido antes de duplicarlo.
+- **IMÁGENES OPTIMIZADAS (SIN VERCEL IMAGE OPTIMIZATION)**:
+  - Toda subida de imágenes desde el admin usa `uploadToStorage()` (`src/lib/images/uploadToStorage.ts`), que genera las versiones WebP (`variants/w{ancho}/…`) antes de devolver la URL. Nunca llamar `supabase.storage.upload()` directo para fotos públicas.
+  - `next/image` usa el cargador propio `src/lib/images/imageLoader.ts`; anchos y reglas viven en `src/lib/images/variants.ts`. Si se cambian los anchos, re-ejecutar `POST /api/admin/images/variants/backfill` hasta `remaining: 0`.
 - Filosofía Apple Design: física de resortes, controles táctiles y feedback claro.
+- **REGLA MOBILE-FIRST Y PARIDAD MÓVIL/PC**:
+  - Todo componente se diseña primero para móvil y luego se escala a PC (`base` → `sm:` → `md:` → `lg:`).
+  - Móvil y PC deben tener **la misma estructura, el mismo contenido y las mismas acciones**; PC solo gana espacio y tamaño, nunca bloques extra ni contenido distinto. Evitar `hidden md:block` / `md:hidden` para contenido (se permite solo en navegación global).
+  - Eliminar todo lo que no aporte valor funcional: adornos, textos de relleno, contadores decorativos. Cada bloque debe decirle al cliente **dónde está, qué hay y cuál es el siguiente paso**.
 - **REGLA ESTRICTA DE POSICIONAMIENTO RELATIVO (CERO BARRAS SOBREPUESTAS)**:
   - Todas las secciones internas, barras de filtros, selectores de tallas/marcas, carruseles y columnas de producto **deben usar `position: relative`** en el flujo natural del documento.
   - Queda prohibido usar `sticky` o `fixed` en barras secundarias de catálogo/colecciones, carruseles de tallas o columnas de galería que provoquen elementos flotantes sobrepuestos al hacer scroll (`fixed` se reserva exclusivamente para el `Header` global, `MobileBottomNav` y modales/drawers).

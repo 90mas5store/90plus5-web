@@ -1,27 +1,43 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useClientValue, subscribeToWindowEvents } from '@/hooks/useClientValue';
 import Link from 'next/link';
 
-export function getConsentLevel(): 'all' | 'essential' | null {
+export const CONSENT_STORAGE_KEY = '90plus5_cookie_consent';
+export const CONSENT_CHANGED_EVENT = 'cookie_consent_changed';
+
+export type ConsentLevel = 'all' | 'essential' | null;
+
+export function getConsentLevel(): ConsentLevel {
     if (typeof window === 'undefined') return null;
-    return window.localStorage.getItem('90plus5_cookie_consent') as 'all' | 'essential' | null;
+    try {
+        return window.localStorage.getItem(CONSENT_STORAGE_KEY) as ConsentLevel;
+    } catch {
+        return null;
+    }
+}
+
+const subscribeToConsent = subscribeToWindowEvents(CONSENT_CHANGED_EVENT, 'storage');
+
+/**
+ * Nivel de consentimiento actual. En el servidor devuelve "pending"
+ * (desconocido) para no mostrar ni ocultar nada antes de hidratar.
+ */
+export function useConsentLevel(): ConsentLevel | 'pending' {
+    return useClientValue<ConsentLevel | 'pending'>(getConsentLevel, 'pending', subscribeToConsent);
 }
 
 export default function CookieConsent() {
-    const [show, setShow] = useState(false);
-
-    useEffect(() => {
-        const consent = getConsentLevel();
-        if (!consent) {
-            setShow(true);
-        }
-    }, []);
+    const consent = useConsentLevel();
+    const show = consent === null;
 
     const handleAccept = (level: 'all' | 'essential') => {
-        window.localStorage.setItem('90plus5_cookie_consent', level);
-        window.dispatchEvent(new Event('cookie_consent_changed'));
-        setShow(false);
+        try {
+            window.localStorage.setItem(CONSENT_STORAGE_KEY, level);
+        } catch {
+            /* almacenamiento bloqueado: el banner se cerrará igual en esta sesión */
+        }
+        window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
     };
 
     if (!show) return null;

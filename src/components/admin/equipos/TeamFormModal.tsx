@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Save, Loader2, Trophy, Tag } from 'lucide-react';
 import LogoUpload from '@/components/admin/LogoUpload';
 import { Team, League, Brand, TeamFormData } from './types';
+import SeoDescriptionField from '@/components/admin/SeoDescriptionField';
 
 interface TeamFormModalProps {
     isOpen: boolean;
@@ -99,6 +100,14 @@ export function TeamFormModal({
                                         placeholder="ej: real-madrid"
                                     />
                                 </div>
+
+                                {/* Texto SEO de la página limpia (vacío = automático) */}
+                                <SeoDescriptionField
+                                    value={formData.seo_description}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, seo_description: v }))}
+                                    entityKey="equipo"
+                                    slug={formData.slug}
+                                />
 
                                 {/* Liga Base & Marca Técnica Oficial */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

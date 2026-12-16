@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Save, Loader2, Trophy, Tag } from 'lucide-react';
 import ImageUpload from '@/components/admin/ImageUpload';
 import { League, Category, LeagueFormData } from './types';
+import SeoDescriptionField from '@/components/admin/SeoDescriptionField';
 
 interface LeagueFormModalProps {
     isOpen: boolean;
@@ -166,6 +167,14 @@ export function LeagueFormModal({
                                         placeholder="ej: la-liga"
                                     />
                                 </div>
+
+                                {/* Texto SEO de la página limpia (vacío = automático) */}
+                                <SeoDescriptionField
+                                    value={formData.seo_description}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, seo_description: v }))}
+                                    entityKey="liga"
+                                    slug={formData.slug}
+                                />
 
                                 <div>
                                     <label className="text-[11px] font-bold uppercase text-neutral-400 mb-1.5 block tracking-wider flex items-center gap-1.5">

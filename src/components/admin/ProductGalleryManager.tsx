@@ -11,6 +11,7 @@ import {
     Wand2,
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
+import { uploadToStorage } from '@/lib/images/uploadToStorage';
 import { blobToFile } from '@/lib/image/removeBackground';
 import ImageTouchUpModal from './image-editor/ImageTouchUpModal';
 
@@ -45,27 +46,9 @@ export default function ProductGalleryManager({
     const supabase = supabaseRef.current;
     const toast = useToastMessage();
 
-    // Subir un archivo al bucket de Supabase Storage
-    const uploadFileToSupabase = async (file: File): Promise<string> => {
-        const fileExt = file.name.split('.').pop()?.toLowerCase() || 'png';
-        const contentType =
-            file.type ||
-            (fileExt === 'webp'
-                ? 'image/webp'
-                : fileExt === 'png'
-                  ? 'image/png'
-                  : 'image/jpeg');
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-
-        const { error: uploadError } = await supabase.storage
-            .from(bucket)
-            .upload(fileName, file, { cacheControl: '3600', upsert: false, contentType });
-
-        if (uploadError) throw uploadError;
-
-        const { data } = supabase.storage.from(bucket).getPublicUrl(fileName);
-        return data.publicUrl;
-    };
+    // Subir un archivo al bucket (genera también sus versiones optimizadas)
+    const uploadFileToSupabase = (file: File): Promise<string> =>
+        uploadToStorage(supabase, file, { bucket });
 
     // Subir fotos directamente y rápido sin congelar el navegador
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {

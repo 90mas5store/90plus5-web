@@ -84,12 +84,12 @@ const nextConfig = {
     dangerouslyAllowSVG: true,
     contentDispositionType: 'inline',
 
-    // 🚀 OPTIMIZACIONES DE IMAGEN (configurado para evitar exceder el límite de Vercel Hobby)
-    formats: ['image/webp'], // Un solo formato para evitar duplicar transformaciones si se reactiva la optimización
-    deviceSizes: [640, 828, 1080, 1200], // Breakpoints esenciales
+    // 🚀 OPTIMIZACIÓN PROPIA: las fotos de Supabase se sirven desde versiones WebP generadas
+    // al subir (src/lib/images). No usa Vercel Image Optimization → sin tope de 5K/mes.
+    loader: 'custom',
+    loaderFile: './src/lib/images/imageLoader.ts',
+    deviceSizes: [640, 828, 1080, 1200], // Breakpoints esenciales (se mapean a las versiones generadas)
     imageSizes: [64, 128, 256, 384], // Tamaños de íconos/miniaturas esenciales
-    minimumCacheTTL: 31536000, // Cache de 1 año
-    unoptimized: true, // Evita consumir Vercel Image Transformations (límite 5K/mes en plan Hobby)
   },
 
   /**

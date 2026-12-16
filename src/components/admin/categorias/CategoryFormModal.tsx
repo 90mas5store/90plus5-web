@@ -6,6 +6,7 @@ import { X, Save, Loader2, Monitor, Smartphone } from 'lucide-react';
 import ImageUpload from '@/components/admin/ImageUpload';
 import FocalPointPicker from '@/components/admin/FocalPointPicker';
 import { Category, CategoryFormData } from './types';
+import SeoDescriptionField from '@/components/admin/SeoDescriptionField';
 
 interface CategoryFormModalProps {
     isOpen: boolean;
@@ -134,6 +135,14 @@ export function CategoryFormModal({
                                         placeholder="ej: camisetas"
                                     />
                                 </div>
+
+                                {/* Texto SEO de la página limpia (vacío = automático) */}
+                                <SeoDescriptionField
+                                    value={formData.seo_description}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, seo_description: v }))}
+                                    entityKey="categoria"
+                                    slug={formData.slug}
+                                />
                             </div>
 
                             {/* Punto focal del hero */}

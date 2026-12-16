@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { Zap, Radio, BarChart2, Shield, Trophy, MessageCircle } from "lucide-react";
+import { Shield } from "lucide-react";
 import { useLiveMatches, LiveMatchData } from "@/hooks/useLiveMatches";
 import { Product } from "@/lib/types";
 import { fetchProductsByTeamIds } from "@/lib/api";
@@ -99,12 +99,9 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
     }, [liveMatches]);
 
     // Ajustar índice de forma segura si la cantidad de partidos cambia
-    useEffect(() => {
-        if (activeEntries.length === 0) return;
-        if (activeMatchIndex >= activeEntries.length) {
-            setActiveMatchIndex(0);
-        }
-    }, [activeEntries.length, activeMatchIndex]);
+    if (activeEntries.length > 0 && activeMatchIndex >= activeEntries.length) {
+        setActiveMatchIndex(0);
+    }
 
     // Rotación automática cada 7.5 segundos si hay más de 1 partido
     useEffect(() => {
@@ -275,33 +272,14 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
             }}
             className="py-8 sm:py-14 my-6 sm:my-8 border-y border-white/[0.08] bg-gradient-to-b from-[#0b0c11] via-[#0d0f18] to-[#0b0c11] relative overflow-hidden"
         >
-            {/* Resplandor ambiental de estadio */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] sm:w-[600px] h-[250px] sm:h-[300px] bg-red-600/10 rounded-full blur-[120px] pointer-events-none" />
-
             <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
                 {/* Header de la sección */}
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-7">
                     <div>
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-2 text-red-400">
-                            {isLive ? (
-                                <>
-                                    <span className="relative flex h-2 w-2">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-                                    </span>
-                                    <span>En Juego Ahora</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Zap className="w-3.5 h-3.5 text-primary" />
-                                    <span className="text-white/60">Matchday Hoy</span>
-                                </>
-                            )}
-                        </div>
                         <h2 className="text-xl sm:text-3xl font-black text-white tracking-tight">
-                            Matchday Hub · Pasión en Tiempo Real
+                            {isLive ? "Partidos en juego ahora" : "Partidos de hoy"}
                         </h2>
-                        <p className="text-white/60 text-xs sm:text-sm font-medium mt-0.5">
+                        <p className="text-white/75 text-xs sm:text-sm font-medium mt-0.5">
                             Sigue el partido y consigue la camiseta oficial de los clubes en cancha.
                         </p>
                     </div>
@@ -310,7 +288,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                     {activeEntries.length > 1 && (
                         <div
                             ref={tabsContainerRef}
-                            className="relative flex items-center gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/5 overflow-x-auto pb-1 scrollbar-none w-full sm:w-auto"
+                            className="relative flex items-center gap-1.5 p-1 rounded-control bg-white/[0.04] border border-white/5 overflow-x-auto pb-1 scrollbar-none w-full sm:w-auto"
                         >
                             {activeEntries.map(([id, m], idx) => {
                                 const hFull = translateTeamNameToSpanish(m.homeTeam);
@@ -337,7 +315,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                             />
                                         )}
                                         <span className={`relative z-10 transition-colors duration-200 ${
-                                            active ? "text-black font-bold" : "text-white/60 hover:text-white"
+                                            active ? "text-black font-bold" : "text-white/80 hover:text-white"
                                         }`}>
                                             <span className="sm:hidden">{hShort} vs {aShort}</span>
                                             <span className="hidden sm:inline">{hFull} vs {aFull}</span>
@@ -350,7 +328,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                 </div>
 
                 {/* Marcador del Partido Seleccionado */}
-                <div className="rounded-2xl sm:rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-4 sm:p-6 mb-6 sm:mb-8 shadow-2xl overflow-hidden min-h-[175px] sm:min-h-[195px] flex flex-col justify-between">
+                <div className="rounded-card border border-white/10 border-t-white/20 bg-white/[0.03] backdrop-blur-xl p-4 sm:p-6 mb-6 sm:mb-8 overflow-hidden min-h-[175px] sm:min-h-[195px] flex flex-col justify-between">
                     <AnimatePresence mode="wait" initial={false}>
                         <motion.div
                             key={currentMatchEntry ? currentMatchEntry[0] : activeMatchIndex}
@@ -361,15 +339,14 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                             className="w-full"
                         >
                             {/* COMPETENCIA - Tipografía limpia sin píldora */}
-                            <div className="flex items-center justify-center gap-1.5 mb-3 sm:mb-4 text-white/50 text-[11px] sm:text-xs font-semibold uppercase tracking-widest">
-                                <Trophy className="w-3.5 h-3.5 text-amber-400/90" />
+                            <div className="flex items-center justify-center gap-1.5 mb-3 sm:mb-4 text-white/80 text-[11px] sm:text-xs font-semibold uppercase tracking-widest">
                                 <span>{competitionName}</span>
                             </div>
 
                             <div className="flex items-center justify-between gap-2 sm:gap-6">
                                 {/* EQUIPO LOCAL */}
                                 <div className="flex items-center gap-2 sm:gap-4 flex-1 justify-start min-w-0">
-                                    <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-white/[0.06] border border-white/10 p-1.5 sm:p-2 flex items-center justify-center shrink-0">
+                                    <div className="w-10 h-10 sm:w-16 sm:h-16 flex items-center justify-center shrink-0">
                                         {currentMatch.homeLogo ? (
                                             <Image
                                                 src={currentMatch.homeLogo}
@@ -383,10 +360,10 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                         )}
                                     </div>
                                     <div className="min-w-0">
-                                        <h3 className="text-xs sm:text-lg font-black text-white truncate sm:whitespace-normal">
+                                        <p className="text-xs sm:text-lg font-black text-white truncate sm:whitespace-normal">
                                             <span className="sm:hidden">{homeShort}</span>
                                             <span className="hidden sm:inline">{homeName}</span>
-                                        </h3>
+                                        </p>
                                     </div>
                                 </div>
 
@@ -406,7 +383,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                             <span className="text-2xl sm:text-5xl font-black text-white tabular-nums">
                                                 {currentMatch.homeScore ?? 0}
                                             </span>
-                                            <span className="text-base sm:text-2xl font-black text-white/40">-</span>
+                                            <span className="text-base sm:text-2xl font-black text-white/70">-</span>
                                             <span className="text-2xl sm:text-5xl font-black text-white tabular-nums">
                                                 {currentMatch.awayScore ?? 0}
                                             </span>
@@ -415,12 +392,12 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
 
                                     {isLive && (
                                         <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-red-400 mt-1 sm:mt-1.5">
-                                            <Radio className="w-3.5 h-3.5 animate-pulse" />
+                                            <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
                                             <span>{currentMatch.displayClock || "En Vivo"}</span>
                                         </div>
                                     )}
                                     {currentMatch.isFinished && (
-                                        <span className="text-[11px] sm:text-xs font-semibold text-white/50 mt-1 uppercase tracking-wider">
+                                        <span className="text-[11px] sm:text-xs font-semibold text-white/80 mt-1 uppercase tracking-wider">
                                             Finalizado
                                         </span>
                                     )}
@@ -429,12 +406,12 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                 {/* EQUIPO VISITANTE */}
                                 <div className="flex items-center gap-2 sm:gap-4 flex-1 justify-end text-right min-w-0">
                                     <div className="min-w-0">
-                                        <h3 className="text-xs sm:text-lg font-black text-white truncate sm:whitespace-normal">
+                                        <p className="text-xs sm:text-lg font-black text-white truncate sm:whitespace-normal">
                                             <span className="sm:hidden">{awayShort}</span>
                                             <span className="hidden sm:inline">{awayName}</span>
-                                        </h3>
+                                        </p>
                                     </div>
-                                    <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-white/[0.06] border border-white/10 p-1.5 sm:p-2 flex items-center justify-center shrink-0">
+                                    <div className="w-10 h-10 sm:w-16 sm:h-16 flex items-center justify-center shrink-0">
                                         {currentMatch.awayLogo ? (
                                             <Image
                                                 src={currentMatch.awayLogo}
@@ -468,9 +445,8 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                 setSelectedMatch(currentMatch);
                                 setIsModalOpen(true);
                             }}
-                            className="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-white/15 text-white text-[11px] sm:text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-control bg-white/[0.08] hover:bg-white/15 border border-white/15 text-white text-[11px] sm:text-xs font-bold transition-all active:scale-95 cursor-pointer"
                         >
-                            <BarChart2 className="w-3.5 h-3.5 text-primary" />
                             <span>Ver Estadísticas & Alineaciones</span>
                         </button>
                     </div>
@@ -492,31 +468,28 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -8 }}
                                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                                className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-5"
+                                className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0"
                             >
                                 {matchProducts.map((prod) => (
-                                    <ProductCard
-                                        key={prod.id}
-                                        item={prod}
-                                        enableGlow={!prefersReducedMotion}
-                                        liveMatch={currentMatch}
-                                        onPress={() => toast.loading("Cargando personalización...")}
-                                    />
+                                    <div key={prod.id} className="snap-start shrink-0 w-[160px] sm:w-[220px]">
+                                        <ProductCard
+                                            item={prod}
+                                            liveMatch={currentMatch}
+                                            onPress={() => toast.loading("Cargando personalización...")}
+                                        />
+                                    </div>
                                 ))}
                             </motion.div>
                         </AnimatePresence>
                     </div>
                 ) : (
                     /* Si ninguno de los dos clubes tiene prendas en stock inmediato, ofrecer pedido especial sin confundir con otros equipos */
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-7 text-center max-w-lg mx-auto space-y-3">
-                        <div className="w-9 h-9 rounded-full bg-white/10 mx-auto flex items-center justify-center text-white/80">
-                            <MessageCircle className="w-4 h-4" />
-                        </div>
+                    <div className="border-t border-white/10 pt-5 sm:pt-7 text-center max-w-lg mx-auto space-y-3">
                         <div className="space-y-1">
                             <h4 className="text-xs sm:text-sm font-bold text-white">
                                 ¿Buscas la camiseta de {homeName} o {awayName}?
                             </h4>
-                            <p className="text-[11px] sm:text-xs text-white/60 leading-relaxed">
+                            <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
                                 Podemos traerte cualquier equipación oficial de esta temporada o temporadas anteriores bajo pedido en ~1 mes.
                             </p>
                         </div>
@@ -533,9 +506,8 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                             }}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all shadow-md active:scale-95"
+                            className="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-control bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all active:scale-95"
                         >
-                            <MessageCircle className="w-3.5 h-3.5 fill-black" />
                             <span>Cotizar esta camiseta por WhatsApp</span>
                         </a>
                     </div>

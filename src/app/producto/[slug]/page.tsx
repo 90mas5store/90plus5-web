@@ -5,8 +5,9 @@ import ProductoPersonalizar from '@/components/product/ProductoPersonalizar';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { adaptSupabaseProductToProduct } from '@/lib/api';
 import { SupabaseRawProduct } from '@/lib/types';
-import { Metadata, ResolvingMetadata } from 'next';
-import { SITE_URL, SITE_CONFIG, SOCIAL_LINKS } from '@/lib/config/site';
+import { Metadata } from 'next';
+import { buildMetadata } from '@/lib/seo/buildMetadata';
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 import { buildProductJsonLd, buildBreadcrumbJsonLd, JsonLdProductInput } from '@/lib/seo/productJsonLd';
 import { SiblingColorOption } from '@/types/productCustomizer';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
@@ -93,7 +94,7 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
         .select(`
             id, name, slug, description, image_url, team_id, league_id, category_id, brand_id, season, gender, allows_customization, trending_until,
             model_group, color_name, color_hex,
-            teams (name, logo_url),
+            teams (name, slug, logo_url),
             brands (name, slug, logo_url),
             categories (name, slug),
             product_variants (version, price, original_price, active_original_price, active),
@@ -108,7 +109,7 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
             .from('products')
             .select(`
                 id, name, slug, description, image_url, team_id, league_id, category_id, brand_id, season, gender, allows_customization, trending_until,
-                teams (name, logo_url),
+                teams (name, slug, logo_url),
                 brands (name, slug, logo_url),
                 categories (name, slug),
                 product_variants (version, price, original_price, active_original_price, active),
@@ -131,7 +132,7 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
 
     if (!productRow) return null;
 
-    const rawTeams = productRow.teams as { name: string; logo_url?: string } | { name: string; logo_url?: string }[] | null;
+    const rawTeams = productRow.teams as { name: string; slug?: string | null; logo_url?: string } | { name: string; slug?: string | null; logo_url?: string }[] | null;
     const rawBrands = productRow.brands as { name: string; slug?: string; logo_url?: string | null } | { name: string; slug?: string; logo_url?: string | null }[] | null;
     const rawCategories = productRow.categories as { name: string; slug?: string | null } | { name: string; slug?: string | null }[] | null;
 
@@ -183,7 +184,7 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
         color_name: (productRow.color_name as string | null) ?? null,
         color_hex: (productRow.color_hex as string | null) ?? null,
         sibling_colors: siblingColors,
-        teams: teams ? { name: teams.name, logo_url: teams.logo_url ?? '' } : null,
+        teams: teams ? { name: teams.name, slug: teams.slug ?? null, logo_url: teams.logo_url ?? '' } : null,
         brands: brands
             ? { name: brands.name, slug: brands.slug ?? '', logo_url: brands.logo_url ?? null }
             : null,
@@ -199,16 +200,11 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
 }
 
 // SEO 🚀: Dynamic Metadata
-export async function generateMetadata(
-    { params }: Props,
-    parent: ResolvingMetadata
-): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const data = await getProduct(params.slug);
 
     if (!data || 'redirect' in data) return { title: 'Producto no encontrado' };
 
-    const previousImages = (await parent).openGraph?.images || [];
-    const mainImage = data.image_url || '/og-image.jpg';
     const displayName = data.teams?.name || data.brands?.name || 'Catálogo Oficial';
     const colorSuffix =
         data.color_name && !data.name.toLowerCase().includes(data.color_name.toLowerCase())
@@ -216,33 +212,17 @@ export async function generateMetadata(
             : '';
 
     const title = `${displayName} - ${data.name}${colorSuffix}`;
-    const fullTitle = `${title} | ${SITE_CONFIG.name}`;
     const description =
         data.description ||
         `Compra ${data.name}${colorSuffix} de ${displayName} al mejor precio. Envíos a todo Honduras.`;
 
-    return {
+    // La foto del producto es la imagen al compartir; si no hay, buildMetadata usa la OG por defecto
+    return buildMetadata({
         title,
         description,
-        alternates: {
-            canonical: `${SITE_URL}/producto/${params.slug}`,
-        },
-        openGraph: {
-            type: 'website',
-            locale: SITE_CONFIG.locale,
-            title: fullTitle,
-            description,
-            url: `${SITE_URL}/producto/${params.slug}`,
-            images: [{ url: mainImage, alt: data.name }, ...previousImages],
-        },
-        twitter: {
-            card: 'summary_large_image',
-            title: fullTitle,
-            description,
-            images: [mainImage],
-            creator: SOCIAL_LINKS.twitterHandle,
-        },
-    };
+        path: `/producto/${params.slug}`,
+        images: [data.image_url ? { url: data.image_url, alt: `${displayName} ${data.name}` } : null],
+    });
 }
 
 export default async function ProductoPage({ params }: Props) {
@@ -306,18 +286,25 @@ export default async function ProductoPage({ params }: Props) {
               { label: 'Catálogo', href: '/catalogo' },
               {
                   label: productData.categories?.name || 'Tenis',
-                  href: `/catalogo?categoria=${productData.categories?.slug || 'tenis'}`,
+                  href: buildCatalogHref({ categoria: productData.categories?.slug }),
               },
               { label: `${teamName} — ${productData.name}` },
           ]
         : [
               { label: 'Catálogo', href: '/catalogo' },
-              { label: `${teamName} — ${productData.name}` },
+              // Enlace a la página del equipo (refuerza el enlazado interno de /camisetas/[equipo])
+              ...(productData.teams?.slug
+                  ? [{ label: productData.teams.name, href: buildCatalogHref({ equipo: productData.teams.slug }) }]
+                  : []),
+              { label: productData.name },
           ];
 
     // 🧠 Structured Data (JSON-LD) for Google Rich Results
     const productJsonLd = buildProductJsonLd(productData, params.slug);
-    const breadcrumbJsonLd = buildBreadcrumbJsonLd(teamName, productData.name, params.slug);
+    const breadcrumbJsonLd = buildBreadcrumbJsonLd(teamName, productData.name, params.slug,
+        productData.teams?.slug
+            ? { name: productData.teams.name, path: buildCatalogHref({ equipo: productData.teams.slug }) }
+            : null);
 
     return (
         <>

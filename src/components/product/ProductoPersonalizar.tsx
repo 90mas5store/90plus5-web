@@ -138,10 +138,27 @@ export default function ProductoPersonalizar({
         availableSizes: (opciones?.tallas || []).map((t) => t.label),
     });
 
-    if (loading) return <ProductCustomizationSkeleton />;
+    // Mientras cargan las opciones se muestra el skeleton, pero el HTML del servidor
+    // ya lleva el H1 y la descripción reales (los buscadores los leen sin esperar JS).
+    if (loading) {
+        const seoTeam = product.teams?.name || product.brands?.name || '';
+        return (
+            <>
+                <div className="sr-only">
+                    <h1>
+                        {seoTeam}
+                        {seoTeam && product.name ? ' · ' : ''}
+                        {product.name}
+                    </h1>
+                    {product.description && <p>{product.description}</p>}
+                </div>
+                <ProductCustomizationSkeleton />
+            </>
+        );
+    }
 
     return (
-        <motion.main
+        <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.3 }}
@@ -290,7 +307,7 @@ export default function ProductoPersonalizar({
                 isAdding={isAdding}
                 onAddToCart={handleAddToCart}
             />
-        </motion.main>
+        </motion.div>
     );
 }
 

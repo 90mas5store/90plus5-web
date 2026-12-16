@@ -130,8 +130,17 @@ export default function ProductHeaderInfo({
 
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2.5 flex-wrap">
+                        {/* H1 = equipo + modelo: el nombre completo que la gente busca en Google */}
                         <h1 className="text-2xl lg:text-[28px] xl:text-[32px] font-black tracking-tight text-white leading-[1.08] drop-shadow-sm">
                             {producto.equipo}
+                            {producto.modelo && (
+                                <>
+                                    <span className="sr-only"> · </span>
+                                    <span className="block mt-1 text-xs sm:text-[13px] leading-snug font-bold text-primary tracking-wider uppercase">
+                                        {producto.modelo}
+                                    </span>
+                                </>
+                            )}
                         </h1>
                         {/* Solo mostrar indicador puntual si es tendencia manual sin marcador liveMatch */}
                         {showLiveBanner && !liveMatch && (
@@ -142,21 +151,11 @@ export default function ProductHeaderInfo({
                         )}
                     </div>
 
-                    <p className="mt-1 flex items-center gap-1.5 flex-wrap text-xs sm:text-[13px] leading-snug">
-                        <span className="font-bold text-primary tracking-wider uppercase">
-                            {producto.modelo}
-                        </span>
-                        {producto.season && (
-                            <>
-                                <span className="text-white/25" aria-hidden="true">
-                                    ·
-                                </span>
-                                <span className="font-mono font-semibold text-white/55 tabular-nums">
-                                    {producto.season}
-                                </span>
-                            </>
-                        )}
-                    </p>
+                    {producto.season && (
+                        <p className="mt-0.5 text-xs sm:text-[13px] leading-snug font-mono font-semibold text-white/75 tabular-nums">
+                            {producto.season}
+                        </p>
+                    )}
                 </div>
             </div>
 

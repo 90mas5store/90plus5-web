@@ -1,5 +1,3 @@
-import { Globe, Trophy, Star, Flame } from "lucide-react";
-
 export interface SpecialBanner {
     id: string;
     title: string;
@@ -10,7 +8,9 @@ export interface SpecialBanner {
     logo_url: string;
     decoration_image_url: string;
     badge_primary_text: string;
+    /** @deprecated Ya no se muestra en la tienda ni se edita en el admin (columna conservada en BD). */
     badge_secondary_text: string;
+    /** @deprecated Ya no se muestra en la tienda ni se edita en el admin (columna conservada en BD). */
     badge_secondary_icon: string;
     button_text: string;
     active: boolean;
@@ -20,20 +20,6 @@ export interface SpecialBanner {
     image_position_desktop?: string;
     image_position_mobile?: string;
 }
-
-export const ICON_OPTIONS = [
-    { value: "globe", label: "Globe", Icon: Globe },
-    { value: "trophy", label: "Trophy", Icon: Trophy },
-    { value: "star", label: "Star", Icon: Star },
-    { value: "flame", label: "Flame", Icon: Flame },
-];
-
-export const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-    globe: Globe,
-    trophy: Trophy,
-    star: Star,
-    flame: Flame,
-};
 
 export function generateSlug(text: string): string {
     return text

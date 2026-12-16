@@ -2,6 +2,8 @@ export interface League {
     id: string;
     name: string;
     slug: string;
+    /** Texto SEO de su página limpia (vacío = automático) */
+    seo_description?: string | null;
     image_url: string;
     category_id?: string;
     active: boolean;
@@ -22,6 +24,7 @@ export interface Category {
 export interface LeagueFormData {
     name: string;
     slug: string;
+    seo_description: string;
     image_url: string;
     category_id: string;
     active: boolean;

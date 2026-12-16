@@ -45,8 +45,8 @@ const faqs = [
         answer: "Sí. Puedes encargar camisetas de los clubes más importantes del mundo: Real Madrid, FC Barcelona, Manchester City, Liverpool, Arsenal, PSG, Bayern Munich, Juventus, Inter de Milán y más, en versión aficionado y jugador de la Colección Oficial.",
     },
     {
-        question: "¿Tienen camisetas del Mundial 2026?",
-        answer: "Sí. Contamos con equipaciones de selecciones nacionales para el Mundial 2026, disponibles bajo pedido en versión aficionado y versión jugador con personalización de dorsales.",
+        question: "¿Tienen camisetas de selecciones para el Mundial?",
+        answer: "Sí. Contamos con equipaciones de selecciones nacionales para el Mundial, disponibles bajo pedido en versión aficionado y versión jugador con personalización de dorsales.",
     },
     {
         question: "¿Cuál es la diferencia entre camiseta versión jugador y versión aficionado?",

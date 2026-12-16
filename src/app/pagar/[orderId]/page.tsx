@@ -17,7 +17,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
 
     if (!isFullUuid && !HEX_PREFIX_REGEX.test(cleanPrefix)) {
         return (
-            <main className="min-h-dvh bg-[#07080a] text-white flex items-center justify-center px-4 pt-24 pb-20">
+            <div className="min-h-dvh bg-[#07080a] text-white flex items-center justify-center px-4 pt-24 pb-20">
                 <div className="max-w-md w-full text-center space-y-4 p-6 rounded-3xl bg-[#0a0c10]/85 border border-white/[0.08]">
                     <h1 className="text-xl font-black tracking-tight">Enlace de pedido inválido</h1>
                     <p className="text-xs sm:text-sm text-neutral-400">
@@ -30,7 +30,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
                         Ir al rastreo de pedidos
                     </Link>
                 </div>
-            </main>
+            </div>
         );
     }
 
@@ -76,7 +76,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
 
     if (!order) {
         return (
-            <main className="min-h-dvh bg-[#07080a] text-white flex items-center justify-center px-4 pt-24 pb-20">
+            <div className="min-h-dvh bg-[#07080a] text-white flex items-center justify-center px-4 pt-24 pb-20">
                 <div className="max-w-md w-full text-center space-y-4 p-6 rounded-3xl bg-[#0a0c10]/85 border border-white/[0.08]">
                     <h1 className="text-xl font-black tracking-tight">Pedido no encontrado</h1>
                     <p className="text-xs sm:text-sm text-neutral-400">
@@ -89,7 +89,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
                         Buscar en Rastreo
                     </Link>
                 </div>
-            </main>
+            </div>
         );
     }
 

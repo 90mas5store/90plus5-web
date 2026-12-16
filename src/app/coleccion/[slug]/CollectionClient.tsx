@@ -115,19 +115,20 @@ export default function CollectionClient({ banner, products }: CollectionClientP
             />
 
             {/* 3. SHOWCASE Y CUADRÍCULA DE PRENDAS OFICIALES (Utiliza la tarjeta flagship de 90+5) */}
-            <main
+            <div
                 id="collection-products"
                 className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full scroll-mt-24"
             >
+                <h2 className="sr-only">Prendas de la colección {banner.title}</h2>
                 {filteredProducts.length === 0 ? (
                     /* ESTADO VACÍO / NO RESULTS */
                     <div className="py-20 sm:py-28 text-center flex flex-col items-center justify-center max-w-md mx-auto">
                         <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-4 text-neutral-400 shadow-inner">
                             <ShoppingBag size={28} strokeWidth={1.5} />
                         </div>
-                        <h2 className="text-xl sm:text-2xl font-black text-white mb-2 tracking-tight">
+                        <h3 className="text-xl sm:text-2xl font-black text-white mb-2 tracking-tight">
                             No se encontraron prendas
-                        </h2>
+                        </h3>
                         <p className="text-sm text-neutral-400 mb-6 leading-relaxed">
                             {products.length === 0
                                 ? "Esta colección especial se encuentra en preparación. Vuelve pronto para descubrir las prendas seleccionadas."
@@ -188,7 +189,7 @@ export default function CollectionClient({ banner, products }: CollectionClientP
                         </AnimatePresence>
                     </motion.div>
                 )}
-            </main>
+            </div>
 
             {/* 4. SECCIÓN DE CONFIANZA Y CONTACTO WHATSAPP (Estilo Home) */}
             <CollectionTrustFooter />

@@ -1,7 +1,8 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSpecialBannerCollectionServer } from "@/lib/api-server";
-import { SITE_CONFIG, SITE_URL } from "@/lib/config/site";
+import { SITE_CONFIG } from "@/lib/config/site";
+import { buildMetadata } from "@/lib/seo/buildMetadata";
 import CollectionClient from "./CollectionClient";
 
 export const revalidate = 60; // ⚡ ISR: revalida cada 60s o vía on-demand revalidate
@@ -15,47 +16,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { banner } = await getSpecialBannerCollectionServer(slug);
 
     if (!banner) {
-        return {
-            title: `Colección Especial | ${SITE_CONFIG.name}`,
+        return buildMetadata({
+            title: "Colección especial",
             description: "Colección exclusiva de camisetas y artículos deportivos oficiales.",
-        };
+            path: `/coleccion/${slug}`,
+            noIndex: true,
+        });
     }
 
-    const title = `${banner.title} - Colección Exclusiva | ${SITE_CONFIG.name}`;
-    const description = banner.subtitle || `Descubre la colección especial de ${banner.title} en 90+5 Store Honduras. Prendas seleccionadas, personalización oficial y envíos a todo el país.`;
-    const canonical = `${SITE_URL}/coleccion/${banner.slug || slug}`;
+    const description =
+        banner.subtitle ||
+        `Descubre la colección especial de ${banner.title} en ${SITE_CONFIG.name} ${SITE_CONFIG.country}. Prendas seleccionadas, personalización oficial y envíos a todo el país.`;
 
-    return {
-        title,
+    return buildMetadata({
+        title: `${banner.title} · Colección en ${SITE_CONFIG.country}`,
         description,
-        alternates: {
-            canonical,
-        },
-        openGraph: {
-            title,
-            description,
-            url: canonical,
-            siteName: SITE_CONFIG.name,
-            locale: "es_HN",
-            type: "website",
-            images: banner.background_image_url
-                ? [
-                    {
-                        url: banner.background_image_url,
-                        width: 1200,
-                        height: 630,
-                        alt: banner.title,
-                    },
-                ]
-                : undefined,
-        },
-        twitter: {
-            card: "summary_large_image",
-            title,
-            description,
-            images: banner.background_image_url ? [banner.background_image_url] : undefined,
-        },
-    };
+        path: `/coleccion/${banner.slug || slug}`,
+        // Sin medidas inventadas: la imagen del banner no siempre es 1200×630
+        images: [
+            banner.background_image_url ? { url: banner.background_image_url, alt: banner.title } : null,
+            banner.decoration_image_url ? { url: banner.decoration_image_url, alt: banner.title } : null,
+        ],
+    });
 }
 
 export default async function SpecialCollectionPage({ params }: PageProps) {

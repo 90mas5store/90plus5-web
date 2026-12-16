@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MessageCircle, ShieldCheck, MapPin, CreditCard, Sparkles, ArrowRight } from "lucide-react";
-import { SOCIAL_LINKS } from "@/lib/config/site";
+import { SOCIAL_LINKS, SITE_CONFIG } from "@/lib/config/site";
 
 export default function CollectionTrustFooter() {
     const pillars = [
@@ -29,9 +29,12 @@ export default function CollectionTrustFooter() {
     ];
 
     return (
-        <section aria-label="Por qué comprar en 90+5 Store" className="mt-14 sm:mt-20 border-t border-white/[0.08] bg-[#07080a] pt-10 sm:pt-14 pb-8 sm:pb-12">
+        <section aria-labelledby="collection-trust-title" className="mt-14 sm:mt-20 border-t border-white/[0.08] bg-[#07080a] pt-10 sm:pt-14 pb-8 sm:pb-12">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                
+                <h2 id="collection-trust-title" className="sr-only">
+                    Por qué comprar en {SITE_CONFIG.name}
+                </h2>
+
                 {/* Cuadrícula de 4 Pilares */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6 mb-8 sm:mb-12">
                     {pillars.map((item, idx) => {

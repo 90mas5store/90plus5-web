@@ -18,6 +18,7 @@ import {
     QuickSearchChipConfig,
     SearchSettingsConfig,
 } from '@/lib/search/searchSettingsTypes';
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 
 // Caché a nivel de módulo para que los resultados sigan instantáneos entre montajes de SearchBar
 let globalCatalog: Product[] | null = null;
@@ -213,7 +214,7 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
                 title: c.nombre,
                 subtitle: 'Categoría',
                 image: c.icon_url,
-                href: `/catalogo?categoria=${encodeURIComponent(c.slug)}`,
+                href: buildCatalogHref({ categoria: c.slug }),
             });
         });
 
@@ -225,7 +226,7 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
                 title: l.nombre,
                 subtitle: 'Liga',
                 image: l.imagen,
-                href: `/catalogo?liga=${encodeURIComponent(l.slug)}`,
+                href: buildCatalogHref({ liga: l.slug }),
             });
         });
 

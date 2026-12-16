@@ -1,5 +1,14 @@
 import { SITE_URL, SITE_CONFIG } from '@/lib/config/site';
 
+/** Parámetros de las ofertas en datos estructurados (una sola fuente). */
+export const SCHEMA_OFFER = {
+    /** Toda la tienda vende bajo pedido: los productos se encargan y llegan después. */
+    availability: 'https://schema.org/PreOrder',
+    itemCondition: 'https://schema.org/NewCondition',
+    /** Vigencia declarada de un precio rebajado. */
+    saleValidityDays: 30,
+} as const;
+
 export interface JsonLdProductInput {
     id: string;
     name: string;
@@ -9,7 +18,7 @@ export interface JsonLdProductInput {
     season?: string | null;
     model_group?: string | null;
     color_name?: string | null;
-    teams: { name: string; logo_url: string } | null;
+    teams: { name: string; slug?: string | null; logo_url: string } | null;
     brands: { name: string; slug: string; logo_url?: string | null } | null;
     categories: { name: string } | null;
     product_images: { id: string; image_url: string; sort_order: number }[] | null;
@@ -82,6 +91,21 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
 
     const enrichedDescription = product.description || autoDescription;
 
+    // Base común de cada oferta. Venta bajo pedido → PreOrder (no InStock).
+    const baseOffer = {
+        '@type': 'Offer',
+        url: productUrl,
+        priceCurrency: SITE_CONFIG.currency,
+        availability: SCHEMA_OFFER.availability,
+        itemCondition: SCHEMA_OFFER.itemCondition,
+        areaServed: { '@type': 'Country', name: SITE_CONFIG.country },
+        seller: {
+            '@type': 'Organization',
+            name: SITE_CONFIG.name,
+            url: SITE_URL,
+        },
+    };
+
     // Múltiples ofertas estructuradas por cada variante activa
     const offers =
         activeVariants.length > 0
@@ -93,44 +117,19 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
                       : v.version;
 
                   return {
-                      '@type': 'Offer',
+                      ...baseOffer,
                       name: `${product.name} — ${versionLabel}`,
-                      url: productUrl,
-                      priceCurrency: 'HNL',
                       price: v.price,
                       ...(v.original_price && v.active_original_price
                           ? {
-                                priceValidUntil: new Date(Date.now() + 30 * 24 * 3600 * 1000)
+                                priceValidUntil: new Date(Date.now() + SCHEMA_OFFER.saleValidityDays * 24 * 3600 * 1000)
                                     .toISOString()
                                     .split('T')[0],
                             }
                           : {}),
-                      availability: 'https://schema.org/InStock',
-                      itemCondition: 'https://schema.org/NewCondition',
-                      areaServed: { '@type': 'Country', name: 'Honduras' },
-                      seller: {
-                          '@type': 'Organization',
-                          name: SITE_CONFIG.name,
-                          url: SITE_URL,
-                      },
                   };
               })
-            : [
-                  {
-                      '@type': 'Offer',
-                      url: productUrl,
-                      priceCurrency: 'HNL',
-                      price,
-                      availability: 'https://schema.org/InStock',
-                      itemCondition: 'https://schema.org/NewCondition',
-                      areaServed: { '@type': 'Country', name: 'Honduras' },
-                      seller: {
-                          '@type': 'Organization',
-                          name: SITE_CONFIG.name,
-                          url: SITE_URL,
-                      },
-                  },
-              ];
+            : [{ ...baseOffer, price }];
 
     const fullProductName =
         teamName && teamName !== 'Catálogo' && !product.name.toLowerCase().includes(teamName.toLowerCase())
@@ -173,31 +172,29 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
     };
 }
 
-export function buildBreadcrumbJsonLd(teamName: string, productName: string, slug: string) {
+/** `parent`: página intermedia opcional (p. ej. la del equipo: /camisetas/real-madrid). */
+export function buildBreadcrumbJsonLd(
+    teamName: string,
+    productName: string,
+    slug: string,
+    parent: { name: string; path: string } | null = null
+) {
     const productUrl = `${SITE_URL}/producto/${slug}`;
+    const crumbs = [
+        { name: 'Inicio', item: SITE_URL },
+        { name: 'Catálogo', item: `${SITE_URL}/catalogo` },
+        ...(parent ? [{ name: parent.name, item: `${SITE_URL}${parent.path}` }] : []),
+        { name: parent ? productName : `${teamName} — ${productName}`, item: productUrl },
+    ];
 
     return {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
-        itemListElement: [
-            {
-                '@type': 'ListItem',
-                position: 1,
-                name: 'Inicio',
-                item: SITE_URL,
-            },
-            {
-                '@type': 'ListItem',
-                position: 2,
-                name: 'Catálogo',
-                item: `${SITE_URL}/catalogo`,
-            },
-            {
-                '@type': 'ListItem',
-                position: 3,
-                name: `${teamName} — ${productName}`,
-                item: productUrl,
-            },
-        ],
+        itemListElement: crumbs.map((c, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: c.name,
+            item: c.item,
+        })),
     };
 }

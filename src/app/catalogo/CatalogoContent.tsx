@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 import { Config, Product } from '@/lib/types';
 import { SearchExecutionMeta } from '@/lib/search/searchEngine';
 import { createClient } from '@/lib/supabase/client';
@@ -17,6 +18,8 @@ import ActiveFilterChips from '@/components/catalogo/ActiveFilterChips';
 import BrandFilterChips from '@/components/catalogo/BrandFilterChips';
 import ShoeSizeFilterChips from '@/components/catalogo/ShoeSizeFilterChips';
 import ProductGridSection from '@/components/catalogo/ProductGridSection';
+import CatalogSeoIntro from '@/components/catalogo/CatalogSeoIntro';
+import type { CatalogSeoContent } from '@/lib/catalog/catalogEntities';
 
 import useToastMessage from '@/hooks/useToastMessage';
 import { useLiveMatches } from '@/hooks/useLiveMatches';
@@ -25,6 +28,10 @@ import { usePrefersReducedMotion } from '@/hooks/useOptimization';
 import { useCatalogUrlSync } from '@/hooks/useCatalogUrlSync';
 import { useCatalogMetadata, normalizeText } from '@/hooks/useCatalogMetadata';
 import { useCatalogProducts } from '@/hooks/useCatalogProducts';
+import { humanizeSlug } from '@/lib/utils/slug';
+import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface CatalogoContentProps {
     initialConfig?: Config | null;
@@ -32,6 +39,8 @@ interface CatalogoContentProps {
     initialTotal?: number;
     initialSearchMeta?: SearchExecutionMeta;
     topSellerIds?: string[];
+    /** Texto de la página limpia (solo en /camisetas, /ligas, /categorias, /marcas) */
+    seoContent?: CatalogSeoContent | null;
 }
 
 export default function CatalogoContent({
@@ -40,6 +49,7 @@ export default function CatalogoContent({
     initialTotal = 0,
     initialSearchMeta,
     topSellerIds = [],
+    seoContent = null,
 }: CatalogoContentProps) {
     const {
         router,
@@ -58,6 +68,7 @@ export default function CatalogoContent({
         syncUrlWithFilters,
         clearAllFilters,
     } = useCatalogUrlSync();
+    const pathname = usePathname();
 
     const liveMatches = useLiveMatches();
     const prefersReducedMotion = usePrefersReducedMotion();
@@ -87,7 +98,8 @@ export default function CatalogoContent({
     // 2️⃣ Estados locales de filtros
     const [equipoSeleccionado, setEquipoSeleccionado] = useState<string | null>(equipoParam || null);
     const [marcaSeleccionada, setMarcaSeleccionada] = useState<string | null>(marcaParam || null);
-    const [fetchedTeamName, setFetchedTeamName] = useState<string | null>(null);
+    // Nombre de equipo traído de Supabase cuando solo tenemos el UUID (asociado a ese id)
+    const [remoteTeam, setRemoteTeam] = useState<{ id: string; name: string } | null>(null);
     const [catalogFilters, setCatalogFilters] = useState<CatalogFilters>({
         gender: generoParam || null,
         priceRange: precioParam || null,
@@ -125,70 +137,9 @@ export default function CatalogoContent({
         toast,
     });
 
-    // 🛡️ Resolver nombre legible del equipo para que NUNCA se muestre un UUID al usuario
-    useEffect(() => {
-        if (!equipoSeleccionado) {
-            setFetchedTeamName(null);
-            return;
-        }
-
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(equipoSeleccionado);
-        if (!isUuid) {
-            setFetchedTeamName(equipoSeleccionado);
-            return;
-        }
-
-        // 1. ¿Está en los productos cargados? (Nombre oficial del catálogo)
-        const fromProducts = productos.find((p) => p.team_id === equipoSeleccionado)?.equipo;
-        if (fromProducts) {
-            setFetchedTeamName(fromProducts);
-            return;
-        }
-
-        // 2. ¿Está en teams locales?
-        const fromTeams = teams.find((t) => t.id === equipoSeleccionado)?.name;
-        if (fromTeams) {
-            setFetchedTeamName(fromTeams);
-            return;
-        }
-
-        // 3. ¿Está en liveMatches como nombre de BD?
-        const match = liveMatches[equipoSeleccionado];
-        if (match) {
-            const name = match.isHome
-                ? (match.homeTeamDbName || match.homeShortTeam || match.homeTeam)
-                : (match.awayTeamDbName || match.awayShortTeam || match.awayTeam);
-            if (name) {
-                setFetchedTeamName(name);
-                return;
-            }
-        }
-
-        // 4. Si aún no está en memoria, consultar directamente a Supabase
-        let isMounted = true;
-        try {
-            const sb = createClient();
-            sb.from('teams')
-                .select('name')
-                .eq('id', equipoSeleccionado)
-                .single()
-                .then(({ data }) => {
-                    if (isMounted && data?.name) {
-                        setFetchedTeamName(data.name);
-                    }
-                });
-        } catch {
-            // Ignorar errores en background
-        }
-
-        return () => {
-            isMounted = false;
-        };
-    }, [equipoSeleccionado, teams, liveMatches, productos]);
-
-    const activeTeamName = useMemo(() => {
+    // 🛡️ Nombre legible del equipo resuelto con lo que ya está en memoria (nunca un UUID)
+    const localTeamName = useMemo(() => {
         if (!equipoSeleccionado) return null;
-        if (fetchedTeamName) return fetchedTeamName;
         const fromProducts = productos.find((p) => p.team_id === equipoSeleccionado)?.equipo;
         if (fromProducts) return fromProducts;
         const fromTeams = teams.find((t) => t.id === equipoSeleccionado)?.name;
@@ -200,11 +151,40 @@ export default function CatalogoContent({
                 : (match.awayTeamDbName || match.awayShortTeam || match.awayTeam);
             if (name) return name;
         }
+        return null;
+    }, [equipoSeleccionado, teams, liveMatches, productos]);
 
-        // Si es un UUID y aún no resuelve, NUNCA mostrar el UUID crudo
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(equipoSeleccionado);
-        return isUuid ? null : equipoSeleccionado;
-    }, [equipoSeleccionado, fetchedTeamName, teams, liveMatches, productos]);
+    // Si solo tenemos un UUID que no está en memoria, se consulta a Supabase (setState en callback asíncrono)
+    const needsRemoteTeam =
+        Boolean(equipoSeleccionado) && !localTeamName && UUID_PATTERN.test(equipoSeleccionado || '');
+    useEffect(() => {
+        if (!needsRemoteTeam || !equipoSeleccionado) return;
+        let isMounted = true;
+        const teamId = equipoSeleccionado;
+        try {
+            createClient()
+                .from('teams')
+                .select('name')
+                .eq('id', teamId)
+                .single()
+                .then(({ data }) => {
+                    if (isMounted && data?.name) setRemoteTeam({ id: teamId, name: data.name });
+                });
+        } catch {
+            // Ignorar errores en background
+        }
+        return () => {
+            isMounted = false;
+        };
+    }, [needsRemoteTeam, equipoSeleccionado]);
+
+    const activeTeamName = useMemo(() => {
+        if (!equipoSeleccionado) return null;
+        if (localTeamName) return localTeamName;
+        if (remoteTeam && remoteTeam.id === equipoSeleccionado) return remoteTeam.name;
+        // UUID sin resolver: nunca mostrarlo. Slug ("real-madrid") → "Real Madrid"
+        return UUID_PATTERN.test(equipoSeleccionado) ? null : humanizeSlug(equipoSeleccionado);
+    }, [equipoSeleccionado, localTeamName, remoteTeam]);
 
     const activeBrandName = useMemo(() => {
         if (!marcaSeleccionada) return null;
@@ -216,25 +196,31 @@ export default function CatalogoContent({
         return isUuid ? null : marcaSeleccionada;
     }, [marcaSeleccionada, categoryBrands, productos]);
 
-    // 🔄 Sincronización con búsqueda del header
-    const prevQueryRef = useRef(queryParam);
-    useEffect(() => {
-        if (queryParam !== prevQueryRef.current) {
-            prevQueryRef.current = queryParam;
-            if (queryParam) {
-                setLigaSeleccionada(null);
-                setEquipoSeleccionado(null);
-                setMarcaSeleccionada(null);
-                setCatalogFilters(DEFAULT_FILTERS);
-
-                const params = new URLSearchParams(searchParams.toString());
-                if (params.has('liga')) {
-                    params.delete('liga');
-                    router.replace(`/catalogo?${params.toString()}`, { scroll: false });
-                }
-            }
+    // 🔄 Sincronización con búsqueda del header: una búsqueda nueva limpia los filtros
+    // (ajuste de estado durante el render; la URL se corrige en un efecto aparte)
+    const [lastQueryParam, setLastQueryParam] = useState(queryParam);
+    if (queryParam !== lastQueryParam) {
+        setLastQueryParam(queryParam);
+        if (queryParam) {
+            setLigaSeleccionada(null);
+            setEquipoSeleccionado(null);
+            setMarcaSeleccionada(null);
+            setCatalogFilters(DEFAULT_FILTERS);
         }
-    }, [queryParam, searchParams, router, setLigaSeleccionada]);
+    }
+
+    // Efecto externo: al llegar una búsqueda NUEVA, quitar ?liga= de la URL
+    // (solo cuando cambia la búsqueda, para permitir filtrar por liga dentro de ella)
+    const lastUrlQueryRef = useRef(queryParam);
+    useEffect(() => {
+        if (queryParam === lastUrlQueryRef.current) return;
+        lastUrlQueryRef.current = queryParam;
+        if (!queryParam) return;
+        const current = resolveCatalogUrl(pathname || CATALOG_BASE_PATH, new URLSearchParams(searchParams.toString()));
+        if (current.liga) {
+            router.replace(buildCatalogHref({ ...current, liga: null }), { scroll: false });
+        }
+    }, [queryParam, searchParams, router, pathname]);
 
     // 🔗 Helper para sincronizar estado con URL
     const handleSync = useCallback(
@@ -349,7 +335,7 @@ export default function CatalogoContent({
     }, [selectedCategoryObj, categoriaSeleccionada]);
 
     return (
-        <main
+        <div
             className="min-h-dvh bg-[#07080a] text-white pb-24 relative overflow-hidden selection:bg-primary selection:text-white"
             style={{ paddingTop: 'calc(var(--header-height, 4.5rem) + 0.25rem)' }}
         >
@@ -362,13 +348,7 @@ export default function CatalogoContent({
             {/* Ancla para scroll respetando el header fijo */}
             <div ref={contentRef} className="scroll-mt-[calc(var(--header-height,4.5rem)+1rem)]" />
 
-            {/* SEO: h1 semántico accesible */}
-            <h1 className="sr-only">
-                {selectedCategoryObj?.nombre || ligaSeleccionada
-                    ? `Prendas y Colecciones — ${selectedCategoryObj?.nombre || ligaSeleccionada}`
-                    : 'Catálogo de Ropa y Prendas Deportivas en Honduras'}
-            </h1>
-
+            {/* El único H1 de la página lo pone CatalogHeroPro (visible, según el filtro activo) */}
             {/* 1. HERO CONTEXTUAL COMPACTO (Estilo Apple / Nike Pro) */}
             <CatalogHeroPro
                 categorySlug={categoriaSeleccionada}
@@ -451,10 +431,8 @@ export default function CatalogoContent({
                 brandName={activeBrandName}
                 filters={catalogFilters}
                 onRemoveQuery={() => {
-                    const params = new URLSearchParams(searchParams.toString());
-                    params.delete('query');
-                    params.delete('q');
-                    router.replace(params.toString() ? `/catalogo?${params.toString()}` : '/catalogo', { scroll: false });
+                    const current = resolveCatalogUrl(pathname || CATALOG_BASE_PATH, new URLSearchParams(searchParams.toString()));
+                    router.replace(buildCatalogHref({ ...current, query: null }), { scroll: false });
                 }}
                 onRemoveCategory={() => {
                     setCategoriaSeleccionada(null);
@@ -501,6 +479,7 @@ export default function CatalogoContent({
             />
 
             {/* 5. GRID DE PRODUCTOS CON TARJETAS BENTO IN-FEED Y SKELETONS SHIMMER */}
+            <h2 className="sr-only">Productos disponibles</h2>
             <ProductGridSection
                 loading={loading}
                 loadingMore={loadingMore}
@@ -521,6 +500,9 @@ export default function CatalogoContent({
                 onClearFilters={handleClearAll}
                 onLoadMore={handleLoadMore}
             />
-        </main>
+
+            {/* 6. TEXTO DE LA PÁGINA (equipo/liga/categoría/marca): contexto para el cliente y para Google */}
+            {seoContent && <CatalogSeoIntro content={seoContent} />}
+        </div>
     );
 }

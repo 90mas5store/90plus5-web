@@ -29,6 +29,10 @@ export function normalizeText(s: string | null | undefined): string {
         .replace(/\p{Diacritic}/gu, '');
 }
 
+type CatalogTeam = { id: string; name: string; logo_url: string | null };
+const EMPTY_TEAMS: CatalogTeam[] = [];
+const EMPTY_BRANDS: Brand[] = [];
+
 interface UseCatalogMetadataProps {
     initialConfig?: Config | null;
     categoriaParam: string | null;
@@ -44,8 +48,9 @@ export function useCatalogMetadata({
     const [ligas, setLigas] = useState<ExtendedLeague[]>(initialConfig?.ligas || []);
     const [ligaSeleccionada, setLigaSeleccionada] = useState<string | null>(null);
     const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string | null>(categoriaParam || null);
-    const [teams, setTeams] = useState<{ id: string; name: string; logo_url: string | null }[]>([]);
-    const [categoryBrands, setCategoryBrands] = useState<Brand[]>([]);
+    // Equipos/marcas cargados, asociados a la liga o categoría que los pidió
+    const [teamsResult, setTeamsResult] = useState<{ key: string; items: CatalogTeam[] } | null>(null);
+    const [brandsResult, setBrandsResult] = useState<{ key: string; items: Brand[] } | null>(null);
 
     // Carga inicial de configuración si no vino precargada
     useEffect(() => {
@@ -66,8 +71,20 @@ export function useCatalogMetadata({
         };
     }, [initialConfig]);
 
-    // Sincronización de URL con Estados
-    useEffect(() => {
+    // Sincronización de URL con estados: cuando cambian los parámetros (o llegan las ligas)
+    // se ajusta el estado durante el render, sin efecto. null = aún no sincronizado.
+    const [syncedUrl, setSyncedUrl] = useState<{
+        categoria: string | null;
+        liga: string | null;
+        ligas: ExtendedLeague[];
+    } | null>(null);
+    if (
+        !syncedUrl ||
+        syncedUrl.categoria !== categoriaParam ||
+        syncedUrl.liga !== ligaParam ||
+        syncedUrl.ligas !== ligas
+    ) {
+        setSyncedUrl({ categoria: categoriaParam, liga: ligaParam, ligas });
         setCategoriaSeleccionada(categoriaParam || null);
 
         if (ligaParam && ligas.length > 0) {
@@ -79,7 +96,7 @@ export function useCatalogMetadata({
         } else {
             setLigaSeleccionada(null);
         }
-    }, [categoriaParam, ligaParam, ligas]);
+    }
 
     // Objetos memoizados
     const selectedCategoryObj = useMemo(() => {
@@ -108,29 +125,41 @@ export function useCatalogMetadata({
         return lObj;
     }, [ligas, ligaSeleccionada, ligaParam]);
 
-    // Equipos y marcas según liga o categoría
+    // Equipos y marcas según liga o categoría. Se derivan de la última respuesta que
+    // coincida con la selección actual (si no coincide, lista vacía): sin setState síncrono.
+    const leagueId = selectedLeagueObj?.id || null;
+    const categoryId = selectedCategoryObj?.id || null;
+    const sourceKey = leagueId ? `liga:${leagueId}` : categoryId ? `categoria:${categoryId}` : null;
+
     useEffect(() => {
+        if (!sourceKey) return;
         let isMounted = true;
-        if (selectedLeagueObj?.id) {
-            setCategoryBrands([]);
-            getTeamsByLeague(selectedLeagueObj.id).then((t) => {
-                if (isMounted) setTeams(t);
+        if (leagueId) {
+            getTeamsByLeague(leagueId).then((t) => {
+                if (isMounted) setTeamsResult({ key: sourceKey, items: t });
             });
-        } else if (selectedCategoryObj?.id) {
-            getTeamsByCategory(selectedCategoryObj.id).then((t) => {
-                if (isMounted) setTeams(t);
+        } else if (categoryId) {
+            getTeamsByCategory(categoryId).then((t) => {
+                if (isMounted) setTeamsResult({ key: sourceKey, items: t });
             });
-            getBrandsByCategory(selectedCategoryObj.id).then((b) => {
-                if (isMounted) setCategoryBrands(b);
+            getBrandsByCategory(categoryId).then((b) => {
+                if (isMounted) setBrandsResult({ key: sourceKey, items: b });
             });
-        } else {
-            setTeams([]);
-            setCategoryBrands([]);
         }
         return () => {
             isMounted = false;
         };
-    }, [selectedLeagueObj?.id, selectedCategoryObj?.id]);
+    }, [sourceKey, leagueId, categoryId]);
+
+    const teams = useMemo(
+        () => (teamsResult && teamsResult.key === sourceKey ? teamsResult.items : EMPTY_TEAMS),
+        [teamsResult, sourceKey]
+    );
+    // Las marcas solo aplican cuando la selección es una categoría (no una liga)
+    const categoryBrands = useMemo(
+        () => (!leagueId && brandsResult && brandsResult.key === sourceKey ? brandsResult.items : EMPTY_BRANDS),
+        [brandsResult, sourceKey, leagueId]
+    );
 
     const showGenderFilter = useMemo(() => {
         if (!categoriaSeleccionada) return true;

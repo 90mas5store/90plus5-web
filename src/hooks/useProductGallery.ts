@@ -16,23 +16,13 @@ export function useProductGallery(product: CustomizerProduct) {
         return imgs.length ? imgs : [product.image_url ?? ''];
     }, [product.image_url, product.product_images]);
 
-    const [activeImageIdx, setActiveImageIdx] = useState(0);
+    const [activeImageIdx, setActiveImageIdxState] = useState(0);
     const [isHoveringImage, setIsHoveringImage] = useState(false);
     const autoRotateRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const manualPauseUntilRef = useRef(0);
     const galleryLengthRef = useRef(galleryImages.length);
 
     const activeImage = galleryImages[activeImageIdx] ?? galleryImages[0] ?? '';
-
-    const goToPrev = useCallback(() => {
-        setActiveImageIdx((prev) => (prev <= 0 ? galleryImages.length - 1 : prev - 1));
-        manualPauseUntilRef.current = Date.now() + 8000;
-    }, [galleryImages.length]);
-
-    const goToNext = useCallback(() => {
-        setActiveImageIdx((prev) => (prev >= galleryImages.length - 1 ? 0 : prev + 1));
-        manualPauseUntilRef.current = Date.now() + 8000;
-    }, [galleryImages.length]);
 
     // Zoom Refs (Desktop)
     const containerRef = useRef<HTMLDivElement>(null);
@@ -53,6 +43,23 @@ export function useProductGallery(product: CustomizerProduct) {
     const pinchListenersRef = useRef<{ s: EventListener; m: EventListener; e: EventListener } | null>(null);
     const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
+
+    const resetZoomPan = useCallback(() => {
+        imgScaleRef.current = 1;
+        imgTranslateRef.current = { x: 0, y: 0 };
+        setImgScale(1);
+        setImgTranslate({ x: 0, y: 0 });
+    }, []);
+
+    // Cambiar de imagen siempre reinicia zoom/pan (en el mismo evento, sin efecto)
+    const setActiveImageIdx = useCallback(
+        (next: number | ((prev: number) => number)) => {
+            resetZoomPan();
+            setActiveImageIdxState(next);
+        },
+        [resetZoomPan]
+    );
+
     // Auto-rotación
     useEffect(() => {
         galleryLengthRef.current = galleryImages.length;
@@ -70,18 +77,17 @@ export function useProductGallery(product: CustomizerProduct) {
         return () => {
             if (autoRotateRef.current) clearInterval(autoRotateRef.current);
         };
-    }, [galleryImages.length, isHoveringImage, imgScale]);
+    }, [galleryImages.length, isHoveringImage, imgScale, setActiveImageIdx]);
 
-    const resetZoomPan = useCallback(() => {
-        imgScaleRef.current = 1;
-        imgTranslateRef.current = { x: 0, y: 0 };
-        setImgScale(1);
-        setImgTranslate({ x: 0, y: 0 });
-    }, []);
+    const goToPrev = useCallback(() => {
+        setActiveImageIdx((prev) => (prev <= 0 ? galleryImages.length - 1 : prev - 1));
+        manualPauseUntilRef.current = Date.now() + 8000;
+    }, [galleryImages.length, setActiveImageIdx]);
 
-    useEffect(() => {
-        resetZoomPan();
-    }, [activeImageIdx, resetZoomPan]);
+    const goToNext = useCallback(() => {
+        setActiveImageIdx((prev) => (prev >= galleryImages.length - 1 ? 0 : prev + 1));
+        manualPauseUntilRef.current = Date.now() + 8000;
+    }, [galleryImages.length, setActiveImageIdx]);
 
     // Touch Event Listeners Callback Ref
     const combinedContainerRef = useCallback((el: HTMLDivElement | null) => {
@@ -195,7 +201,7 @@ export function useProductGallery(product: CustomizerProduct) {
         el.addEventListener('touchstart', onStart, { passive: false });
         el.addEventListener('touchmove', onMove, { passive: false });
         el.addEventListener('touchend', onEnd, { passive: false });
-    }, []);
+    }, [setActiveImageIdx]);
 
     // Desktop Lens Zoom Move
     const isTouchDevice = () =>

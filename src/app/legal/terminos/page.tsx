@@ -1,18 +1,18 @@
 import { Metadata } from "next";
-import { SITE_URL } from "@/lib/config/site";
+import { buildMetadata } from "@/lib/seo/buildMetadata";
+import { formatLegalDate } from "@/lib/config/site";
 
-export const metadata: Metadata = {
-  title: "Términos y Condiciones",
-  description:
-    "Términos y condiciones de compra en 90+5 Store Honduras. Productos, personalización, envíos y garantías.",
-  alternates: { canonical: `${SITE_URL}/legal/terminos` },
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Términos y condiciones",
+  description: "Términos y condiciones de compra en 90+5 Store Honduras: productos, personalización, envíos y garantías.",
+  path: "/legal/terminos",
+});
 
 export default function TerminosPage() {
     return (
         <article>
             <h1>Términos y Condiciones</h1>
-            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: Diciembre 2026</p>
+            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: {formatLegalDate()}</p>
 
             <h2>1. Introducción</h2>
             <p>

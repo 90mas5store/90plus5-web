@@ -12,53 +12,17 @@ import {
     Trash2,
     ChevronUp,
     ChevronDown,
-    Clock,
-    Truck,
-    Sparkles,
-    ShieldCheck,
-    MessageCircle,
-    Flame,
-    Star,
-    Tag,
-    Zap,
-    LucideIcon,
     Radio,
     Eye,
     RotateCcw,
-    AlertCircle,
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import {
     MarqueeBarSettings,
     MarqueeItem,
-    MarqueeIconType,
     DEFAULT_MARQUEE_SETTINGS,
     calculateNextCutoffDate,
 } from '@/lib/marqueeSettings';
-
-const AVAILABLE_ICONS: { type: MarqueeIconType; label: string; icon: LucideIcon }[] = [
-    { type: 'clock', label: 'Reloj / Cierre', icon: Clock },
-    { type: 'truck', label: 'Envíos nacionales', icon: Truck },
-    { type: 'sparkles', label: 'Destacado / Dorsal', icon: Sparkles },
-    { type: 'shield', label: 'Garantía / Calidad', icon: ShieldCheck },
-    { type: 'message', label: 'WhatsApp / Soporte', icon: MessageCircle },
-    { type: 'flame', label: 'Fuego / Lo más pedido', icon: Flame },
-    { type: 'star', label: 'Estrella / Selección', icon: Star },
-    { type: 'tag', label: 'Oferta / Descuento', icon: Tag },
-    { type: 'zap', label: 'Rápido / Matchday', icon: Zap },
-];
-
-const ICON_MAP: Record<MarqueeIconType, LucideIcon> = {
-    clock: Clock,
-    truck: Truck,
-    sparkles: Sparkles,
-    shield: ShieldCheck,
-    message: MessageCircle,
-    flame: Flame,
-    star: Star,
-    tag: Tag,
-    zap: Zap,
-};
 
 export default function AdminMarqueeSettingsPage() {
     const toast = useToastMessage();
@@ -100,7 +64,6 @@ export default function AdminMarqueeSettingsPage() {
     const handleAddItem = () => {
         const newItem: MarqueeItem = {
             id: `item-${Date.now()}`,
-            icon: 'sparkles',
             highlight: 'Nuevo Aviso',
             text: 'Escribe aquí el texto que verán tus clientes en la tienda...',
             active: true,
@@ -188,14 +151,12 @@ export default function AdminMarqueeSettingsPage() {
         return form.items
             .filter((item) => item.active)
             .map((item) => {
-                const IconComponent = ICON_MAP[item.icon] || Sparkles;
                 let text = item.text;
                 if (form.autoCalculateCutoff) {
                     text = text.replace(/\{proximo_cierre\}|\{auto_cutoff\}/gi, nextCutoffText);
                 }
                 return {
                     id: item.id,
-                    icon: IconComponent,
                     highlight: item.highlight,
                     text,
                 };
@@ -264,46 +225,48 @@ export default function AdminMarqueeSettingsPage() {
                             </span>
                         </div>
 
-                        {/* Barra animada de ejemplo */}
-                        <div className="relative w-full h-9 rounded-xl border border-white/10 bg-[#07080a] overflow-hidden flex items-center">
-                            {!form.enabled ? (
-                                <div className="w-full text-center text-xs text-white/40 italic">
-                                    La marquesina está desactivada. No se mostrará a los clientes.
-                                </div>
-                            ) : previewAlerts.length === 0 ? (
-                                <div className="w-full text-center text-xs text-amber-400">
-                                    No hay avisos activos. Activa al menos un aviso abajo para que se muestre.
-                                </div>
-                            ) : (
-                                <div
-                                    className="flex w-max animate-marquee-preview items-center"
-                                    style={{
-                                        animationDuration: `${form.speedSeconds}s`,
-                                    }}
-                                >
-                                    {[...previewAlerts, ...previewAlerts].map((item, idx) => {
-                                        const Icon = item.icon;
-                                        return (
-                                            <div
-                                                key={`preview-${item.id}-${idx}`}
-                                                className="flex items-center gap-2 px-6 text-xs text-white/80 whitespace-nowrap shrink-0"
+                        {/* Barra de ejemplo: misma apariencia que en la tienda (HomeTrustBar) */}
+                        <div className="relative w-full h-9 rounded-xl border border-white/10 bg-[#0c0d12] overflow-hidden">
+                            <div className="w-full h-full bg-primary/[0.08] flex items-center">
+                                {!form.enabled ? (
+                                    <div className="w-full text-center text-xs text-white/60 italic">
+                                        La marquesina está desactivada. No se mostrará a los clientes.
+                                    </div>
+                                ) : previewAlerts.length === 0 ? (
+                                    <div className="w-full text-center text-xs text-amber-400">
+                                        No hay avisos activos. Activa al menos un aviso abajo para que se muestre.
+                                    </div>
+                                ) : (
+                                    <div
+                                        className="animate-marquee"
+                                        style={{ animationDuration: `${form.speedSeconds}s` }}
+                                    >
+                                        {[0, 1].map((copy) => (
+                                            <ul
+                                                key={copy}
+                                                aria-hidden={copy === 1 ? true : undefined}
+                                                className="flex items-center shrink-0 text-[11px] sm:text-xs whitespace-nowrap"
                                             >
-                                                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                                                <Icon className="w-3.5 h-3.5 text-primary shrink-0" />
-                                                {item.highlight && (
-                                                    <span className="font-bold text-white tracking-tight">
-                                                        {item.highlight}:
-                                                    </span>
-                                                )}
-                                                <span className="text-white/70 font-medium">
-                                                    {item.text}
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
+                                                {previewAlerts.map((item) => (
+                                                    <li key={item.id} className="flex items-center shrink-0">
+                                                        <span className="text-white/85">
+                                                            {item.highlight && (
+                                                                <span className="font-bold text-white">{item.highlight}: </span>
+                                                            )}
+                                                            {item.text}
+                                                        </span>
+                                                        <span aria-hidden="true" className="text-white/50 px-3 sm:px-4">·</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
+                        <p className="text-[11px] text-white/50">
+                            Se pausa al pasar el mouse o tocarla. Si el dispositivo del cliente pide reducir movimiento, se muestra quieta.
+                        </p>
                     </div>
 
                     {/* ⚙️ CONTROLES GLOBALES */}
@@ -400,8 +363,6 @@ export default function AdminMarqueeSettingsPage() {
                         {/* Items */}
                         <div className="space-y-3.5">
                             {form.items.map((item, index) => {
-                                const IconComp = ICON_MAP[item.icon] || Sparkles;
-
                                 return (
                                     <div
                                         key={item.id}
@@ -412,11 +373,8 @@ export default function AdminMarqueeSettingsPage() {
                                         }`}
                                     >
                                         <div className="flex items-center justify-between gap-3">
-                                            {/* Icono + Activo */}
+                                            {/* Número + estado */}
                                             <div className="flex items-center gap-2.5">
-                                                <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                                                    <IconComp className="w-4 h-4" />
-                                                </div>
                                                 <span className="text-xs font-bold text-white">
                                                     Aviso #{index + 1}
                                                 </span>
@@ -471,26 +429,8 @@ export default function AdminMarqueeSettingsPage() {
 
                                         {/* Campos editables */}
                                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
-                                            {/* Selector de Icono */}
-                                            <div className="sm:col-span-3">
-                                                <label className="text-[11px] font-bold text-white/60 uppercase tracking-wider block mb-1">
-                                                    Ícono
-                                                </label>
-                                                <select
-                                                    value={item.icon}
-                                                    onChange={(e) => handleUpdateItem(item.id, { icon: e.target.value as MarqueeIconType })}
-                                                    className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary cursor-pointer"
-                                                >
-                                                    {AVAILABLE_ICONS.map((opt) => (
-                                                        <option key={opt.type} value={opt.type}>
-                                                            {opt.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-
                                             {/* Titulo destacado */}
-                                            <div className="sm:col-span-3">
+                                            <div className="sm:col-span-4">
                                                 <label className="text-[11px] font-bold text-white/60 uppercase tracking-wider block mb-1">
                                                     Etiqueta destacada
                                                 </label>
@@ -504,7 +444,7 @@ export default function AdminMarqueeSettingsPage() {
                                             </div>
 
                                             {/* Texto descriptivo */}
-                                            <div className="sm:col-span-6">
+                                            <div className="sm:col-span-8">
                                                 <label className="text-[11px] font-bold text-white/60 uppercase tracking-wider block mb-1">
                                                     Texto del aviso
                                                 </label>
@@ -555,22 +495,6 @@ export default function AdminMarqueeSettingsPage() {
                     </div>
                 </form>
             )}
-
-            <style jsx>{`
-                @keyframes marqueePreview {
-                    0% {
-                        transform: translateX(0%);
-                    }
-                    100% {
-                        transform: translateX(-50%);
-                    }
-                }
-                .animate-marquee-preview {
-                    animation-name: marqueePreview;
-                    animation-timing-function: linear;
-                    animation-iteration-count: infinite;
-                }
-            `}</style>
         </div>
     );
 }

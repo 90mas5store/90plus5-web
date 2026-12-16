@@ -1,9 +1,10 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Script from 'next/script';
-import { getConsentLevel } from './CookieConsent';
+import { useConsentLevel } from './CookieConsent';
+import { useClientValue } from '@/hooks/useClientValue';
 import { isAnalyticsExcluded } from '@/lib/analytics/exclusion';
 
 declare global {
@@ -15,19 +16,9 @@ declare global {
 
 export default function Analytics() {
     const pathname = usePathname();
-    const [consent, setConsent] = useState<'all' | 'essential' | null>(null);
-    const [excluded, setExcluded] = useState<boolean>(true);
-
-    useEffect(() => {
-        setExcluded(isAnalyticsExcluded());
-        setConsent(getConsentLevel());
-
-        const handleConsentChange = () => {
-            setConsent(getConsentLevel());
-        };
-        window.addEventListener('cookie_consent_changed', handleConsentChange);
-        return () => window.removeEventListener('cookie_consent_changed', handleConsentChange);
-    }, []);
+    const consent = useConsentLevel();
+    // En el servidor se asume excluido (no se cargan scripts hasta saberlo en el cliente)
+    const excluded = useClientValue(isAnalyticsExcluded, true);
 
     useEffect(() => {
         if (excluded || consent !== 'all') return;

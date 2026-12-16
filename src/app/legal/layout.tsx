@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
+import { SITE_CONFIG } from '@/lib/config/site';
 import LegalNav from '@/components/legal/LegalNav';
 
 export const metadata: Metadata = {
-    title: 'Legal | 90+5 Store',
+    title: { default: 'Legal', template: `%s | ${SITE_CONFIG.name}` },
     description: 'Términos, condiciones y políticas de 90+5 Store Honduras.',
 };
 
@@ -12,7 +13,7 @@ export default function LegalLayout({
     children: React.ReactNode;
 }) {
     return (
-        <main className="min-h-dvh bg-[#07080a] text-white pt-24 pb-20 px-4 sm:px-6 md:px-8 font-satoshi relative overflow-hidden">
+        <div className="min-h-dvh bg-[#07080a] text-white pt-24 pb-20 px-4 sm:px-6 md:px-8 font-satoshi relative overflow-hidden">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[560px] h-[320px] bg-primary/[0.04] blur-[140px] -z-10 pointer-events-none" />
 
             <div className="max-w-3xl mx-auto relative">
@@ -37,6 +38,6 @@ export default function LegalLayout({
                     {children}
                 </div>
             </div>
-        </main>
+        </div>
     );
 }

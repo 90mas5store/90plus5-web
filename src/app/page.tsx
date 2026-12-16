@@ -12,15 +12,22 @@ import { getHeroShowcaseSettings } from "@/lib/heroSettings";
 import { getMarqueeSettings } from "@/lib/marqueeSettings";
 import { getHomeStylesSettings } from "@/lib/homeStylesSettings";
 import { Metadata } from "next";
-import { SITE_URL } from "@/lib/config/site";
+import { SEO } from "@/lib/config/site";
+import { buildMetadata } from "@/lib/seo/buildMetadata";
 
 // 🚀 Optimización: Revalidación cada hora (ISR)
 export const revalidate = 3600;
 
+const homeMetadata = buildMetadata({
+    title: SEO.homeTitle,
+    description: SEO.homeDescription,
+    path: "/",
+});
+
 export const metadata: Metadata = {
-    title: "90+5 Store | Tienda Deportiva en Tegucigalpa · Camisetas de Fútbol en Honduras",
-    description: "La mejor tienda deportiva online en Honduras en Tegucigalpa. Camisetas oficiales versión jugador y aficionado bajo pedido y envíos seguros a toda Honduras.",
-    alternates: { canonical: SITE_URL },
+    ...homeMetadata,
+    // La portada ya incluye la marca al inicio: no aplicar el template "| 90+5 Store"
+    title: { absolute: SEO.homeTitle },
 };
 
 export default async function Home() {

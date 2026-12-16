@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Footprints, Sparkles, Palette, Plus, X, Check } from 'lucide-react';
 import { AdminProductFormData, CatalogItem } from '@/types/adminProduct';
 import { SNEAKER_COLOR_PRESETS } from '@/lib/utils/shoeSizes';
 import { sanitizeSlugPart } from '@/lib/utils/slug';
+import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
 
 export interface AdminColorOption {
     name: string;
@@ -43,42 +44,35 @@ export default function SneakerSilhouetteColorCard({
     onChange,
     onSetFields,
 }: SneakerSilhouetteColorCardProps) {
-    const [savedCustomColors, setSavedCustomColors] = useState<AdminColorOption[]>([]);
     const [hexInput, setHexInput] = useState<string>(formData.color_hex || '');
     const [justSavedToast, setJustSavedToast] = useState(false);
 
-    // Cargar colores personalizados guardados en localStorage
-    useEffect(() => {
+    // Colores personalizados guardados en el navegador (lectura reactiva, sin efecto)
+    const [rawCustomColors, setRawCustomColors] = useLocalStorageValue(CUSTOM_COLORS_STORAGE_KEY);
+    const savedCustomColors = useMemo<AdminColorOption[]>(() => {
+        if (!rawCustomColors) return [];
         try {
-            const raw = window.localStorage.getItem(CUSTOM_COLORS_STORAGE_KEY);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) {
-                    setSavedCustomColors(
-                        parsed.filter(
-                            (c): c is AdminColorOption =>
-                                Boolean(c && typeof c.name === 'string' && typeof c.hex === 'string')
-                        )
-                    );
-                }
-            }
+            const parsed = JSON.parse(rawCustomColors);
+            return Array.isArray(parsed)
+                ? parsed.filter(
+                      (c): c is AdminColorOption =>
+                          Boolean(c && typeof c.name === 'string' && typeof c.hex === 'string')
+                  )
+                : [];
         } catch {
-            // Ignore storage read errors
+            return [];
         }
-    }, []);
+    }, [rawCustomColors]);
 
     // Sincronizar input HEX si el formulario cambia externamente (ej. al clonar color o elegir preset)
-    useEffect(() => {
+    const [lastColorHex, setLastColorHex] = useState(formData.color_hex);
+    if (formData.color_hex !== lastColorHex) {
+        setLastColorHex(formData.color_hex);
         setHexInput(formData.color_hex || '');
-    }, [formData.color_hex]);
+    }
 
     const persistCustomColors = (next: AdminColorOption[]) => {
-        setSavedCustomColors(next);
-        try {
-            window.localStorage.setItem(CUSTOM_COLORS_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-            // Ignore storage write errors
-        }
+        setRawCustomColors(JSON.stringify(next));
     };
 
     // Unificar colores personalizados (localStorage + ya usados en Supabase) sin duplicar predeterminados

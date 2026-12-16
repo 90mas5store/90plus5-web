@@ -2,6 +2,8 @@ export interface Team {
     id: string;
     name: string;
     slug: string;
+    /** Texto SEO de su página limpia (vacío = automático) */
+    seo_description?: string | null;
     logo_url: string;
     country: string;
     league_id?: string;
@@ -38,6 +40,7 @@ export interface MatchdayConfig {
 export interface TeamFormData {
     name: string;
     slug: string;
+    seo_description: string;
     logo_url: string;
     country: string;
     league_id: string;
