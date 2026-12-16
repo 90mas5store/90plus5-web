@@ -114,21 +114,19 @@ function getCorsHeaders(origin: string | null): Record<string, string> {
 }
 
 export async function middleware(req: NextRequest) {
-    // 🔀 URLs limpias del catálogo:
-    //   /catalogo?liga=premier-league&equipo=manchester-city → 301 → /ligas/premier-league/manchester-city
-    //   /camisetas/manchester-city?liga=premier-league       → 301 → /ligas/premier-league/manchester-city
-    //   /ligas/premier-league?equipo=manchester-city         → 301 → /ligas/premier-league/manchester-city
-    // (conserva el resto de filtros como query; UUIDs y búsquedas se quedan como están)
+    // 🔀 URLs limpias del catálogo (categoría → liga → equipo, siempre en minúsculas):
+    //   /ligas/premier-league/liverpool?categoria=Futbol → 301 → /categorias/futbol/premier-league/liverpool
+    //   /categorias/Futbol                               → 301 → /categorias/futbol
+    //   /ligas/LaLiga                                    → 301 → /ligas/laliga
+    //   /catalogo?categoria=Futbol&liga=premier-league   → 301 → /categorias/futbol/premier-league
     const isCatalogRoute =
         req.nextUrl.pathname === CATALOG_BASE_PATH ||
         /^\/(camisetas|ligas|marcas|categorias)\//.test(req.nextUrl.pathname)
     if (isCatalogRoute) {
-        if (req.nextUrl.searchParams.size > 0) {
-            const href = buildCatalogHref(resolveCatalogUrl(req.nextUrl.pathname, req.nextUrl.searchParams))
-            const target = new URL(href, req.url)
-            if (target.pathname !== req.nextUrl.pathname) {
-                return NextResponse.redirect(target, 301)
-            }
+        const href = buildCatalogHref(resolveCatalogUrl(req.nextUrl.pathname, req.nextUrl.searchParams))
+        const target = new URL(href, req.url)
+        if (target.pathname !== req.nextUrl.pathname) {
+            return NextResponse.redirect(target, 301)
         }
         return NextResponse.next()
     }

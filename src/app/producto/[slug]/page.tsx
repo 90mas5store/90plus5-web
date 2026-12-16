@@ -7,7 +7,13 @@ import { adaptSupabaseProductToProduct } from '@/lib/api';
 import { SupabaseRawProduct } from '@/lib/types';
 import { Metadata } from 'next';
 import { buildMetadata } from '@/lib/seo/buildMetadata';
-import { catalogPathFor, isPathSlug, teamPathFor } from '@/lib/seo/catalogRoutes';
+import {
+    catalogPathFor,
+    leaguePathFor,
+    normalizePathSlug,
+    slugifyName,
+    teamPathFor,
+} from '@/lib/seo/catalogRoutes';
 import {
     buildProductJsonLd,
     buildBreadcrumbJsonLd,
@@ -230,28 +236,33 @@ async function getProductLeague(product: SupabaseProduct): Promise<LeagueRef | n
 function buildProductTrail(product: SupabaseProduct, league: LeagueRef | null, isShoe: boolean): BreadcrumbTrailItem[] {
     const trail: BreadcrumbTrailItem[] = [];
     const category = product.categories;
+    const catSlug = normalizePathSlug(category?.slug);
+    const leagueSlug = normalizePathSlug(league?.slug);
+    const teamSlug = normalizePathSlug(product.teams?.slug) ?? slugifyName(product.teams?.name);
+    const brandSlug = normalizePathSlug(product.brands?.slug) ?? slugifyName(product.brands?.name);
+
     const categoryCrumb = category?.name
-        ? { label: category.name, href: isPathSlug(category.slug) ? catalogPathFor('categoria', category.slug) : '/catalogo' }
+        ? { label: category.name, href: catSlug ? catalogPathFor('categoria', catSlug) : '/catalogo' }
         : null;
 
     if (isShoe) {
         trail.push(categoryCrumb ?? { label: 'Tenis', href: '/catalogo' });
-        if (product.brands?.name) {
-            trail.push({
-                label: product.brands.name,
-                href: isPathSlug(product.brands.slug) ? catalogPathFor('marca', product.brands.slug) : undefined,
-            });
+        if (product.brands?.name && brandSlug) {
+            trail.push({ label: product.brands.name, href: catalogPathFor('marca', brandSlug) });
         }
     } else {
-        // Nivel superior: liga (si tiene página) → categoría → catálogo general
-        if (league && isPathSlug(league.slug)) trail.push({ label: league.name, href: catalogPathFor('liga', league.slug) });
-        else if (categoryCrumb) trail.push(categoryCrumb);
-        else trail.push({ label: 'Catálogo', href: '/catalogo' });
+        // Jerarquía natural: Categoría › Liga › Equipo › Producto
+        if (categoryCrumb) trail.push(categoryCrumb);
+        else if (!leagueSlug) trail.push({ label: 'Catálogo', href: '/catalogo' });
 
-        if (product.teams?.name && isPathSlug(product.teams.slug)) {
-            trail.push({ label: product.teams.name, href: teamPathFor(product.teams.slug, league?.slug) });
-        } else if (product.brands?.name && isPathSlug(product.brands.slug)) {
-            trail.push({ label: product.brands.name, href: catalogPathFor('marca', product.brands.slug) });
+        if (league && leagueSlug) {
+            trail.push({ label: league.name, href: leaguePathFor(leagueSlug, catSlug) });
+        }
+
+        if (product.teams?.name && teamSlug) {
+            trail.push({ label: product.teams.name, href: teamPathFor(teamSlug, leagueSlug, catSlug) });
+        } else if (product.brands?.name && brandSlug) {
+            trail.push({ label: product.brands.name, href: catalogPathFor('marca', brandSlug) });
         }
     }
 

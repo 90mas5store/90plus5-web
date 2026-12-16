@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { Brand } from '@/lib/types';
+import { entityMatches, entityUrlValue } from '@/lib/seo/catalogRoutes';
 
 interface BrandFilterChipsProps {
     brands: Brand[];
@@ -27,12 +28,12 @@ export default function BrandFilterChips({
             </div>
             <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
                 {brands.map((brand) => {
-                    const isSelected = selectedBrandId === brand.id;
+                    const isSelected = entityMatches(brand, selectedBrandId);
                     return (
                         <button
                             key={brand.id}
                             onClick={() => {
-                                onSelectBrand(isSelected ? null : brand.id);
+                                onSelectBrand(isSelected ? null : entityUrlValue(brand));
                             }}
                             className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
                                 isSelected

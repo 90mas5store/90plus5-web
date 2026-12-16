@@ -2,7 +2,14 @@ import { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { SITE_URL } from '@/lib/config/site'
-import { catalogPathFor, isPathSlug, teamPathFor, type CatalogPrimaryKey } from '@/lib/seo/catalogRoutes'
+import {
+    catalogPathFor,
+    entityUrlValue,
+    isPathSlug,
+    leaguePathFor,
+    teamPathFor,
+    type CatalogPrimaryKey,
+} from '@/lib/seo/catalogRoutes'
 
 const BASE_URL = SITE_URL
 
@@ -65,53 +72,92 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
         // Ligas asignadas a productos activos vía la tabla intermedia product_leagues
         const activeProductIds = new Set((products || []).map((p: any) => p.id));
+        const leagueCatPairs = new Set<string>();
         const teamLeaguePairs = new Set<string>();
+        const teamLeagueCatTriples = new Set<string>();
+        const productInfoMap = new Map<string, { teamId: string | null; catId: string | null }>();
         (products || []).forEach((p: any) => {
-            if (p.team_id && p.league_id) teamLeaguePairs.add(`${p.team_id}:${p.league_id}`);
+            productInfoMap.set(p.id, { teamId: p.team_id || null, catId: p.category_id || null });
+            if (p.league_id && p.category_id) leagueCatPairs.add(`${p.league_id}:${p.category_id}`);
+            if (p.team_id && p.league_id) {
+                teamLeaguePairs.add(`${p.team_id}:${p.league_id}`);
+                if (p.category_id) teamLeagueCatTriples.add(`${p.team_id}:${p.league_id}:${p.category_id}`);
+            }
         });
-        const productTeamMap = new Map<string, string>(
-            (products || []).filter((p: any) => p.team_id).map((p: any) => [p.id, p.team_id])
-        );
         const { data: productLeagues } = await supabase.from('product_leagues').select('product_id, league_id');
         (productLeagues || []).forEach((pl: any) => {
             if (activeProductIds.has(pl.product_id)) {
                 productsByEntity.liga.add(pl.league_id);
-                const teamId = productTeamMap.get(pl.product_id);
-                if (teamId) teamLeaguePairs.add(`${teamId}:${pl.league_id}`);
+                const info = productInfoMap.get(pl.product_id);
+                if (info?.catId) leagueCatPairs.add(`${pl.league_id}:${info.catId}`);
+                if (info?.teamId) {
+                    teamLeaguePairs.add(`${info.teamId}:${pl.league_id}`);
+                    if (info.catId) teamLeagueCatTriples.add(`${info.teamId}:${pl.league_id}:${info.catId}`);
+                }
             }
         });
 
         const ENTITY_SOURCES: { key: CatalogPrimaryKey; table: string; priority: number }[] = [
             { key: 'categoria', table: 'categories', priority: 0.8 },
-            { key: 'equipo', table: 'teams', priority: 0.8 },
             { key: 'liga', table: 'leagues', priority: 0.75 },
+            { key: 'equipo', table: 'teams', priority: 0.8 },
             { key: 'marca', table: 'brands', priority: 0.7 },
         ];
 
+        const seenEntityUrls = new Set<string>();
         const entityRoutes: MetadataRoute.Sitemap = (
             await Promise.all(
                 ENTITY_SOURCES.map(async ({ key, table, priority }) => {
-                    const select = key === 'equipo' ? 'id, slug, league_id, leagues(slug)' : 'id, slug';
+                    const select =
+                        key === 'equipo'
+                            ? 'id, name, slug, league_id, leagues(id, slug, category_id, categories(slug))'
+                            : key === 'liga'
+                            ? 'id, name, slug, category_id, categories(slug)'
+                            : 'id, name, slug';
                     const { data } = await supabase.from(table).select(select).is('deleted_at', null);
                     return (data || [])
-                        .filter((row: any) => isPathSlug(row.slug) && productsByEntity[key].has(row.id))
+                        .filter((row: any) => productsByEntity[key].has(row.id))
                         .map((row: any) => {
+                            const slug = entityUrlValue({ id: row.id, slug: row.slug, name: row.name });
+                            if (!isPathSlug(slug)) return null;
                             let path: string;
                             if (key === 'equipo') {
                                 const league = Array.isArray(row.leagues) ? row.leagues[0] : row.leagues;
-                                const hasProductsInLeague =
+                                const cat = league
+                                    ? Array.isArray(league.categories)
+                                        ? league.categories[0]
+                                        : league.categories
+                                    : null;
+                                const hasInLeague =
                                     Boolean(row.league_id) && teamLeaguePairs.has(`${row.id}:${row.league_id}`);
-                                path = teamPathFor(row.slug, hasProductsInLeague ? league?.slug : null);
+                                const hasInCat =
+                                    hasInLeague &&
+                                    Boolean(league?.category_id) &&
+                                    teamLeagueCatTriples.has(`${row.id}:${row.league_id}:${league.category_id}`);
+                                path = teamPathFor(
+                                    slug,
+                                    hasInLeague ? league?.slug : null,
+                                    hasInCat ? cat?.slug : null
+                                );
+                            } else if (key === 'liga') {
+                                const cat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+                                const hasInCat =
+                                    Boolean(row.category_id) && leagueCatPairs.has(`${row.id}:${row.category_id}`);
+                                path = leaguePathFor(slug, hasInCat ? cat?.slug : null);
                             } else {
-                                path = catalogPathFor(key, row.slug);
+                                path = catalogPathFor(key, slug);
                             }
+                            const url = `${BASE_URL}${path}`;
+                            if (seenEntityUrls.has(url)) return null;
+                            seenEntityUrls.add(url);
                             return {
-                                url: `${BASE_URL}${path}`,
+                                url,
                                 lastModified: new Date(),
                                 changeFrequency: 'weekly' as const,
                                 priority,
                             };
-                        });
+                        })
+                        .filter((item): item is NonNullable<typeof item> => Boolean(item));
                 })
             )
         ).flat();

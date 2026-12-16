@@ -16,7 +16,7 @@ import {
     resolveProductIdsByGender,
     resolveProductIdsBySizeLabel,
     resolveProductIdsByVersion,
-    resolveTeamSlugOrId,
+    resolveTeamIdsBySlugOrId,
 } from './catalogFilters';
 
 interface MetadataSortRow {
@@ -112,8 +112,8 @@ export async function getCatalogPaginated(
         searchSettings: providedSearchSettings,
     } = params;
 
-    const [resolvedTeamId, resolvedBrandId] = await Promise.all([
-        resolveTeamSlugOrId(teamId),
+    const [resolvedTeamIds, resolvedBrandId] = await Promise.all([
+        resolveTeamIdsBySlugOrId(teamId),
         resolveBrandSlugOrId(brandId),
     ]);
 
@@ -159,8 +159,8 @@ export async function getCatalogPaginated(
                 (p) => p.league_id === leagueId || (p.league_ids && p.league_ids.includes(leagueId))
             );
         }
-        if (resolvedTeamId) {
-            matchedProducts = matchedProducts.filter((p) => p.team_id === resolvedTeamId);
+        if (resolvedTeamIds.length > 0) {
+            matchedProducts = matchedProducts.filter((p) => Boolean(p.team_id) && resolvedTeamIds.includes(p.team_id as string));
         }
         if (resolvedBrandId) {
             matchedProducts = matchedProducts.filter((p) => p.brand_id === resolvedBrandId);
@@ -244,7 +244,8 @@ export async function getCatalogPaginated(
 
         let q = supabase.from('products').select(selectStr).eq('active', true);
         if (categoryId) q = q.eq('category_id', categoryId);
-        if (resolvedTeamId) q = q.eq('team_id', resolvedTeamId);
+        if (resolvedTeamIds.length === 1) q = q.eq('team_id', resolvedTeamIds[0]);
+        else if (resolvedTeamIds.length > 1) q = q.in('team_id', resolvedTeamIds);
         if (resolvedBrandId) q = q.eq('brand_id', resolvedBrandId);
         if (leagueId) {
             if (leagueProductIds.length > 0) {

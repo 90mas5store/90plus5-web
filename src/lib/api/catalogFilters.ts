@@ -1,34 +1,68 @@
 import { supabase } from '../supabase/client';
+import { normalizePathSlug, slugifyName } from '../seo/catalogRoutes';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function resolveTeamSlugOrId(teamId?: string): Promise<string | undefined> {
-    if (!teamId) return undefined;
-    if (UUID_REGEX.test(teamId)) return teamId;
+/**
+ * Resuelve un slug o UUID de equipo a TODOS los team_id que coincidan (insensible a
+ * mayúsculas y cubriendo duplicados en BD o slugs vacíos resueltos por nombre).
+ */
+export async function resolveTeamIdsBySlugOrId(teamId?: string): Promise<string[]> {
+    if (!teamId) return [];
+    if (UUID_REGEX.test(teamId)) return [teamId];
+    const clean = normalizePathSlug(teamId) || teamId.trim().toLowerCase();
     try {
         const { data } = await supabase
             .from('teams')
             .select('id')
-            .or(`slug.eq.${teamId},name.ilike.%${teamId}%`)
-            .limit(1)
-            .maybeSingle();
-        return data?.id || teamId;
+            .ilike('slug', clean)
+            .is('deleted_at', null)
+            .limit(10);
+        if (data && data.length > 0) {
+            return data.map((r: { id: string }) => r.id);
+        }
+        // Fallback por nombre (cubre equipos con slug vacío en BD como "OnCloud")
+        const { data: allTeams } = await supabase
+            .from('teams')
+            .select('id, name, slug')
+            .is('deleted_at', null)
+            .limit(300);
+        const byName = (allTeams || [])
+            .filter(
+                (t: { id: string; name: string; slug: string | null }) =>
+                    normalizePathSlug(t.slug) === clean || slugifyName(t.name) === clean
+            )
+            .map((t: { id: string }) => t.id);
+        return byName.length > 0 ? byName : [teamId];
     } catch {
-        return teamId;
+        return [teamId];
     }
+}
+
+export async function resolveTeamSlugOrId(teamId?: string): Promise<string | undefined> {
+    const ids = await resolveTeamIdsBySlugOrId(teamId);
+    return ids[0];
 }
 
 export async function resolveBrandSlugOrId(brandId?: string): Promise<string | undefined> {
     if (!brandId) return undefined;
     if (UUID_REGEX.test(brandId)) return brandId;
+    const clean = normalizePathSlug(brandId) || brandId.trim().toLowerCase();
     try {
         const { data } = await supabase
             .from('brands')
             .select('id')
-            .or(`slug.eq.${brandId},name.ilike.%${brandId}%`)
-            .limit(1)
-            .maybeSingle();
-        return data?.id || brandId;
+            .ilike('slug', clean)
+            .is('deleted_at', null)
+            .limit(1);
+        if (data && data.length > 0) return data[0].id;
+        const { data: byName } = await supabase
+            .from('brands')
+            .select('id')
+            .ilike('name', `%${brandId}%`)
+            .is('deleted_at', null)
+            .limit(1);
+        return byName?.[0]?.id || brandId;
     } catch {
         return brandId;
     }

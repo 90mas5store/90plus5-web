@@ -1,12 +1,21 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SITE_CONFIG, formatLeadTime } from '@/lib/config/site';
-import type { CatalogPrimaryKey } from '@/lib/seo/catalogRoutes';
-import { catalogPathFor, teamPathFor } from '@/lib/seo/catalogRoutes';
+import {
+    catalogPathFor,
+    entityUrlValue,
+    leaguePathFor,
+    normalizePathSlug,
+    slugifyName,
+    teamPathFor,
+    type CatalogPrimaryKey,
+} from '@/lib/seo/catalogRoutes';
 
 /** Equipo, liga, categoría o marca que tiene su propia página limpia. */
 export interface CatalogEntity {
     key: CatalogPrimaryKey;
     id: string;
+    /** Todos los IDs que comparten este slug (cubre duplicados en BD como "manchester-united"). */
+    aliasIds?: string[];
     name: string;
     slug: string;
     seoDescription: string | null;
@@ -14,14 +23,21 @@ export interface CatalogEntity {
     leagueName?: string | null;
     /**
      * Para equipos: slug de su liga propia si tiene productos activos en ella
-     * (define la URL canónica /ligas/{liga}/{equipo}; si es null, usa /camisetas/{equipo}).
+     * (define /categorias/{cat}/{liga}/{equipo} o /ligas/{liga}/{equipo}).
      */
     leagueSlug?: string | null;
+    /**
+     * Para ligas y equipos: slug de su categoría propia si tiene productos activos en ella
+     * (define /categorias/{cat}/{liga}[/{equipo}]; si es null, usa /ligas o /camisetas).
+     */
+    categorySlug?: string | null;
 }
 
-/** URL canónica de la página de una entidad (equipos con liga van dentro de la liga). */
+/** URL canónica de la página de una entidad siguiendo categoría → liga → equipo. */
 export function entityCanonicalPath(entity: CatalogEntity): string {
-    return entity.key === 'equipo' ? teamPathFor(entity.slug, entity.leagueSlug) : catalogPathFor(entity.key, entity.slug);
+    if (entity.key === 'equipo') return teamPathFor(entity.slug, entity.leagueSlug, entity.categorySlug);
+    if (entity.key === 'liga') return leaguePathFor(entity.slug, entity.categorySlug);
+    return catalogPathFor(entity.key, entity.slug);
 }
 
 export interface CatalogSeoContent {
@@ -36,56 +52,153 @@ const ENTITY_TABLE: Record<CatalogPrimaryKey, { table: string; productColumn: st
     marca: { table: 'brands', productColumn: 'brand_id' },
 };
 
-/** Busca la entidad activa por slug. null si no existe (la página responde 404). */
-export async function getCatalogEntity(key: CatalogPrimaryKey, slug: string): Promise<CatalogEntity | null> {
-    const supabase = createAdminClient();
-    const { table } = ENTITY_TABLE[key];
-    const select = key === 'equipo' ? 'id, name, slug, seo_description, leagues(id, name, slug)' : 'id, name, slug, seo_description';
+type RawCategory = { id: string; slug?: string | null };
+type RawLeague = { id: string; name: string; slug?: string | null; categories?: RawCategory | RawCategory[] | null };
+type RawEntityRow = {
+    id: string;
+    name: string;
+    slug: string | null;
+    seo_description: string | null;
+    leagues?: RawLeague | RawLeague[] | null;
+    categories?: RawCategory | RawCategory[] | null;
+};
 
+/**
+ * Busca la entidad activa por slug (insensible a mayúsculas/minúsculas y tolerante a
+ * duplicados o slugs vacíos en BD). Devuelve null si no existe (la página responde 404).
+ */
+export async function getCatalogEntity(key: CatalogPrimaryKey, slug: string): Promise<CatalogEntity | null> {
+    const cleanSlug = normalizePathSlug(slug);
+    if (!cleanSlug) return null;
+
+    const supabase = createAdminClient();
+    const { table, productColumn } = ENTITY_TABLE[key];
+    const select =
+        key === 'equipo'
+            ? 'id, name, slug, seo_description, leagues(id, name, slug, categories(id, slug))'
+            : key === 'liga'
+            ? 'id, name, slug, seo_description, categories(id, slug)'
+            : 'id, name, slug, seo_description';
+
+    // 1. Búsqueda insensible a mayúsculas ("arsenal" encuentra "Arsenal", "futbol" encuentra "Futbol")
     const { data, error } = await supabase
         .from(table)
         .select(select)
-        .eq('slug', slug)
+        .ilike('slug', cleanSlug)
         .is('deleted_at', null)
-        .maybeSingle();
+        .limit(10);
 
-    if (error || !data) return null;
-    const row = data as unknown as {
-        id: string;
-        name: string;
-        slug: string;
-        seo_description: string | null;
-        leagues?: { id: string; name: string; slug?: string | null } | { id: string; name: string; slug?: string | null }[] | null;
-    };
+    let matches = (!error && Array.isArray(data) ? (data as unknown as RawEntityRow[]) : []);
+
+    // 2. Fallback por nombre slugificado (cubre registros con slug vacío en BD como "OnCloud")
+    if (matches.length === 0) {
+        const { data: allRows } = await supabase
+            .from(table)
+            .select(select)
+            .is('deleted_at', null)
+            .limit(300);
+        matches = ((allRows || []) as unknown as RawEntityRow[]).filter(
+            (r) => normalizePathSlug(r.slug) === cleanSlug || slugifyName(r.name) === cleanSlug
+        );
+    }
+
+    if (matches.length === 0) return null;
+
+    // 3. Si hay filas duplicadas con el mismo slug (ej. "manchester-united"), elegir la que tiene productos activos
+    let row = matches[0];
+    const aliasIds = matches.map((m) => m.id);
+    if (matches.length > 1) {
+        const { data: activeProds } = await supabase
+            .from('products')
+            .select(productColumn)
+            .in(productColumn, aliasIds)
+            .eq('active', true)
+            .is('deleted_at', null)
+            .limit(50);
+        const withProducts = new Set(
+            ((activeProds || []) as unknown as Record<string, unknown>[]).map((p) => p[productColumn] as string)
+        );
+        const preferred = matches.find((m) => withProducts.has(m.id));
+        if (preferred) row = preferred;
+    }
+
     const league = Array.isArray(row.leagues) ? row.leagues[0] : row.leagues;
+    const directCat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+    const leagueCat = league ? (Array.isArray(league.categories) ? league.categories[0] : league.categories) : null;
 
-    // Solo usar /ligas/{liga}/{equipo} si el equipo tiene al menos 1 producto activo en esa liga
-    // (evita redirigir /camisetas/{equipo} a una página de liga vacía).
     let canonicalLeagueSlug: string | null = null;
-    if (key === 'equipo' && league?.id && league.slug) {
-        const [direct, linked] = await Promise.all([
-            supabase.from('products').select('id').eq('team_id', row.id).eq('league_id', league.id).eq('active', true).limit(1),
-            supabase
-                .from('products')
-                .select('id, product_leagues!inner(league_id)')
-                .eq('team_id', row.id)
-                .eq('product_leagues.league_id', league.id)
-                .eq('active', true)
-                .limit(1),
-        ]);
-        if (direct.data?.length || linked.data?.length) {
-            canonicalLeagueSlug = league.slug;
+    let canonicalCategorySlug: string | null = null;
+
+    if (key === 'liga' && directCat?.id) {
+        const catSlug = normalizePathSlug(directCat.slug);
+        if (catSlug) {
+            const [direct, linked] = await Promise.all([
+                supabase
+                    .from('products')
+                    .select('id')
+                    .eq('league_id', row.id)
+                    .eq('category_id', directCat.id)
+                    .eq('active', true)
+                    .is('deleted_at', null)
+                    .limit(1),
+                supabase
+                    .from('products')
+                    .select('id, product_leagues!inner(league_id)')
+                    .eq('product_leagues.league_id', row.id)
+                    .eq('category_id', directCat.id)
+                    .eq('active', true)
+                    .is('deleted_at', null)
+                    .limit(1),
+            ]);
+            if (direct.data?.length || linked.data?.length) {
+                canonicalCategorySlug = catSlug;
+            }
+        }
+    } else if (key === 'equipo' && league?.id) {
+        const lSlug = normalizePathSlug(league.slug);
+        if (lSlug) {
+            const [direct, linked] = await Promise.all([
+                supabase
+                    .from('products')
+                    .select('id, category_id')
+                    .in('team_id', aliasIds)
+                    .eq('league_id', league.id)
+                    .eq('active', true)
+                    .is('deleted_at', null)
+                    .limit(20),
+                supabase
+                    .from('products')
+                    .select('id, category_id, product_leagues!inner(league_id)')
+                    .in('team_id', aliasIds)
+                    .eq('product_leagues.league_id', league.id)
+                    .eq('active', true)
+                    .is('deleted_at', null)
+                    .limit(20),
+            ]);
+            const combined = [...(direct.data || []), ...(linked.data || [])] as Array<{
+                id: string;
+                category_id: string | null;
+            }>;
+            if (combined.length > 0) {
+                canonicalLeagueSlug = lSlug;
+                const catSlug = normalizePathSlug(leagueCat?.slug);
+                if (leagueCat?.id && catSlug && combined.some((p) => p.category_id === leagueCat.id)) {
+                    canonicalCategorySlug = catSlug;
+                }
+            }
         }
     }
 
     return {
         key,
         id: row.id,
+        aliasIds,
         name: row.name,
-        slug: row.slug,
+        slug: entityUrlValue(row),
         seoDescription: row.seo_description?.trim() || null,
         leagueName: league?.name ?? null,
         leagueSlug: canonicalLeagueSlug,
+        categorySlug: canonicalCategorySlug,
     };
 }
 
@@ -101,11 +214,15 @@ interface EntityStats {
 async function getEntityStats(entity: CatalogEntity): Promise<EntityStats> {
     const supabase = createAdminClient();
     const { productColumn } = ENTITY_TABLE[entity.key];
+    const entityIds = entity.aliasIds?.length ? entity.aliasIds : [entity.id];
 
     // Las ligas también se asignan vía product_leagues (igual que el catálogo)
     let extraProductIds: string[] = [];
     if (entity.key === 'liga') {
-        const { data: links } = await supabase.from('product_leagues').select('product_id').eq('league_id', entity.id);
+        const { data: links } = await supabase
+            .from('product_leagues')
+            .select('product_id')
+            .in('league_id', entityIds);
         extraProductIds = (links || []).map((l: { product_id: string }) => l.product_id).filter(Boolean);
     }
 
@@ -114,9 +231,13 @@ async function getEntityStats(entity: CatalogEntity): Promise<EntityStats> {
         .select('id, allows_personalization, product_variants(version, price, active)')
         .eq('active', true)
         .is('deleted_at', null);
-    query = extraProductIds.length
-        ? query.or(`${productColumn}.eq.${entity.id},id.in.(${extraProductIds.join(',')})`)
-        : query.eq(productColumn, entity.id);
+    if (extraProductIds.length) {
+        query = query.or(`${productColumn}.in.(${entityIds.join(',')}),id.in.(${extraProductIds.join(',')})`);
+    } else if (entityIds.length > 1) {
+        query = query.in(productColumn, entityIds);
+    } else {
+        query = query.eq(productColumn, entity.id);
+    }
     const { data } = await query;
 
     const rows = (data || []) as Array<{

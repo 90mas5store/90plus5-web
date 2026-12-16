@@ -29,7 +29,7 @@ import { useCatalogUrlSync } from '@/hooks/useCatalogUrlSync';
 import { useCatalogMetadata, normalizeText } from '@/hooks/useCatalogMetadata';
 import { useCatalogProducts } from '@/hooks/useCatalogProducts';
 import { humanizeSlug } from '@/lib/utils/slug';
-import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH, entityMatches, entityUrlValue } from '@/lib/seo/catalogRoutes';
+import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH, entityMatches, entityUrlValue, normalizePathSlug } from '@/lib/seo/catalogRoutes';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -203,12 +203,11 @@ export default function CatalogoContent({
 
     const activeBrandName = useMemo(() => {
         if (!marcaSeleccionada) return null;
-        const fromBrands = categoryBrands.find((b) => b.id === marcaSeleccionada)?.name;
+        const fromBrands = categoryBrands.find((b) => entityMatches(b, marcaSeleccionada))?.name;
         if (fromBrands) return fromBrands;
         const fromProducts = productos.find((p) => p.brand_id === marcaSeleccionada)?.brand_name;
         if (fromProducts) return fromProducts;
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(marcaSeleccionada);
-        return isUuid ? null : marcaSeleccionada;
+        return UUID_PATTERN.test(marcaSeleccionada) ? null : humanizeSlug(marcaSeleccionada);
     }, [marcaSeleccionada, categoryBrands, productos]);
 
     // 🔄 Sincronización con búsqueda del header: una búsqueda nueva limpia los filtros
@@ -240,10 +239,12 @@ export default function CatalogoContent({
     // 🔗 Helper para sincronizar estado con URL
     const handleSync = useCallback(
         (overrides?: Parameters<typeof syncUrlWithFilters>[1]) => {
+            const catSlug = normalizePathSlug(selectedCategoryObj?.slug || categoriaSeleccionada) || categoriaSeleccionada;
+            const leagueSlug = normalizePathSlug(selectedLeagueObj?.slug || ligaSeleccionada) || ligaSeleccionada;
             syncUrlWithFilters(
                 {
-                    categoria: categoriaSeleccionada,
-                    liga: selectedLeagueObj?.slug || ligaSeleccionada,
+                    categoria: catSlug,
+                    liga: leagueSlug,
                     equipo: equipoSeleccionado,
                     marca: marcaSeleccionada,
                     filters: catalogFilters,
@@ -254,6 +255,7 @@ export default function CatalogoContent({
         },
         [
             syncUrlWithFilters,
+            selectedCategoryObj?.slug,
             categoriaSeleccionada,
             selectedLeagueObj?.slug,
             ligaSeleccionada,
@@ -281,8 +283,8 @@ export default function CatalogoContent({
 
     const handleSelectBrand = useCallback((brandName: string) => {
         const brand = categoryBrands.find((b) => b.name === brandName);
-        const brandId = brand?.id ?? null;
-        const newBrand = marcaSeleccionada === brandId ? null : brandId;
+        const brandValue = brand ? entityUrlValue(brand) : null;
+        const newBrand = brand && entityMatches(brand, marcaSeleccionada) ? null : brandValue;
         setMarcaSeleccionada(newBrand);
         setEquipoSeleccionado(null);
         if (newBrand && typeof window !== 'undefined' && window.scrollY > 300) {
@@ -332,7 +334,7 @@ export default function CatalogoContent({
     }, [setLigaSeleccionada, handleSync]);
 
     // 🔁 URLs viejas con UUID (?equipo=067d…): en cuanto se conoce el slug del equipo,
-    // se reescribe la URL a la forma limpia (/ligas/{liga}/{slug} o /camisetas/{slug}). Solo efecto externo (router).
+    // se reescribe la URL a la forma limpia (/categorias/{cat}/{liga}/{slug}, /ligas/{liga}/{slug} o /camisetas/{slug}).
     const upgradeTeamSlug = selectedTeamObj
         ? entityUrlValue(selectedTeamObj)
         : remoteTeam && remoteTeam.id === equipoSeleccionado

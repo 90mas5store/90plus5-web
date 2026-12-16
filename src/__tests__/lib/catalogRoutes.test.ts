@@ -3,71 +3,117 @@ import {
     buildCatalogHref,
     entityMatches,
     entityUrlValue,
+    leaguePathFor,
+    normalizePathSlug,
     parseCatalogPath,
     readCatalogParams,
     resolveCatalogUrl,
     teamPathFor,
 } from '@/lib/seo/catalogRoutes';
 
-describe('URLs limpias del catálogo', () => {
-    it('pone el filtro principal en la ruta', () => {
-        expect(buildCatalogHref({ equipo: 'real-madrid' })).toBe('/camisetas/real-madrid');
-        expect(buildCatalogHref({ liga: 'premier-league' })).toBe('/ligas/premier-league');
-        expect(buildCatalogHref({ categoria: 'tenis' })).toBe('/categorias/tenis');
-        expect(buildCatalogHref({ marca: 'adidas' })).toBe('/marcas/adidas');
+describe('URLs limpias del catálogo (categoría → liga → equipo)', () => {
+    it('construye la jerarquía natural categoria/liga/equipo sin query extra', () => {
+        expect(buildCatalogHref({ categoria: 'Futbol' })).toBe('/categorias/futbol');
+        expect(buildCatalogHref({ categoria: 'Futbol', liga: 'premier-league' })).toBe(
+            '/categorias/futbol/premier-league'
+        );
+        expect(buildCatalogHref({ categoria: 'Futbol', liga: 'premier-league', equipo: 'liverpool' })).toBe(
+            '/categorias/futbol/premier-league/liverpool'
+        );
+        expect(buildCatalogHref({ categoria: 'Futbol', liga: 'premier-league', equipo: 'Arsenal' })).toBe(
+            '/categorias/futbol/premier-league/arsenal'
+        );
+        expect(buildCatalogHref({ categoria: 'Futbol', liga: 'LaLiga', equipo: 'FCBarcelona' })).toBe(
+            '/categorias/futbol/laliga/fcbarcelona'
+        );
+        expect(buildCatalogHref({ categoria: 'Futbol', liga: 'Liga-Hondubet', equipo: 'CDOlimpia' })).toBe(
+            '/categorias/futbol/liga-hondubet/cdolimpia'
+        );
         expect(buildCatalogHref({})).toBe('/catalogo');
     });
 
-    it('equipo tiene prioridad y el resto queda como query', () => {
-        expect(buildCatalogHref({ equipo: 'real-madrid', categoria: 'futbol', talla: 'M', orden: 'price_asc' })).toBe(
-            '/camisetas/real-madrid?categoria=futbol&talla=M&orden=price_asc'
+    it('soporta fallbacks limpios cuando falta categoría o liga (nunca segmentos en blanco)', () => {
+        expect(buildCatalogHref({ liga: 'premier-league' })).toBe('/ligas/premier-league');
+        expect(buildCatalogHref({ liga: 'premier-league', equipo: 'liverpool' })).toBe(
+            '/ligas/premier-league/liverpool'
         );
-        expect(buildCatalogHref({ liga: 'la-liga', orden: 'relevance' })).toBe('/ligas/la-liga');
+        expect(buildCatalogHref({ equipo: 'real-madrid' })).toBe('/camisetas/real-madrid');
+        expect(buildCatalogHref({ marca: 'adidas' })).toBe('/marcas/adidas');
+        expect(leaguePathFor('premier-league', null)).toBe('/ligas/premier-league');
+        expect(leaguePathFor('premier-league', '')).toBe('/ligas/premier-league');
+        expect(leaguePathFor('premier-league', 'Futbol')).toBe('/categorias/futbol/premier-league');
+        expect(teamPathFor('seleccion-honduras', null, null)).toBe('/camisetas/seleccion-honduras');
+        expect(teamPathFor('liverpool', 'premier-league', null)).toBe('/ligas/premier-league/liverpool');
+        expect(teamPathFor('liverpool', 'premier-league', 'Futbol')).toBe(
+            '/categorias/futbol/premier-league/liverpool'
+        );
     });
 
-    it('UUIDs y textos libres no van en la ruta', () => {
+    it('normaliza mayúsculas y slugs vacíos para todos los equipos (nunca UUID)', () => {
+        const arsenal = { id: '2e8c6793-c8e3-454f-a53d-452d46466503', slug: 'Arsenal', name: 'Arsenal' };
+        const oncloud = { id: 'e3e28ada-1b8a-4457-bf88-8089ad4bd6ec', slug: '', name: 'OnCloud' };
+        const espana = { id: '321b4200-0969-4c1e-bc68-bb835436769d', slug: 'Espana', name: 'España' };
+
+        expect(entityUrlValue(arsenal)).toBe('arsenal');
+        expect(entityUrlValue(oncloud)).toBe('oncloud');
+        expect(entityUrlValue(espana)).toBe('espana');
+
+        expect(entityMatches(arsenal, 'arsenal')).toBe(true);
+        expect(entityMatches(arsenal, 'Arsenal')).toBe(true);
+        expect(entityMatches(arsenal, arsenal.id)).toBe(true);
+        expect(entityMatches(oncloud, 'oncloud')).toBe(true);
+        expect(entityMatches(arsenal, 'liverpool')).toBe(false);
+
+        expect(normalizePathSlug('Futbol')).toBe('futbol');
+        expect(normalizePathSlug('2e8c6793-c8e3-454f-a53d-452d46466503')).toBeNull();
+    });
+
+    it('conserva filtros secundarios en la query y deja UUIDs/búsquedas fuera de la ruta', () => {
+        expect(
+            buildCatalogHref({
+                categoria: 'Futbol',
+                liga: 'premier-league',
+                equipo: 'arsenal',
+                talla: 'M',
+                orden: 'price_asc',
+            })
+        ).toBe('/categorias/futbol/premier-league/arsenal?talla=M&orden=price_asc');
+        expect(buildCatalogHref({ liga: 'LaLiga', orden: 'relevance' })).toBe('/ligas/laliga');
+
         const uuid = '3d781df1-cc3b-4b7f-8135-9171128fae49';
         expect(buildCatalogHref({ equipo: uuid })).toBe(`/catalogo?equipo=${uuid}`);
         expect(buildCatalogHref({ query: 'manga larga' })).toBe('/catalogo?query=manga+larga');
     });
 
-    it('los equipos se escriben en la URL por slug (no por id) y dentro de su liga si la tienen', () => {
-        const liverpool = { id: '067d0186-17de-497d-9532-c90ad1e0effb', slug: 'liverpool' };
-        expect(entityUrlValue(liverpool)).toBe('liverpool');
-        expect(entityUrlValue({ id: liverpool.id, slug: null })).toBe(liverpool.id);
-        expect(entityMatches(liverpool, 'liverpool')).toBe(true);
-        expect(entityMatches(liverpool, liverpool.id)).toBe(true);
-        expect(entityMatches(liverpool, 'arsenal')).toBe(false);
-        // Desde /ligas/premier-league: el equipo vive dentro de la liga, sin query extra
-        expect(buildCatalogHref({ liga: 'premier-league', equipo: entityUrlValue(liverpool) })).toBe(
-            '/ligas/premier-league/liverpool'
-        );
-        // Sin liga: /camisetas/{equipo} (nunca un segmento en blanco)
-        expect(teamPathFor('seleccion-honduras', null)).toBe('/camisetas/seleccion-honduras');
-        expect(teamPathFor('seleccion-honduras', '')).toBe('/camisetas/seleccion-honduras');
-        expect(teamPathFor('manchester-city', 'premier-league')).toBe('/ligas/premier-league/manchester-city');
-    });
-
-    it('interpreta rutas limpias (incluyendo /ligas/{liga}/{equipo}) y alias de query', () => {
-        expect(parseCatalogPath('/camisetas/real-madrid')).toEqual({ equipo: 'real-madrid' });
+    it('interpreta rutas de 1, 2 y 3 niveles y promueve URLs viejas con query', () => {
+        expect(parseCatalogPath('/categorias/futbol')).toEqual({ categoria: 'futbol' });
+        expect(parseCatalogPath('/categorias/futbol/premier-league')).toEqual({
+            categoria: 'futbol',
+            liga: 'premier-league',
+        });
+        expect(parseCatalogPath('/categorias/futbol/premier-league/arsenal')).toEqual({
+            categoria: 'futbol',
+            liga: 'premier-league',
+            equipo: 'arsenal',
+        });
         expect(parseCatalogPath('/ligas/premier-league/manchester-city')).toEqual({
             liga: 'premier-league',
             equipo: 'manchester-city',
         });
+        expect(parseCatalogPath('/camisetas/real-madrid')).toEqual({ equipo: 'real-madrid' });
         expect(parseCatalogPath('/camisetas/real-madrid/extra')).toEqual({});
         expect(parseCatalogPath('/producto/x')).toEqual({});
+
+        // Promoción de URL vieja /ligas/premier-league/liverpool?categoria=Futbol → /categorias/futbol/premier-league/liverpool
+        const legacy = resolveCatalogUrl(
+            '/ligas/premier-league/liverpool',
+            new URLSearchParams('categoria=Futbol')
+        );
+        expect(buildCatalogHref(legacy)).toBe('/categorias/futbol/premier-league/liverpool');
+
         expect(readCatalogParams(new URLSearchParams('team=barcelona&q=retro'))).toEqual({
             equipo: 'barcelona',
             query: 'retro',
-        });
-        expect(resolveCatalogUrl('/ligas/serie-a', new URLSearchParams('talla=L'))).toEqual({
-            liga: 'serie-a',
-            talla: 'L',
-        });
-        expect(resolveCatalogUrl('/ligas/premier-league/manchester-city', new URLSearchParams('talla=M'))).toEqual({
-            liga: 'premier-league',
-            equipo: 'manchester-city',
-            talla: 'M',
         });
     });
 });

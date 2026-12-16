@@ -1,16 +1,18 @@
 /**
  * URLs limpias del catálogo (única fuente de verdad).
  *
- *   /ligas/premier-league/manchester-city  ← equipo con liga (su URL canónica)
- *   /camisetas/real-madrid      ← equipo sin liga
- *   /marcas/adidas              ← marca
- *   /ligas/premier-league       ← liga
- *   /categorias/tenis           ← categoría
- *   /catalogo?…                 ← catálogo general, búsquedas y combinaciones extra
+ * Jerarquía natural categoría → liga → equipo (siempre en minúsculas, sin UUIDs):
+ *   /categorias/futbol                                ← categoría
+ *   /categorias/futbol/premier-league                 ← categoría + liga
+ *   /categorias/futbol/premier-league/liverpool       ← categoría + liga + equipo
+ *   /ligas/premier-league                             ← liga sin categoría
+ *   /ligas/premier-league/liverpool                   ← liga + equipo sin categoría
+ *   /camisetas/real-madrid                            ← equipo sin liga
+ *   /marcas/nike                                      ← marca
+ *   /catalogo?…                                       ← catálogo general, búsquedas y filtros extra
  *
- * Un filtro "principal" (el primero presente según PRIMARY_ORDER) va en la ruta;
- * el resto de filtros siguen como query string. Lo usan: el hook de URL del catálogo,
- * los links internos, la redirección 301 del middleware, el canonical y el sitemap.
+ * Lo usan: el hook de URL del catálogo, los links internos, la redirección 301
+ * del middleware, los breadcrumbs, el canonical y el sitemap.
  */
 
 export type CatalogPrimaryKey = 'equipo' | 'marca' | 'liga' | 'categoria';
@@ -22,9 +24,6 @@ export const CATALOG_ROUTE_PREFIX: Record<CatalogPrimaryKey, string> = {
     liga: 'ligas',
     categoria: 'categorias',
 };
-
-/** Prioridad para decidir qué filtro va en la ruta cuando hay varios. */
-const PRIMARY_ORDER: CatalogPrimaryKey[] = ['equipo', 'marca', 'liga', 'categoria'];
 
 /** Ruta base del catálogo general. */
 export const CATALOG_BASE_PATH = '/catalogo';
@@ -51,28 +50,66 @@ export const CATALOG_PARAM_ALIASES: Record<CatalogPrimaryKey | SecondaryKey, str
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Solo slugs "limpios" pueden ir en la ruta (un UUID o un nombre con espacios queda en la query). */
+/** Solo slugs "limpios" pueden ir en la ruta (un UUID o un texto con espacios queda en la query). */
 const PATH_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export function isPathSlug(value: string | null | undefined): value is string {
-    return Boolean(value) && !UUID_PATTERN.test(value as string) && PATH_SLUG_PATTERN.test(value as string);
+/**
+ * Normaliza un slug para usarlo en la URL (minúsculas, sin espacios alrededor).
+ * Acepta slugs que en BD tengan mayúsculas ("Futbol", "Arsenal", "LaLiga", "Liga-Hondubet")
+ * y rechaza UUIDs o textos con espacios/caracteres especiales.
+ */
+export function normalizePathSlug(value: string | null | undefined): string | null {
+    if (!value) return null;
+    const trimmed = value.trim();
+    if (!trimmed || UUID_PATTERN.test(trimmed)) return null;
+    const lower = trimmed.toLowerCase();
+    return PATH_SLUG_PATTERN.test(lower) ? lower : null;
 }
 
-/** Entidad con id y slug opcional (equipo, marca…). */
+/** Convierte un nombre libre en slug URL limpio ("OnCloud" → "oncloud", "España" → "espana"). */
+export function slugifyName(text: string | null | undefined): string | null {
+    if (!text) return null;
+    const slug = text
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .replace(/ñ/g, 'n')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+    return normalizePathSlug(slug);
+}
+
+export function isPathSlug(value: string | null | undefined): value is string {
+    return normalizePathSlug(value) !== null;
+}
+
+/** Entidad con id, slug opcional y nombre opcional (equipo, marca, liga, categoría…). */
 export interface SluggedEntity {
     id: string;
     slug?: string | null;
+    name?: string | null;
 }
 
-/** Valor que se escribe en la URL para una entidad: su slug limpio o, si no tiene, el id. */
+/**
+ * Valor que se escribe en la URL para una entidad:
+ * 1) su slug normalizado a minúsculas ("Arsenal" → "arsenal"),
+ * 2) si no tiene slug en BD, un slug derivado del nombre ("OnCloud" → "oncloud"),
+ * 3) último recurso: su id.
+ */
 export function entityUrlValue(entity: SluggedEntity): string {
-    return isPathSlug(entity.slug) ? entity.slug : entity.id;
+    return normalizePathSlug(entity.slug) ?? slugifyName(entity.name) ?? entity.id;
 }
 
-/** ¿El valor de la URL (slug o id viejo) corresponde a esta entidad? */
+/** ¿El valor de la URL (slug en cualquier capitalización o id viejo) corresponde a esta entidad? */
 export function entityMatches(entity: SluggedEntity, value: string | null | undefined): boolean {
     if (!value) return false;
-    return entity.id === value || (Boolean(entity.slug) && entity.slug === value);
+    if (entity.id === value) return true;
+    const normVal = normalizePathSlug(value);
+    if (!normVal) return false;
+    const entitySlug = normalizePathSlug(entity.slug);
+    if (entitySlug && entitySlug === normVal) return true;
+    const nameSlug = slugifyName(entity.name);
+    return Boolean(nameSlug && nameSlug === normVal);
 }
 
 /** Lee los valores del catálogo desde URLSearchParams (acepta alias). */
@@ -90,61 +127,146 @@ export function readCatalogParams(params: URLSearchParams): CatalogUrlValues {
     return values;
 }
 
-/** Interpreta una ruta limpia: "/camisetas/real-madrid" → { equipo: "real-madrid" }. */
+/**
+ * Interpreta una ruta limpia:
+ *   "/categorias/futbol"                          → { categoria: "futbol" }
+ *   "/categorias/futbol/premier-league"           → { categoria: "futbol", liga: "premier-league" }
+ *   "/categorias/futbol/premier-league/liverpool" → { categoria: "futbol", liga: "premier-league", equipo: "liverpool" }
+ *   "/ligas/premier-league"                       → { liga: "premier-league" }
+ *   "/ligas/premier-league/liverpool"             → { liga: "premier-league", equipo: "liverpool" }
+ *   "/camisetas/real-madrid"                      → { equipo: "real-madrid" }
+ *   "/marcas/nike"                                → { marca: "nike" }
+ */
 export function parseCatalogPath(pathname: string | null | undefined): CatalogUrlValues {
     if (!pathname) return {};
-    const [, prefix, slug, extra, rest] = pathname.split('/');
-    if (!prefix || !slug || rest !== undefined) return {};
-    // Equipo dentro de su liga: /ligas/premier-league/manchester-city
-    if (extra !== undefined) {
-        if (prefix !== CATALOG_ROUTE_PREFIX.liga || !extra) return {};
-        return { liga: decodeURIComponent(slug), equipo: decodeURIComponent(extra) };
+    const segments = pathname.split('/').filter(Boolean).map((s) => {
+        try {
+            return decodeURIComponent(s);
+        } catch {
+            return s;
+        }
+    });
+    const [prefix, s1, s2, s3, extra] = segments;
+    if (!prefix || !s1 || extra !== undefined) return {};
+
+    // /categorias/{categoria}[/{liga}[/{equipo}]]
+    if (prefix === CATALOG_ROUTE_PREFIX.categoria) {
+        if (s3) return { categoria: s1, liga: s2, equipo: s3 };
+        if (s2) return { categoria: s1, liga: s2 };
+        return { categoria: s1 };
     }
+
+    // /ligas/{liga}[/{equipo}]
+    if (prefix === CATALOG_ROUTE_PREFIX.liga) {
+        if (s3) return {};
+        if (s2) return { liga: s1, equipo: s2 };
+        return { liga: s1 };
+    }
+
+    if (s2) return {};
     const key = (Object.keys(CATALOG_ROUTE_PREFIX) as CatalogPrimaryKey[]).find(
         (k) => CATALOG_ROUTE_PREFIX[k] === prefix
     );
-    return key ? { [key]: decodeURIComponent(slug) } : {};
+    return key ? { [key]: s1 } : {};
 }
 
-/** Ruta limpia de una página (sin query). */
+/** Ruta limpia de una entidad simple (siempre en minúsculas). */
 export function catalogPathFor(key: CatalogPrimaryKey, slug: string): string {
-    return `/${CATALOG_ROUTE_PREFIX[key]}/${encodeURIComponent(slug)}`;
+    const clean = normalizePathSlug(slug) ?? slug;
+    return `/${CATALOG_ROUTE_PREFIX[key]}/${encodeURIComponent(clean)}`;
 }
 
 /**
- * Ruta de un equipo: dentro de su liga si la tiene (/ligas/premier-league/manchester-city)
- * o, si no tiene liga, /camisetas/{equipo}.
+ * Ruta de una liga: dentro de su categoría si la tiene (/categorias/futbol/premier-league)
+ * o, si no tiene categoría, /ligas/premier-league.
  */
-export function teamPathFor(teamSlug: string, leagueSlug?: string | null): string {
-    return isPathSlug(leagueSlug)
-        ? `${catalogPathFor('liga', leagueSlug)}/${encodeURIComponent(teamSlug)}`
-        : catalogPathFor('equipo', teamSlug);
+export function leaguePathFor(leagueSlug: string, categorySlug?: string | null): string {
+    const cleanLeague = normalizePathSlug(leagueSlug) ?? leagueSlug;
+    const cleanCat = normalizePathSlug(categorySlug);
+    return cleanCat
+        ? `${catalogPathFor('categoria', cleanCat)}/${encodeURIComponent(cleanLeague)}`
+        : catalogPathFor('liga', cleanLeague);
 }
 
 /**
- * Construye el href canónico para un estado de filtros: el filtro principal va
- * en la ruta y el resto en la query string. Equipo + liga → /ligas/{liga}/{equipo}.
+ * Ruta de un equipo:
+ *   categoría + liga → /categorias/futbol/premier-league/liverpool
+ *   solo liga        → /ligas/premier-league/liverpool
+ *   sin liga         → /camisetas/liverpool
+ */
+export function teamPathFor(
+    teamSlug: string,
+    leagueSlug?: string | null,
+    categorySlug?: string | null
+): string {
+    const cleanTeam = normalizePathSlug(teamSlug) ?? teamSlug;
+    const cleanLeague = normalizePathSlug(leagueSlug);
+    if (cleanLeague) {
+        return `${leaguePathFor(cleanLeague, categorySlug)}/${encodeURIComponent(cleanTeam)}`;
+    }
+    return catalogPathFor('equipo', cleanTeam);
+}
+
+/**
+ * Construye el href canónico para un estado de filtros siguiendo la jerarquía natural:
+ *   categoria + liga + equipo → /categorias/{cat}/{liga}/{equipo}
+ *   categoria + liga          → /categorias/{cat}/{liga}
+ *   liga + equipo             → /ligas/{liga}/{equipo}
+ *   equipo                    → /camisetas/{equipo}
+ *   marca                     → /marcas/{marca}
+ *   liga                      → /ligas/{liga}
+ *   categoria                 → /categorias/{cat}
+ *   (ninguno)                 → /catalogo
  */
 export function buildCatalogHref(values: CatalogUrlValues): string {
-    const primaryKey = PRIMARY_ORDER.find((k) => isPathSlug(values[k]));
-    const nestedLeague = primaryKey === 'equipo' && isPathSlug(values.liga) ? values.liga : null;
-    const params = new URLSearchParams();
+    const cat = normalizePathSlug(values.categoria);
+    const liga = normalizePathSlug(values.liga);
+    const equipo = normalizePathSlug(values.equipo);
+    const marca = normalizePathSlug(values.marca);
 
-    // Filtros principales que no van en la ruta (otros principales, UUIDs, nombres) → query
-    for (const key of PRIMARY_ORDER) {
-        const v = values[key];
-        if (v && key !== primaryKey && !(key === 'liga' && nestedLeague)) params.set(key, v);
+    let path = CATALOG_BASE_PATH;
+    const consumed = new Set<CatalogPrimaryKey>();
+
+    if (cat && liga && equipo) {
+        path = teamPathFor(equipo, liga, cat);
+        consumed.add('categoria');
+        consumed.add('liga');
+        consumed.add('equipo');
+    } else if (cat && liga) {
+        path = leaguePathFor(liga, cat);
+        consumed.add('categoria');
+        consumed.add('liga');
+    } else if (liga && equipo) {
+        path = teamPathFor(equipo, liga);
+        consumed.add('liga');
+        consumed.add('equipo');
+    } else if (equipo) {
+        path = catalogPathFor('equipo', equipo);
+        consumed.add('equipo');
+    } else if (marca) {
+        path = catalogPathFor('marca', marca);
+        consumed.add('marca');
+    } else if (liga) {
+        path = catalogPathFor('liga', liga);
+        consumed.add('liga');
+    } else if (cat) {
+        path = catalogPathFor('categoria', cat);
+        consumed.add('categoria');
+    }
+
+    const params = new URLSearchParams();
+    const primaryOrder: CatalogPrimaryKey[] = ['equipo', 'marca', 'liga', 'categoria'];
+    for (const key of primaryOrder) {
+        const raw = values[key];
+        if (raw && !consumed.has(key)) {
+            params.set(key, normalizePathSlug(raw) ?? raw);
+        }
     }
     for (const key of SECONDARY_KEYS) {
         const v = values[key];
         if (v && !(key === 'orden' && v === 'relevance')) params.set(key, v);
     }
 
-    const path = !primaryKey
-        ? CATALOG_BASE_PATH
-        : primaryKey === 'equipo'
-        ? teamPathFor(values.equipo as string, nestedLeague)
-        : catalogPathFor(primaryKey, values[primaryKey] as string);
     const qs = params.toString();
     return qs ? `${path}?${qs}` : path;
 }

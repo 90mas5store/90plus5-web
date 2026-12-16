@@ -29,8 +29,6 @@ export type RawSearchParams =
     | { [key: string]: string | string[] | undefined }
     | Promise<{ [key: string]: string | string[] | undefined }>;
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** Convierte los searchParams de Next en valores del catálogo (+ filtro fijo de la ruta). */
 export async function readCatalogValues(
     searchParams: RawSearchParams,
@@ -136,30 +134,16 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
         leagueId = config.ligas.find((l) => (l.slug && normalize(l.slug) === n) || normalize(l.nombre) === n)?.id;
     }
 
-    let teamId: string | undefined;
-    if (entity?.key === 'equipo') teamId = entity.id;
-    else if (values.equipo) {
-        if (UUID_REGEX.test(values.equipo)) teamId = values.equipo;
-        else {
-            try {
-                const { data: t } = await createAdminClient()
-                    .from('teams')
-                    .select('id')
-                    .or(`slug.eq.${values.equipo},name.ilike.%${values.equipo}%`)
-                    .limit(1)
-                    .maybeSingle();
-                if (t?.id) teamId = t.id;
-            } catch {
-                /* fallback: se filtra por el valor crudo */
-            }
-        }
-    }
+    // El equipo se pasa por slug/UUID a getCatalogPaginated (resolveTeamIdsBySlugOrId cubre
+    // mayúsculas, duplicados en BD y slugs vacíos).
+    const teamFilterValue = entity?.key === 'equipo' ? entity.slug : values.equipo || undefined;
 
     let brandId: string | undefined;
     if (entity?.key === 'marca') brandId = entity.id;
     else if (values.marca && config?.marcas) {
         const m = values.marca;
-        brandId = config.marcas.find((b) => (b.slug && b.slug === m) || normalize(b.name) === normalize(m) || b.id === m)?.id;
+        const nm = normalize(m);
+        brandId = config.marcas.find((b) => (b.slug && normalize(b.slug) === nm) || normalize(b.name) === nm || b.id === m)?.id;
     }
 
     let priceMin: number | undefined;
@@ -179,7 +163,7 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
             query: values.query || undefined,
             categoryId,
             leagueId,
-            teamId: teamId || values.equipo || undefined,
+            teamId: teamFilterValue,
             brandId: brandId || values.marca || undefined,
             gender: values.genero || undefined,
             season: values.temporada || undefined,
@@ -231,12 +215,30 @@ async function getTopSellerIds(): Promise<string[]> {
 }
 
 /**
- * Equipo con liga: su URL canónica vive dentro de la liga → 301
- * (/camisetas/manchester-city → /ligas/premier-league/manchester-city), conservando filtros.
+ * Redirige rutas cortas (/ligas/{liga}, /camisetas/{equipo}) a su ruta canónica
+ * dentro de la jerarquía categoría → liga → equipo cuando hay productos activos en ella:
+ *   /ligas/premier-league     → 301 → /categorias/futbol/premier-league
+ *   /camisetas/arsenal        → 301 → /categorias/futbol/premier-league/arsenal
+ * Si la entidad no tiene categoría o liga con productos activos, se queda donde está (nunca vacía).
  */
-function redirectTeamToLeague(entity: CatalogEntity, values: CatalogUrlValues) {
-    if (entity.key !== 'equipo' || !isPathSlug(entity.leagueSlug)) return;
-    permanentRedirect(buildCatalogHref({ ...values, liga: values.liga || entity.leagueSlug }));
+function redirectEntityToCanonical(entity: CatalogEntity, values: CatalogUrlValues) {
+    if (entity.key === 'equipo' && isPathSlug(entity.leagueSlug)) {
+        permanentRedirect(
+            buildCatalogHref({
+                ...values,
+                categoria: values.categoria || entity.categorySlug,
+                liga: values.liga || entity.leagueSlug,
+            })
+        );
+    }
+    if (entity.key === 'liga' && isPathSlug(entity.categorySlug)) {
+        permanentRedirect(
+            buildCatalogHref({
+                ...values,
+                categoria: values.categoria || entity.categorySlug,
+            })
+        );
+    }
 }
 
 // ─────────────── Fábrica de páginas limpias por tipo ───────────────
@@ -247,7 +249,7 @@ interface EntityPageProps {
 }
 
 /**
- * Crea `generateMetadata` y la página para una ruta limpia (/camisetas/[slug], …).
+ * Crea `generateMetadata` y la página para una ruta limpia (/categorias/[slug], /ligas/[slug], …).
  * Si el slug no existe, responde 404.
  */
 export function createCatalogEntityPage(key: CatalogPrimaryKey) {
@@ -260,7 +262,7 @@ export function createCatalogEntityPage(key: CatalogPrimaryKey) {
         const entity = await resolve(params);
         // notFound()/redirect aquí (antes del streaming) garantizan un 404/301 real
         if (!entity) notFound();
-        redirectTeamToLeague(entity, await readCatalogValues(searchParams, { [key]: entity.slug }));
+        redirectEntityToCanonical(entity, await readCatalogValues(searchParams, { [key]: entity.slug }));
         return buildEntityMetadata(entity);
     }
 
@@ -268,14 +270,88 @@ export function createCatalogEntityPage(key: CatalogPrimaryKey) {
         const entity = await resolve(params);
         if (!entity) notFound();
         const values = await readCatalogValues(searchParams, { [key]: entity.slug });
-        redirectTeamToLeague(entity, values);
+        redirectEntityToCanonical(entity, values);
         return <CatalogPageView values={values} entity={entity} />;
     }
 
     return { generateMetadata, EntityPage };
 }
 
-// ─────────── Equipo dentro de una liga: /ligas/[slug]/[equipo] ───────────
+// ─────────── Liga dentro de categoría: /categorias/[slug]/[liga] ───────────
+
+interface LeagueInCategoryPageProps {
+    params: { slug: string; liga: string } | Promise<{ slug: string; liga: string }>;
+    searchParams: RawSearchParams;
+}
+
+export function createLeagueInCategoryPage() {
+    async function resolve(params: LeagueInCategoryPageProps['params']) {
+        const { slug, liga } = await Promise.resolve(params);
+        const [category, league] = await Promise.all([
+            getCatalogEntity('categoria', decodeURIComponent(slug)),
+            getCatalogEntity('liga', decodeURIComponent(liga)),
+        ]);
+        return category && league ? { category, league } : null;
+    }
+
+    async function generateMetadata({ params }: LeagueInCategoryPageProps): Promise<Metadata> {
+        const resolved = await resolve(params);
+        if (!resolved) notFound();
+        return buildEntityMetadata(resolved.league);
+    }
+
+    async function LeagueInCategoryPage({ params, searchParams }: LeagueInCategoryPageProps) {
+        const resolved = await resolve(params);
+        if (!resolved) notFound();
+        const values = await readCatalogValues(searchParams, {
+            categoria: resolved.category.slug,
+            liga: resolved.league.slug,
+        });
+        return <CatalogPageView values={values} entity={resolved.league} />;
+    }
+
+    return { generateMetadata, LeagueInCategoryPage };
+}
+
+// ─────────── Equipo en categoría + liga: /categorias/[slug]/[liga]/[equipo] ───────────
+
+interface TeamInCategoryLeaguePageProps {
+    params: { slug: string; liga: string; equipo: string } | Promise<{ slug: string; liga: string; equipo: string }>;
+    searchParams: RawSearchParams;
+}
+
+export function createTeamInCategoryLeaguePage() {
+    async function resolve(params: TeamInCategoryLeaguePageProps['params']) {
+        const { slug, liga, equipo } = await Promise.resolve(params);
+        const [category, league, team] = await Promise.all([
+            getCatalogEntity('categoria', decodeURIComponent(slug)),
+            getCatalogEntity('liga', decodeURIComponent(liga)),
+            getCatalogEntity('equipo', decodeURIComponent(equipo)),
+        ]);
+        return category && league && team ? { category, league, team } : null;
+    }
+
+    async function generateMetadata({ params }: TeamInCategoryLeaguePageProps): Promise<Metadata> {
+        const resolved = await resolve(params);
+        if (!resolved) notFound();
+        return buildEntityMetadata(resolved.team);
+    }
+
+    async function TeamInCategoryLeaguePage({ params, searchParams }: TeamInCategoryLeaguePageProps) {
+        const resolved = await resolve(params);
+        if (!resolved) notFound();
+        const values = await readCatalogValues(searchParams, {
+            categoria: resolved.category.slug,
+            liga: resolved.league.slug,
+            equipo: resolved.team.slug,
+        });
+        return <CatalogPageView values={values} entity={resolved.team} />;
+    }
+
+    return { generateMetadata, TeamInCategoryLeaguePage };
+}
+
+// ─────────── Equipo dentro de una liga (sin categoría): /ligas/[slug]/[equipo] ───────────
 
 interface TeamInLeaguePageProps {
     params: { slug: string; equipo: string } | Promise<{ slug: string; equipo: string }>;
@@ -283,9 +359,9 @@ interface TeamInLeaguePageProps {
 }
 
 /**
- * Página de un equipo navegando dentro de una liga. La URL canónica es la de su liga
- * propia: si se llega desde otra (ej. Champions League), el canonical apunta a
- * /ligas/premier-league/manchester-city y no hay contenido duplicado.
+ * Página de un equipo navegando dentro de una liga sin categoría.
+ * Si tanto la liga como el equipo pertenecen a la misma categoría con productos activos,
+ * redirige 301 a /categorias/{cat}/{liga}/{equipo}.
  */
 export function createTeamInLeaguePage() {
     async function resolve(params: TeamInLeaguePageProps['params']) {
@@ -297,9 +373,33 @@ export function createTeamInLeaguePage() {
         return league && team ? { league, team } : null;
     }
 
-    async function generateMetadata({ params }: TeamInLeaguePageProps): Promise<Metadata> {
+    function redirectIfCategorized(
+        resolved: { league: CatalogEntity; team: CatalogEntity },
+        values: CatalogUrlValues
+    ) {
+        if (
+            isPathSlug(resolved.league.categorySlug) &&
+            resolved.team.categorySlug === resolved.league.categorySlug
+        ) {
+            permanentRedirect(
+                buildCatalogHref({
+                    ...values,
+                    categoria: resolved.league.categorySlug,
+                    liga: resolved.league.slug,
+                    equipo: resolved.team.slug,
+                })
+            );
+        }
+    }
+
+    async function generateMetadata({ params, searchParams }: TeamInLeaguePageProps): Promise<Metadata> {
         const resolved = await resolve(params);
         if (!resolved) notFound();
+        const values = await readCatalogValues(searchParams, {
+            liga: resolved.league.slug,
+            equipo: resolved.team.slug,
+        });
+        redirectIfCategorized(resolved, values);
         return buildEntityMetadata(resolved.team);
     }
 
@@ -310,6 +410,7 @@ export function createTeamInLeaguePage() {
             liga: resolved.league.slug,
             equipo: resolved.team.slug,
         });
+        redirectIfCategorized(resolved, values);
         return <CatalogPageView values={values} entity={resolved.team} />;
     }
 

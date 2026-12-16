@@ -3,6 +3,7 @@ import { supabase } from '../supabase/client';
 import { getLeagueLogoUrl } from '../leagueLogos';
 import { DEFAULT_SEARCH_SETTINGS, SearchSettingsConfig } from '../search/searchSettingsTypes';
 import { getCached } from './cache';
+import { entityUrlValue } from '../seo/catalogRoutes';
 
 async function fetchConfigFromSupabase(): Promise<Config> {
     const [
@@ -193,9 +194,11 @@ export async function getTeamsByLeague(leagueId: string): Promise<CatalogTeam[]>
 
     for (const row of data || []) {
         const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
-        if (team && !seen.has(team.id)) {
-            seen.add(team.id);
-            teams.push({ id: team.id, name: team.name, slug: team.slug ?? null, logo_url: team.logo_url });
+        if (!team) continue;
+        const cleanSlug = entityUrlValue({ id: team.id, slug: team.slug, name: team.name });
+        if (!seen.has(cleanSlug)) {
+            seen.add(cleanSlug);
+            teams.push({ id: team.id, name: team.name, slug: cleanSlug, logo_url: team.logo_url });
         }
     }
 
@@ -221,9 +224,11 @@ export async function getTeamsByCategory(categoryId: string): Promise<CatalogTea
 
     for (const row of data || []) {
         const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
-        if (team && !seen.has(team.id)) {
-            seen.add(team.id);
-            teams.push({ id: team.id, name: team.name, slug: team.slug ?? null, logo_url: team.logo_url });
+        if (!team) continue;
+        const cleanSlug = entityUrlValue({ id: team.id, slug: team.slug, name: team.name });
+        if (!seen.has(cleanSlug)) {
+            seen.add(cleanSlug);
+            teams.push({ id: team.id, name: team.name, slug: cleanSlug, logo_url: team.logo_url });
         }
     }
 
