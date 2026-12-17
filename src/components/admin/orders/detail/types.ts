@@ -4,6 +4,8 @@ export interface OrderDetailItem {
     id: string;
     quantity: number;
     unit_price: number;
+    unit_cost?: number | null;
+    item_label?: string | null;
     personalization_type?: string | null;
     custom_name?: string | null;
     custom_number?: string | number | null;
@@ -15,6 +17,7 @@ export interface OrderDetailItem {
     } | null;
     product_variants?: {
         version?: string | null;
+        cost?: number | null;
     } | null;
     sizes?: {
         label?: string | null;
@@ -60,15 +63,17 @@ export interface OrderDetailData {
     created_at: string;
     status: string;
     customer_name: string;
-    customer_email: string;
-    customer_phone: string;
-    shipping_address: string;
-    shipping_municipality: string;
-    shipping_department: string;
+    customer_email?: string | null;
+    customer_phone?: string | null;
+    shipping_address?: string | null;
+    shipping_municipality?: string | null;
+    shipping_department?: string | null;
     subtotal: number;
     discount_amount: number;
     total_amount: number;
     deposit_amount?: number;
+    sales_channel?: string | null;
+    fulfillment_type?: string | null;
     order_items: OrderDetailItem[];
     payments: OrderDetailPayment[];
 }
@@ -90,6 +95,12 @@ export const ORDER_LIFECYCLE_STEPS: LifecycleStep[] = [
     { key: 'completed', shortLabel: 'Entregado', label: 'Entregado' },
 ];
 
+export const IMMEDIATE_LIFECYCLE_STEPS: LifecycleStep[] = [
+    { key: 'ready_for_delivery', shortLabel: 'Por entregar', label: 'Por entregar' },
+    { key: 'shipped_to_costumer', shortLabel: 'En camino', label: 'En camino' },
+    { key: 'completed', shortLabel: 'Entregado', label: 'Entregado' },
+];
+
 export const VERIFIED_PAYMENT_STATUSES = ['verified', 'succeeded', 'completed'];
 
 export function normalizeOrderStatus(status: string): string {
@@ -106,10 +117,17 @@ export function isCancelledOrder(status: string): boolean {
 
 export function getNextLogicalStatus(
     currentStatus: string,
-    isFullyPaid: boolean
+    isFullyPaid: boolean,
+    fulfillmentType?: string | null
 ): LifecycleStep | null {
     const normalized = normalizeOrderStatus(currentStatus);
     if (normalized === 'Cancelled' || normalized === 'completed') return null;
+
+    if (fulfillmentType === 'inmediata') {
+        const idx = IMMEDIATE_LIFECYCLE_STEPS.findIndex((s) => s.key === normalized);
+        if (idx === -1 || idx >= IMMEDIATE_LIFECYCLE_STEPS.length - 1) return null;
+        return IMMEDIATE_LIFECYCLE_STEPS[idx + 1] || null;
+    }
 
     const currentIdx = ORDER_LIFECYCLE_STEPS.findIndex((s) => s.key === normalized);
     if (currentIdx === -1 || currentIdx >= ORDER_LIFECYCLE_STEPS.length - 1) return null;
@@ -123,16 +141,19 @@ export function getNextLogicalStatus(
 }
 
 export function getItemDisplayName(item: OrderDetailItem): string {
+    if (!item.products?.name && item.item_label) {
+        return item.item_label;
+    }
     const teamsRel = item.products?.teams;
     const teamName = Array.isArray(teamsRel) ? teamsRel[0]?.name : teamsRel?.name;
-    const productName = item.products?.name || 'Producto';
+    const productName = item.products?.name || item.item_label || 'Producto';
     return teamName ? `${teamName} — ${productName}` : productName;
 }
 
 export function buildContextualWhatsAppUrl(order: {
     id: string;
     customer_name: string;
-    customer_phone: string;
+    customer_phone?: string | null;
     status: string;
     remainingBalance: number;
 }): string {

@@ -7,6 +7,7 @@ import ClientesPage from '@/app/admin/(dashboard)/clientes/page';
 import AdminAnaliticasPage from '@/app/admin/(dashboard)/analiticas/page';
 import { OperacionesHeader } from './OperacionesHeader';
 import { OperacionesTabs } from './OperacionesTabs';
+import QuickSaleSheet from '@/components/admin/orders/quick-sale/QuickSaleSheet';
 import type { OperacionesTab } from './types';
 
 interface OperacionesHubClientProps {
@@ -32,6 +33,7 @@ function OperacionesHubContent({
     const pathname = usePathname();
     const urlTab = parseTab(searchParams.get('tab'));
     const [activeTab, setActiveTab] = useState<OperacionesTab>(urlTab);
+    const [quickSaleOpen, setQuickSaleOpen] = useState(false);
 
     useEffect(() => {
         setActiveTab(urlTab);
@@ -51,7 +53,7 @@ function OperacionesHubContent({
 
     return (
         <div className="space-y-5 sm:space-y-6 pb-28 max-w-7xl mx-auto">
-            <OperacionesHeader />
+            <OperacionesHeader onOpenQuickSale={() => setQuickSaleOpen(true)} />
 
             <div className="flex items-center justify-between">
                 <OperacionesTabs
@@ -65,6 +67,12 @@ function OperacionesHubContent({
             {activeTab === 'fabrica' && <ReportesPage embedded />}
             {activeTab === 'clientes' && <ClientesPage embedded />}
             {activeTab === 'analiticas' && <AdminAnaliticasPage embedded />}
+
+            <QuickSaleSheet
+                isOpen={quickSaleOpen}
+                onClose={() => setQuickSaleOpen(false)}
+                onSuccess={() => router.refresh()}
+            />
         </div>
     );
 }

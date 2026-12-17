@@ -1,7 +1,7 @@
 import { Resend } from "resend";
 import { fetchBankAccounts } from "@/lib/config/banks.server";
 import { getWhatsappLink } from "@/lib/whatsapp";
-import { SITE_URL, SITE_CONFIG, CONTACT } from "@/lib/config/site";
+import { EMAIL_LOGO_URL, EMAIL_SITE_URL, SITE_CONFIG, CONTACT } from "@/lib/config/site";
 
 // 🛡️ C4 FIX: Escapar HTML para prevenir XSS en emails
 function escapeHtml(str: string | number | undefined | null): string {
@@ -60,7 +60,7 @@ export const sendOrderConfirmationEmail = async ({
     (bank) => {
       // Convertir rutas relativas a URLs absolutas para emails
       const logoUrl = bank.logo?.startsWith('/')
-        ? `${SITE_URL}${bank.logo}`
+        ? `${EMAIL_SITE_URL}${bank.logo}`
         : bank.logo;
 
       return `
@@ -92,7 +92,7 @@ export const sendOrderConfirmationEmail = async ({
       (item) => {
         // Fix: Normalizar URL de imagen para que sea absoluta si es relativa
         const rawImageUrl = item.image?.startsWith('/')
-          ? `${SITE_URL}${item.image}`
+          ? `${EMAIL_SITE_URL}${item.image}`
           : item.image;
         // 🛡️ Sanitizar URL de imagen
         const imageUrl = sanitizeUrl(rawImageUrl);
@@ -136,7 +136,7 @@ export const sendOrderConfirmationEmail = async ({
       <td align="center" style="padding:40px 12px;">
 
         <!-- Logo -->
-        <img src="${SITE_URL}/logo.png" width="120" style="margin-bottom:40px;" />
+        <img src="${EMAIL_LOGO_URL}" alt="${SITE_CONFIG.name}" width="110" height="110" style="display:block;margin:0 auto 40px;border:0;border-radius:18px;" />
 
         <!-- Card -->
         <table width="100%" style="max-width:600px;background:#0a0a0a;border-radius:24px;border:1px solid #222;">
@@ -174,7 +174,7 @@ export const sendOrderConfirmationEmail = async ({
                 No le perdás la pista a tu fichaje.
               </p>
 
-              <a href="${SITE_URL}/rastreo?order=${escapeHtml(orderId)}"
+              <a href="${EMAIL_SITE_URL}/rastreo?order=${escapeHtml(orderId)}"
                  style="display:block;background:#fff;color:#000;text-decoration:none;
                         padding:18px 0;border-radius:14px;
                         text-align:center;font-weight:900;
@@ -355,7 +355,7 @@ export const sendOrderStatusUpdateEmail = async ({
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr>
       <td align="center" style="padding:40px 12px;">
-        <img src="${SITE_URL}/logo.png" width="80" style="margin-bottom:40px;" />
+        <img src="${EMAIL_LOGO_URL}" alt="${SITE_CONFIG.name}" width="84" height="84" style="display:block;margin:0 auto 40px;border:0;border-radius:16px;" />
         <table width="100%" style="max-width:500px;background:#0a0a0a;border-radius:24px;border:1px solid #222;">
           <tr>
             <td style="padding:40px;text-align:center;">
@@ -368,7 +368,7 @@ export const sendOrderStatusUpdateEmail = async ({
               </p>
               
               ${(status === "pending_second_payment" || status === "ready_for_delivery" || status === "pending_payment_50") ? `
-              <a href="${SITE_URL}/pagar/${escapeHtml(orderId)}"
+              <a href="${EMAIL_SITE_URL}/pagar/${escapeHtml(orderId)}"
                  style="display:block;background:#E50914;color:#fff;text-decoration:none;
                         padding:16px 0;border-radius:12px;
                         font-weight:900;text-transform:uppercase;margin-top:26px;">
@@ -376,7 +376,7 @@ export const sendOrderStatusUpdateEmail = async ({
               </a>
               ` : ""}
 
-              <a href="${SITE_URL}/rastreo?order=${escapeHtml(orderId)}"
+              <a href="${EMAIL_SITE_URL}/rastreo?order=${escapeHtml(orderId)}"
                  style="display:block;background:#fff;color:#000;text-decoration:none;
                         padding:16px 0;border-radius:12px;
                         font-weight:900;text-transform:uppercase;margin-top:${(status === "pending_second_payment" || status === "ready_for_delivery" || status === "pending_payment_50") ? "12px" : "30px"};">
@@ -467,7 +467,7 @@ export const sendPaymentReceivedEmail = async ({
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr>
       <td align="center" style="padding:40px 12px;">
-        <img src="${SITE_URL}/logo.png" width="84" style="margin-bottom:32px;" />
+        <img src="${EMAIL_LOGO_URL}" alt="${SITE_CONFIG.name}" width="84" height="84" style="display:block;margin:0 auto 32px;border:0;border-radius:16px;" />
         <table width="100%" style="max-width:540px;background:#0a0a0a;border-radius:24px;border:1px solid #222;">
           <tr>
             <td style="padding:36px;">
@@ -521,14 +521,14 @@ export const sendPaymentReceivedEmail = async ({
                 </table>
               </div>
 
-              <a href="${SITE_URL}/rastreo?order=${escapeHtml(orderId)}"
+              <a href="${EMAIL_SITE_URL}/rastreo?order=${escapeHtml(orderId)}"
                  style="display:block;background:#fff;color:#000;text-decoration:none;
                         padding:16px 0;border-radius:12px;text-align:center;
                         font-weight:900;text-transform:uppercase;font-size:14px;">
                 Ver estado de mi pedido
               </a>
               ${!isFullyPaid ? `
-              <a href="${SITE_URL}/pagar/${escapeHtml(orderId)}"
+              <a href="${EMAIL_SITE_URL}/pagar/${escapeHtml(orderId)}"
                  style="display:block;background:#161616;color:#fff;text-decoration:none;
                         padding:14px 0;border-radius:12px;text-align:center;border:1px solid #333;
                         font-weight:800;text-transform:uppercase;font-size:13px;margin-top:10px;">
@@ -600,7 +600,7 @@ export const sendAdminNewOrderEmail = async ({
   </ul>
 
   <p>
-    <a href="${SITE_URL}/admin/orders/${escapeHtml(orderId)}">Ver pedido en Admin</a>
+    <a href="${EMAIL_SITE_URL}/admin/orders/${escapeHtml(orderId)}">Ver pedido en Admin</a>
   </p>
 </body>
 </html>
@@ -651,7 +651,7 @@ export const sendVipRewardEmail = async ({
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr>
       <td align="center" style="padding:40px 12px;">
-        <img src="${SITE_URL}/logo.png" width="100" style="margin-bottom:30px;" />
+        <img src="${EMAIL_LOGO_URL}" alt="${SITE_CONFIG.name}" width="96" height="96" style="display:block;margin:0 auto 30px;border:0;border-radius:18px;" />
         <table width="100%" style="max-width:550px;background:#0a0a0a;border-radius:24px;border:1px solid #333;box-shadow:0 10px 30px rgba(0,0,0,0.8);">
           <tr>
             <td style="padding:40px;text-align:center;">
@@ -675,7 +675,7 @@ export const sendVipRewardEmail = async ({
                 </p>
               </div>
 
-              <a href="${SITE_URL}"
+              <a href="${EMAIL_SITE_URL}"
                  style="display:block;background:#fff;color:#000;text-decoration:none;
                         padding:18px 0;border-radius:14px;
                         font-weight:900;text-transform:uppercase;font-size:15px;">

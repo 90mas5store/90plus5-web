@@ -53,11 +53,14 @@ export default function OrderProductsCard({
                     const dorsalName =
                         (item.personalization_type === 'player' ? item.players?.name : item.custom_name) || 'SIN NOMBRE';
 
+                    const effectiveCost = item.unit_cost ?? item.product_variants?.cost ?? null;
                     const specs = [
-                        `Talla ${item.sizes?.label || 'N/A'}`,
+                        item.sizes?.label ? `Talla ${item.sizes.label}` : null,
                         item.product_variants?.version ? `Versión ${item.product_variants.version}` : null,
                         item.patch_id ? `Parche: ${item.patches?.name || 'Sí'}` : null,
+                        effectiveCost != null ? `Costo L ${Number(effectiveCost).toLocaleString('es-HN')}` : null,
                     ].filter(Boolean);
+                    const specsText = specs.length > 0 ? specs.join(' · ') : 'Artículo libre';
 
                     return (
                         <div key={item.id} className="flex gap-3.5 sm:gap-4 py-4 first:pt-4 last:pb-0">
@@ -107,18 +110,18 @@ export default function OrderProductsCard({
                                                 type="button"
                                                 onClick={() => onEditItemPrice(item)}
                                                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-400 hover:text-white active:scale-95 transition-colors"
-                                                title="Ajustar precio comercial de esta camisa"
+                                                title="Ajustar precio de venta o costo proveedor"
                                             >
                                                 <Pencil className="w-3 h-3" />
-                                                <span>Editar precio</span>
+                                                <span>Precio / costo</span>
                                             </button>
                                         )}
                                     </div>
                                 </div>
 
                                 {/* Especificaciones en una sola línea tipográfica */}
-                                <p className="text-xs text-neutral-400 capitalize leading-relaxed">
-                                    {specs.join(' · ')}
+                                <p className="text-xs text-neutral-400 leading-relaxed">
+                                    {specsText}
                                 </p>
 
                                 {/* Personalización con acento lateral limpio (sin caja pesada) */}

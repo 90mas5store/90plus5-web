@@ -103,13 +103,23 @@ export function resolveOrderChannel(payments?: RawOrderPayment[] | null): 'pixel
 
 export function isDepositOrder(order: RawAnalyticsOrder): boolean {
     const payments = order.payments || [];
+    const total = Number(order.total_amount) || 0;
     if (payments.some((p) => (p.type || '').toLowerCase() === 'full')) {
         return false;
     }
-    if (payments.some((p) => (p.type || '').toLowerCase() === 'deposit')) {
+    const hasDepositPayment = payments.some((p) => (p.type || '').toLowerCase() === 'deposit');
+    if (
+        !hasDepositPayment &&
+        total > 0 &&
+        payments.some(
+            (p) => (p.type || '').toLowerCase() === 'final' && (Number(p.amount) || 0) >= total - 0.01
+        )
+    ) {
+        return false;
+    }
+    if (hasDepositPayment) {
         return true;
     }
-    const total = Number(order.total_amount) || 0;
     const deposit = Number(order.deposit_amount) || 0;
     return deposit > 0 && deposit < total;
 }

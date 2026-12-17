@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { motion, AnimatePresence, useReducedMotion } from '@/lib/motion';
 import Portal from '@/components/ui/Portal';
 import { rejectPaymentAction } from '@/app/admin/actions';
+import { formatPaymentInstallmentLabel } from '@/lib/payments/paymentType';
 import { OrderDetailPayment, VERIFIED_PAYMENT_STATUSES, isCancelledOrder } from './types';
 
 export interface OrderFinancialCardProps {
@@ -66,14 +67,6 @@ export default function OrderFinancialCard({
     const verifiedCount = sortedPayments.filter((p) => VERIFIED_PAYMENT_STATUSES.includes(p.status)).length;
     const pendingCount = sortedPayments.filter((p) => p.status === 'pending').length;
 
-    const getInstallmentLabel = (payment: OrderDetailPayment, verifiedIndex: number) => {
-        if (payment.type === 'full') return 'Pago Total (100%)';
-        if (payment.type === 'deposit' && verifiedIndex <= 1) return 'Anticipo';
-        if (payment.type === 'final') return verifiedIndex > 1 ? `Pago Final · Abono #${verifiedIndex}` : 'Pago Final';
-        if (payment.status === 'pending') return verifiedCount > 0 ? `Abono #${verifiedCount + 1}` : 'Comprobante';
-        return verifiedIndex > 0 ? `Abono #${verifiedIndex}` : 'Abono';
-    };
-
     const handleConfirmReject = async (paymentId: string) => {
         setSubmittingReject(true);
         try {
@@ -95,6 +88,7 @@ export default function OrderFinancialCard({
     };
 
     let runningVerifiedIndex = 0;
+    let runningVerifiedSum = 0;
 
     return (
         <section className="bg-[#0a0c10]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl sm:rounded-3xl p-5 sm:p-6 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent space-y-5">
@@ -250,9 +244,20 @@ export default function OrderFinancialCard({
 
                             if (isVerified) {
                                 runningVerifiedIndex += 1;
+                                runningVerifiedSum = Math.round((runningVerifiedSum + (Number(payment.amount) || 0)) * 100) / 100;
                             }
 
-                            const label = getInstallmentLabel(payment, runningVerifiedIndex);
+                            const label = formatPaymentInstallmentLabel({
+                                type: payment.type,
+                                status: payment.status,
+                                amount: Number(payment.amount) || 0,
+                                totalAmount,
+                                verifiedIndex: runningVerifiedIndex,
+                                verifiedCount,
+                                cumulativeVerifiedAfter: runningVerifiedSum,
+                                verifiedPaidSum,
+                                isVerified,
+                            });
                             const methodLabel =
                                 payment.method === 'paypal'
                                     ? 'PayPal'

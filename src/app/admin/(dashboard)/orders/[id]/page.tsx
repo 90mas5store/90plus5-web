@@ -21,7 +21,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                 order_items (
                     *,
                     products (name, image_url, teams(name)),
-                    product_variants(version),
+                    product_variants(version, cost),
                     sizes(label),
                     patches(name),
                     players(name, number)

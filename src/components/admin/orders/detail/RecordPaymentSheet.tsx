@@ -16,10 +16,8 @@ import { motion, AnimatePresence, useReducedMotion } from '@/lib/motion';
 import Portal from '@/components/ui/Portal';
 import { recordOrderPaymentAction } from '@/app/admin/actions';
 import { getStatusLabel } from '@/components/admin/OrderStatusBadge';
+import { QUICK_PAYMENT_METHODS as QUICK_METHODS, QUICK_BANKS } from '@/lib/config/paymentQuickPicks';
 import { OrderDetailPayment, normalizeOrderStatus } from './types';
-
-const QUICK_METHODS = ['Transferencia', 'Efectivo', 'Tarjeta'] as const;
-const QUICK_BANKS = ['BAC', 'Ficohsa', 'Atlántida', 'Occidente', 'Banpaís', 'Tengo'];
 
 export interface RecordPaymentSheetProps {
     isOpen: boolean;

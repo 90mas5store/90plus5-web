@@ -5,6 +5,7 @@ import {
     AccountingOrder,
     OrderMetrics,
     PresetKey,
+    ChannelFilter,
     AccountingTotals,
     ProductProfitItem,
 } from './types';
@@ -20,6 +21,7 @@ export function useAccountingData() {
     const [preset, setPreset] = useState<PresetKey>('30d');
     const [dates, setDates] = useState(() => getPresetDates('30d'));
     const [selectedStatuses, setSelectedStatuses] = useState<string[]>(['all']);
+    const [selectedChannel, setSelectedChannel] = useState<ChannelFilter>('all');
     const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -55,6 +57,7 @@ export function useAccountingData() {
                 startDate: dates.start,
                 endDate: dates.end,
                 status: statusParam,
+                channel: selectedChannel,
             });
             const res = await fetch(`/api/admin/reports/accounting?${params}`);
             if (!res.ok) {
@@ -68,7 +71,7 @@ export function useAccountingData() {
         } finally {
             setLoading(false);
         }
-    }, [dates.start, dates.end, selectedStatuses]);
+    }, [dates.start, dates.end, selectedStatuses, selectedChannel]);
 
     // Cálculo automático inicial y ante cualquier cambio de período o filtro
     useEffect(() => {
@@ -131,11 +134,12 @@ export function useAccountingData() {
         for (const m of metrics ?? []) {
             for (const item of m.order.order_items || []) {
                 const team = (item.products?.teams as { name: string } | null)?.name || '';
-                const pname = item.products?.name || 'Desconocido';
+                const pname = item.products?.name || item.item_label || 'Artículo libre';
                 const key = team ? `${team} — ${pname}` : pname;
                 if (!map[key]) map[key] = { units: 0, revenue: 0, cost: 0, profit: 0 };
                 const rev = (item.unit_price ?? 0) * item.quantity;
-                const cost = (item.product_variants?.cost ?? 0) * item.quantity;
+                const unitCost = item.unit_cost ?? item.product_variants?.cost ?? 0;
+                const cost = Number(unitCost) * item.quantity;
                 map[key].units += item.quantity;
                 map[key].revenue += rev;
                 map[key].cost += cost;
@@ -163,6 +167,8 @@ export function useAccountingData() {
         dates,
         setDates,
         selectedStatuses,
+        selectedChannel,
+        setSelectedChannel,
         showAdvancedFilters,
         setShowAdvancedFilters,
         loading,

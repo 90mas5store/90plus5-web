@@ -7,6 +7,7 @@ import OrderFilters from '@/components/admin/OrderFilters';
 import OrderLifecycleTabs from '@/components/admin/orders/OrderLifecycleTabs';
 import FactoryExporterButton from '@/components/admin/orders/FactoryExporterButton';
 import OrderMobileCard from '@/components/admin/orders/OrderMobileCard';
+import { getSalesChannelLabel, isImmediateFulfillment } from '@/lib/config/salesChannels';
 import type { OrderRow } from './types';
 
 interface OrdersViewProps {
@@ -107,6 +108,12 @@ export function OrdersView({
                                     <tr key={order.id} className="hover:bg-white/5 transition-colors group">
                                         <td className="px-6 py-4 font-mono">
                                             <span className="text-white font-bold">#{ref}</span>
+                                            {order.sales_channel && order.sales_channel !== 'web' && (
+                                                <div className="font-sans text-[11px] text-neutral-400 mt-0.5">
+                                                    {getSalesChannelLabel(order.sales_channel)}
+                                                    {isImmediateFulfillment(order.fulfillment_type) ? ' · Inmediata' : ''}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="font-bold text-white mb-0.5">{order.customer_name}</div>

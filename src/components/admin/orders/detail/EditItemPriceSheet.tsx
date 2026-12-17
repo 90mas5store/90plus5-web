@@ -29,12 +29,15 @@ export default function EditItemPriceSheet({
 }: EditItemPriceSheetProps) {
     const prefersReducedMotion = useReducedMotion();
     const [unitPriceInput, setUnitPriceInput] = useState('');
+    const [unitCostInput, setUnitCostInput] = useState('');
     const [reason, setReason] = useState('');
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         if (isOpen && item) {
             setUnitPriceInput(String(Number(item.unit_price) || 0));
+            const initialCost = item.unit_cost ?? item.product_variants?.cost ?? null;
+            setUnitCostInput(initialCost != null ? String(Number(initialCost)) : '');
             setReason('');
         }
     }, [isOpen, item]);
@@ -51,9 +54,15 @@ export default function EditItemPriceSheet({
     if (!item) return null;
 
     const currentUnitPrice = Number(item.unit_price) || 0;
+    const currentStoredCost = item.unit_cost == null ? null : Number(item.unit_cost);
+    const catalogVariantCost = item.product_variants?.cost == null ? null : Number(item.product_variants.cost);
+    const initialDisplayedCost = currentStoredCost ?? catalogVariantCost;
     const quantity = Number(item.quantity) || 1;
     const parsedNewPrice = unitPriceInput === '' ? NaN : parseFloat(unitPriceInput);
     const isValidPrice = !Number.isNaN(parsedNewPrice) && parsedNewPrice >= 0;
+    const parsedNewCost = unitCostInput.trim() === '' ? null : parseFloat(unitCostInput);
+    const isValidCost = parsedNewCost === null || (!Number.isNaN(parsedNewCost) && parsedNewCost >= 0);
+
     const diffPerUnit = isValidPrice ? parsedNewPrice - currentUnitPrice : 0;
     const totalDiff = Math.round(diffPerUnit * quantity * 100) / 100;
     const projectedTotal = Math.max(0, Math.round((currentTotal + totalDiff) * 100) / 100);
@@ -61,7 +70,24 @@ export default function EditItemPriceSheet({
     const creditBalance = verifiedPaidSum > projectedTotal + 0.01
         ? Math.round((verifiedPaidSum - projectedTotal) * 100) / 100
         : 0;
-    const hasChanged = isValidPrice && Math.abs(parsedNewPrice - currentUnitPrice) >= 0.01;
+    const priceChanged = isValidPrice && Math.abs(parsedNewPrice - currentUnitPrice) >= 0.01;
+    const costChanged =
+        isValidCost &&
+        ((currentStoredCost === null && parsedNewCost !== null && (initialDisplayedCost === null || Math.abs(parsedNewCost - initialDisplayedCost) >= 0.01)) ||
+            (currentStoredCost !== null && parsedNewCost === null) ||
+            (currentStoredCost !== null && parsedNewCost !== null && Math.abs(parsedNewCost - currentStoredCost) >= 0.01));
+    const hasChanged = priceChanged || costChanged;
+
+    const effectiveCostForPreview = parsedNewCost ?? catalogVariantCost;
+    const itemLineRevenue = isValidPrice ? Math.round(parsedNewPrice * quantity * 100) / 100 : 0;
+    const itemLineProfit =
+        effectiveCostForPreview != null
+            ? Math.round((itemLineRevenue - effectiveCostForPreview * quantity) * 100) / 100
+            : null;
+    const itemMarginPct =
+        itemLineProfit != null && itemLineRevenue > 0
+            ? (itemLineProfit / itemLineRevenue) * 100
+            : null;
 
     const applyPercentDiscount = (pct: number) => {
         const next = Math.max(0, Math.round(currentUnitPrice * (1 - pct / 100)));
@@ -75,8 +101,12 @@ export default function EditItemPriceSheet({
             toast.error('Ingresa un precio válido (0 o mayor)');
             return;
         }
+        if (!isValidCost) {
+            toast.error('Ingresa un costo válido (0 o mayor)');
+            return;
+        }
         if (!hasChanged) {
-            toast.error('El precio es igual al actual');
+            toast.error('No hay cambios para aplicar');
             return;
         }
 
@@ -86,20 +116,27 @@ export default function EditItemPriceSheet({
                 orderId,
                 orderItemId: item.id,
                 unitPrice: parsedNewPrice,
+                ...(costChanged ? { unitCost: parsedNewCost } : {}),
                 reason: reason.trim() || null,
             });
 
             if (!res.success) {
-                toast.error(res.error || 'No se pudo actualizar el precio');
+                toast.error(res.error || 'No se pudo actualizar el artículo');
                 return;
             }
 
-            toast.success('Precio actualizado y sincronizado con contabilidad');
+            toast.success(
+                priceChanged && costChanged
+                    ? 'Precio y costo actualizados en Contabilidad'
+                    : costChanged
+                        ? 'Costo proveedor actualizado en Contabilidad'
+                        : 'Precio actualizado y sincronizado con contabilidad'
+            );
             onSuccess();
             onClose();
         } catch (err) {
             console.error(err);
-            toast.error('Error inesperado al actualizar el precio');
+            toast.error('Error inesperado al actualizar el artículo');
         } finally {
             setLoading(false);
         }
@@ -141,7 +178,7 @@ export default function EditItemPriceSheet({
                                 </div>
                                 <div className="min-w-0">
                                     <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
-                                        Ajustar precio comercial
+                                        Ajustar precio y costo
                                     </h2>
                                     <p className="text-xs text-neutral-400 truncate">
                                         {getItemDisplayName(item)}
@@ -229,25 +266,55 @@ export default function EditItemPriceSheet({
                                 </div>
                             </div>
 
-                            {/* Input nuevo precio */}
-                            <div>
-                                <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
-                                    Nuevo precio unitario (L)
-                                </label>
-                                <div className="relative">
-                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 font-mono font-bold text-base">
-                                        L
-                                    </span>
-                                    <input
-                                        required
-                                        type="number"
-                                        inputMode="decimal"
-                                        step="0.01"
-                                        min="0"
-                                        value={unitPriceInput}
-                                        onChange={(e) => setUnitPriceInput(e.target.value)}
-                                        className="w-full bg-black/50 border border-white/[0.1] rounded-xl pl-9 pr-4 py-3 text-xl font-black font-mono text-white outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all"
-                                    />
+                            {/* Input nuevo precio y costo proveedor */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                                        Precio venta c/u (L)
+                                    </label>
+                                    <div className="relative">
+                                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 font-mono font-bold text-base">
+                                            L
+                                        </span>
+                                        <input
+                                            required
+                                            type="number"
+                                            inputMode="decimal"
+                                            step="0.01"
+                                            min="0"
+                                            value={unitPriceInput}
+                                            onChange={(e) => setUnitPriceInput(e.target.value)}
+                                            className="w-full bg-black/50 border border-white/[0.1] rounded-xl pl-9 pr-3 py-3 text-lg font-black font-mono text-white outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                                        Costo prov. c/u (L)
+                                    </label>
+                                    <div className="relative">
+                                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-500 font-mono font-bold text-base">
+                                            L
+                                        </span>
+                                        <input
+                                            type="number"
+                                            inputMode="decimal"
+                                            step="0.01"
+                                            min="0"
+                                            placeholder={catalogVariantCost != null ? String(catalogVariantCost) : 'Sin costo'}
+                                            value={unitCostInput}
+                                            onChange={(e) => setUnitCostInput(e.target.value)}
+                                            className="w-full bg-black/50 border border-white/[0.1] rounded-xl pl-9 pr-3 py-3 text-lg font-black font-mono text-white placeholder:text-neutral-600 outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all"
+                                        />
+                                    </div>
+                                    <p className="text-[10px] text-neutral-500 mt-1">
+                                        {currentStoredCost != null
+                                            ? 'Costo congelado solo para este pedido'
+                                            : catalogVariantCost != null
+                                                ? `Usa costo catálogo (L ${catalogVariantCost.toLocaleString('es-HN')})`
+                                                : 'Solo afecta la ganancia de este pedido'}
+                                    </p>
                                 </div>
                             </div>
 
@@ -299,6 +366,19 @@ export default function EditItemPriceSheet({
                                         L {projectedRemaining.toLocaleString('es-HN')}
                                     </span>
                                 </div>
+                                {itemLineProfit != null && (
+                                    <div className="flex justify-between pt-1.5 border-t border-white/[0.06]">
+                                        <span className="text-neutral-400">Ganancia de este artículo</span>
+                                        <span
+                                            className={`font-mono font-bold ${
+                                                itemLineProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                                            }`}
+                                        >
+                                            L {itemLineProfit.toLocaleString('es-HN')}
+                                            {itemMarginPct != null ? ` (${itemMarginPct.toFixed(0)}%)` : ''}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
 
                             {creditBalance > 0 && (
@@ -334,7 +414,7 @@ export default function EditItemPriceSheet({
                                     ) : (
                                         <>
                                             <CheckCircle2 className="w-4 h-4" />
-                                            Aplicar precio
+                                            Guardar cambios
                                         </>
                                     )}
                                 </button>

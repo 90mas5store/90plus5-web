@@ -1,4 +1,5 @@
 import { AccountingOrder, OrderMetrics, PresetKey } from './types';
+import { getSalesChannelLabel } from '@/lib/config/salesChannels';
 
 export const SHIPPING_COST = 120;
 
@@ -101,12 +102,12 @@ export function computeMetrics(order: AccountingOrder): OrderMetrics {
     let productCost = 0;
     let missingCosts = false;
     for (const item of order.order_items || []) {
-        const cost = item.product_variants?.cost;
+        const cost = item.unit_cost ?? item.product_variants?.cost;
         if (cost == null) {
             missingCosts = true;
             continue;
         }
-        productCost += cost * item.quantity;
+        productCost += Number(cost) * item.quantity;
     }
 
     const shippingCost = shippingRevenue > 0 ? SHIPPING_COST : 0;
@@ -139,6 +140,7 @@ export function exportToCSV(metrics: OrderMetrics[], startDate: string, endDate:
     const headers = [
         'ID Pedido',
         'Fecha',
+        'Canal',
         'Cliente',
         'Estado',
         'Subtotal Productos (L)',
@@ -162,6 +164,7 @@ export function exportToCSV(metrics: OrderMetrics[], startDate: string, endDate:
         return [
             m.order.id.slice(0, 8).toUpperCase(),
             new Date(m.order.created_at).toLocaleDateString('es-HN'),
+            `"${getSalesChannelLabel(m.order.sales_channel)}"`,
             `"${m.order.customer_name.replace(/"/g, '""')}"`,
             `"${STATUS_LABEL[m.order.status] || m.order.status}"`,
             m.productRevenue.toFixed(2),

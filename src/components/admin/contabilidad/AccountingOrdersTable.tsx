@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Package, Download } from 'lucide-react';
 import { OrderMetrics } from './types';
 import { fmt, fmtPct, parseBankFromNotes, STATUS_LABEL, VERIFIED } from './accountingUtils';
+import { getSalesChannelLabel } from '@/lib/config/salesChannels';
 
 interface AccountingOrdersTableProps {
     metrics: OrderMetrics[] | null;
@@ -87,6 +88,11 @@ export default function AccountingOrdersTable({
                                             </Link>
                                             <div className="text-[10px] text-neutral-500 font-mono mt-0.5">
                                                 {new Date(m.order.created_at).toLocaleDateString('es-HN')}
+                                                {m.order.sales_channel && m.order.sales_channel !== 'web' && (
+                                                    <span className="font-sans text-neutral-400">
+                                                        {' '}· {getSalesChannelLabel(m.order.sales_channel)}
+                                                    </span>
+                                                )}
                                             </div>
                                         </td>
                                         <td className="px-4 py-3 text-white text-xs max-w-[120px] truncate">

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useAccountingData } from '@/components/admin/contabilidad/useAccountingData';
 import AccountingHeader from '@/components/admin/contabilidad/AccountingHeader';
@@ -9,13 +10,17 @@ import AccountingIncomeStatement from '@/components/admin/contabilidad/Accountin
 import AccountingBankBreakdown from '@/components/admin/contabilidad/AccountingBankBreakdown';
 import AccountingProductProfitability from '@/components/admin/contabilidad/AccountingProductProfitability';
 import AccountingOrdersTable from '@/components/admin/contabilidad/AccountingOrdersTable';
+import QuickSaleSheet from '@/components/admin/orders/quick-sale/QuickSaleSheet';
 
 export default function ContabilidadPage() {
+    const [quickSaleOpen, setQuickSaleOpen] = useState(false);
     const {
         preset,
         dates,
         setDates,
         selectedStatuses,
+        selectedChannel,
+        setSelectedChannel,
         showAdvancedFilters,
         loading,
         error,
@@ -42,6 +47,7 @@ export default function ContabilidadPage() {
                 loading={loading}
                 onExport={handleExport}
                 onRefresh={calculate}
+                onOpenQuickSale={() => setQuickSaleOpen(true)}
             />
 
             {/* ═══════════════════ FILTRO DE PERÍODOS APPLE ═══════════════════ */}
@@ -50,6 +56,7 @@ export default function ContabilidadPage() {
                 startDate={dates.start}
                 endDate={dates.end}
                 selectedStatuses={selectedStatuses}
+                selectedChannel={selectedChannel}
                 showAdvancedFilters={showAdvancedFilters}
                 onPresetChange={handlePresetChange}
                 onStartDateChange={(val) => {
@@ -61,6 +68,7 @@ export default function ContabilidadPage() {
                     setDates((prev) => ({ ...prev, end: val }));
                 }}
                 onToggleStatus={toggleStatus}
+                onChannelChange={setSelectedChannel}
             />
 
             {/* ERROR */}
@@ -111,6 +119,12 @@ export default function ContabilidadPage() {
             <AccountingOrdersTable
                 metrics={metrics}
                 onExport={handleExport}
+            />
+
+            <QuickSaleSheet
+                isOpen={quickSaleOpen}
+                onClose={() => setQuickSaleOpen(false)}
+                onSuccess={calculate}
             />
         </div>
     );

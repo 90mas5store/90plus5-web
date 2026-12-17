@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 import { paymentProofSchema } from '@/lib/validations';
+import { resolveDbPaymentType } from '@/lib/payments/paymentType';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
@@ -145,7 +146,7 @@ export async function POST(request: NextRequest) {
             .insert({
                 order_id: orderId,
                 amount: reportedAmount,
-                type: isFullSettlement && verifiedPaidSum > 0 ? 'final' : verifiedPaidSum > 0 ? 'remaining' : 'deposit',
+                type: resolveDbPaymentType({ isFullSettlement }),
                 status: 'pending',
                 provider: 'manual',
                 method: 'Transferencia',

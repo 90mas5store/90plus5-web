@@ -2,19 +2,22 @@
 
 import React from 'react';
 import { Filter } from 'lucide-react';
-import { PresetKey } from './types';
+import { PresetKey, ChannelFilter } from './types';
 import { STATUS_OPTIONS } from './accountingUtils';
+import { SALES_CHANNELS } from '@/lib/config/salesChannels';
 
 interface AccountingPeriodFilterProps {
     preset: PresetKey;
     startDate: string;
     endDate: string;
     selectedStatuses: string[];
+    selectedChannel: ChannelFilter;
     showAdvancedFilters: boolean;
     onPresetChange: (preset: PresetKey) => void;
     onStartDateChange: (val: string) => void;
     onEndDateChange: (val: string) => void;
     onToggleStatus: (val: string) => void;
+    onChannelChange: (channel: ChannelFilter) => void;
 }
 
 export default function AccountingPeriodFilter({
@@ -22,11 +25,13 @@ export default function AccountingPeriodFilter({
     startDate,
     endDate,
     selectedStatuses,
+    selectedChannel,
     showAdvancedFilters,
     onPresetChange,
     onStartDateChange,
     onEndDateChange,
     onToggleStatus,
+    onChannelChange,
 }: AccountingPeriodFilterProps) {
     return (
         <div className="bg-[#0a0c10]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl sm:rounded-3xl p-4 sm:p-5 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent space-y-3.5">
@@ -63,6 +68,43 @@ export default function AccountingPeriodFilter({
                                 }`}
                             >
                                 {tab.label}
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* FILTRO RÁPIDO POR CANAL DE VENTA */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                    Canal de venta
+                </span>
+                <div className="inline-flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl sm:rounded-2xl border border-white/[0.06] overflow-x-auto max-w-full">
+                    <button
+                        type="button"
+                        onClick={() => onChannelChange('all')}
+                        className={`px-3 py-1.5 rounded-lg sm:rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap active:scale-[0.98] ${
+                            selectedChannel === 'all'
+                                ? 'bg-white text-black shadow-xs'
+                                : 'text-neutral-400 hover:text-white hover:bg-white/5'
+                        }`}
+                    >
+                        Todos
+                    </button>
+                    {SALES_CHANNELS.map((ch) => {
+                        const isActive = selectedChannel === ch.value;
+                        return (
+                            <button
+                                key={ch.value}
+                                type="button"
+                                onClick={() => onChannelChange(ch.value)}
+                                className={`px-3 py-1.5 rounded-lg sm:rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap active:scale-[0.98] ${
+                                    isActive
+                                        ? 'bg-white text-black shadow-xs'
+                                        : 'text-neutral-400 hover:text-white hover:bg-white/5'
+                                }`}
+                            >
+                                {ch.label}
                             </button>
                         );
                     })}

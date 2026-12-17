@@ -38,6 +38,7 @@ import {
     Trash2,
     LogOut,
     Layers,
+    Mail,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -78,6 +79,13 @@ const FINANCE_ITEMS: SheetLinkItem[] = [
     },
     { label: 'Cuentas & Pagos', href: '/admin/settings/bancos', icon: CreditCard },
     { label: 'Descuentos', href: '/admin/descuentos', icon: Tag },
+    {
+        label: 'Comunicaciones',
+        href: '/admin/comunicaciones',
+        icon: Mail,
+        subtitle: 'Avisos de pedidos y difusiones por correo',
+        spanFull: true,
+    },
 ];
 
 const CATALOGO_ITEMS: SheetLinkItem[] = [

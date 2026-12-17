@@ -1,3 +1,5 @@
+import type { DbPaymentType } from '@/lib/payments/paymentType';
+
 export type ProductVariant = {
   id: string;
   version: string;
@@ -195,7 +197,7 @@ export interface SupabaseRawOrderItem {
 export interface SupabaseRawPayment {
   id: string;
   amount: number;
-  type: 'deposit' | 'final' | 'remaining';
+  type: DbPaymentType;
   status: 'pending' | 'succeeded' | 'failed' | 'verified' | 'rejected';
   provider: string;
   method: string;

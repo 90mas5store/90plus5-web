@@ -19,6 +19,7 @@ import {
     markN1coOrderPaymentFailed,
 } from '@/lib/n1co/confirmOrder';
 import { isCardPaymentAvailable } from '@/lib/config/banks.server';
+import { resolveDbPaymentType } from '@/lib/payments/paymentType';
 
 export const dynamic = 'force-dynamic';
 
@@ -338,7 +339,7 @@ export async function POST(req: NextRequest) {
 
         const rpcPayment = {
             amount: chargeAmount,
-            type: normalizedPaymentType,
+            type: resolveDbPaymentType({ isFullSettlement: normalizedPaymentType === 'full' }),
             status: 'pending',
             provider: 'n1co',
             method: 'tarjeta',

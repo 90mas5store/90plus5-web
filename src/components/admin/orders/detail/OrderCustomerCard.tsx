@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
     Mail,
     Phone,
@@ -72,41 +73,61 @@ export default function OrderCustomerCard({
                 <p className="text-base font-extrabold text-white leading-tight">{order.customer_name}</p>
 
                 <div className="space-y-1.5 text-xs">
-                    <a
-                        href={`tel:${order.customer_phone}`}
-                        className="flex items-center gap-2 text-neutral-300 hover:text-white transition-colors font-mono"
-                    >
-                        <Phone className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
-                        <span>{order.customer_phone}</span>
-                    </a>
-                    <a
-                        href={`mailto:${order.customer_email}`}
-                        className="flex items-center gap-2 text-neutral-400 hover:text-white transition-colors min-w-0"
-                    >
-                        <Mail className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
-                        <span className="truncate">{order.customer_email}</span>
-                    </a>
-                </div>
-
-                {/* Acciones de contacto: 1 principal (WhatsApp) + 1 enlace secundario */}
-                {order.customer_phone && (
-                    <div className="flex items-center gap-4 pt-1">
-                        <a
-                            href={whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold active:scale-[0.98] transition-all"
-                        >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>WhatsApp</span>
-                        </a>
+                    {order.customer_phone && (
                         <a
                             href={`tel:${order.customer_phone}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-400 hover:text-white transition-colors py-1"
+                            className="flex items-center gap-2 text-neutral-300 hover:text-white transition-colors font-mono"
                         >
-                            <Phone className="w-3.5 h-3.5" />
-                            <span>Llamar</span>
+                            <Phone className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+                            <span>{order.customer_phone}</span>
                         </a>
+                    )}
+                    {order.customer_email && (
+                        <a
+                            href={`mailto:${order.customer_email}`}
+                            className="flex items-center gap-2 text-neutral-400 hover:text-white transition-colors min-w-0"
+                        >
+                            <Mail className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+                            <span className="truncate">{order.customer_email}</span>
+                        </a>
+                    )}
+                    {!order.customer_phone && !order.customer_email && (
+                        <p className="text-neutral-500">Sin datos de contacto registrados</p>
+                    )}
+                </div>
+
+                {/* Acciones de contacto: 1 principal (WhatsApp) + enlaces secundarios */}
+                {(order.customer_phone || order.customer_email) && (
+                    <div className="flex flex-wrap items-center gap-4 pt-1">
+                        {order.customer_phone && (
+                            <a
+                                href={whatsappUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold active:scale-[0.98] transition-all"
+                            >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>WhatsApp</span>
+                            </a>
+                        )}
+                        {order.customer_phone && (
+                            <a
+                                href={`tel:${order.customer_phone}`}
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-400 hover:text-white transition-colors py-1"
+                            >
+                                <Phone className="w-3.5 h-3.5" />
+                                <span>Llamar</span>
+                            </a>
+                        )}
+                        {order.customer_email && (
+                            <Link
+                                href={`/admin/comunicaciones?orderId=${order.id}`}
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-400 hover:text-white transition-colors py-1"
+                            >
+                                <Mail className="w-3.5 h-3.5" />
+                                <span>Enviar correo</span>
+                            </Link>
+                        )}
                     </div>
                 )}
             </div>
@@ -116,10 +137,14 @@ export default function OrderCustomerCard({
                 <div className="flex items-start gap-2.5">
                     <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                     <div className="min-w-0 text-xs sm:text-sm">
-                        <p className="font-bold text-white leading-snug">{order.shipping_address}</p>
-                        <p className="text-neutral-400 text-xs mt-0.5">
-                            {order.shipping_municipality}, {order.shipping_department}
+                        <p className="font-bold text-white leading-snug">
+                            {order.shipping_address || 'Retiro en persona'}
                         </p>
+                        {(order.shipping_municipality || order.shipping_department) && (
+                            <p className="text-neutral-400 text-xs mt-0.5">
+                                {[order.shipping_municipality, order.shipping_department].filter(Boolean).join(', ')}
+                            </p>
+                        )}
                     </div>
                 </div>
 
@@ -144,34 +169,36 @@ export default function OrderCustomerCard({
                 </div>
 
                 {/* Enlaces utilitarios discretos */}
-                <div className="flex items-center gap-4 pl-6 pt-0.5 text-xs">
-                    <button
-                        type="button"
-                        onClick={handleCopyAddress}
-                        className="inline-flex items-center gap-1.5 font-semibold text-neutral-300 hover:text-white transition-colors"
-                    >
-                        {copiedAddr ? (
-                            <>
-                                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                <span className="text-emerald-400">Copiado</span>
-                            </>
-                        ) : (
-                            <>
-                                <Copy className="w-3.5 h-3.5 text-neutral-500" />
-                                <span>Copiar guía</span>
-                            </>
-                        )}
-                    </button>
-                    <a
-                        href={mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-semibold text-neutral-400 hover:text-white transition-colors"
-                    >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Google Maps</span>
-                    </a>
-                </div>
+                {fullAddress && (
+                    <div className="flex items-center gap-4 pl-6 pt-0.5 text-xs">
+                        <button
+                            type="button"
+                            onClick={handleCopyAddress}
+                            className="inline-flex items-center gap-1.5 font-semibold text-neutral-300 hover:text-white transition-colors"
+                        >
+                            {copiedAddr ? (
+                                <>
+                                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                    <span className="text-emerald-400">Copiado</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Copy className="w-3.5 h-3.5 text-neutral-500" />
+                                    <span>Copiar guía</span>
+                                </>
+                            )}
+                        </button>
+                        <a
+                            href={mapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 font-semibold text-neutral-400 hover:text-white transition-colors"
+                        >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Google Maps</span>
+                        </a>
+                    </div>
+                )}
             </div>
         </section>
     );

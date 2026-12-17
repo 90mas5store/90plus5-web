@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { checkRateLimit } from '@/lib/rateLimit'
 import { registerPaymentSchema, updateOrderItemPriceSchema, updateOrderShippingCostSchema } from '@/lib/validations'
+import { resolveDbPaymentType } from '@/lib/payments/paymentType'
 
 // Estados válidos en el sistema (incluyendo legacy para compatibilidad)
 const ALLOWED_STATUSES = [
@@ -99,11 +100,29 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
         }
 
         // Validar orden estricto de pasos
-        const { data: currentOrder } = await supabase
+        let currentOrder: {
+            status: string;
+            total_amount: number | null;
+            fulfillment_type?: string | null;
+            payments?: { amount?: number | null; status?: string | null }[] | null;
+        } | null = null;
+
+        const { data: orderWithMeta, error: metaErr } = await supabase
             .from('orders')
-            .select('status, total_amount, payments(amount, status)')
+            .select('status, total_amount, fulfillment_type, payments(amount, status)')
             .eq('id', orderId)
             .single();
+
+        if (metaErr && (metaErr.code === '42703' || metaErr.message?.includes('does not exist'))) {
+            const { data: legacyOrder } = await supabase
+                .from('orders')
+                .select('status, total_amount, payments(amount, status)')
+                .eq('id', orderId)
+                .single();
+            currentOrder = legacyOrder;
+        } else {
+            currentOrder = orderWithMeta;
+        }
 
         if (currentOrder) {
             const normalizedCurrent = normalizeStatus(currentOrder.status);
@@ -120,10 +139,11 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
             const totalAmount = Number(currentOrder.total_amount) || 0;
             const remainingBalance = Math.max(0, totalAmount - verifiedPaidSum);
             const isFullyPaid = remainingBalance <= 0.01;
+            const isImmediate = currentOrder.fulfillment_type === 'inmediata';
 
-            // Exención: Si la orden está 100% pagada, se permite saltar 'pending_second_payment'
-            // (avanzar de 'ready_for_delivery' directamente a 'shipped_to_costumer')
-            const isSecondPaymentExemptJump = isFullyPaid &&
+            // Exención: Si está 100% pagada o es entrega inmediata, saltar 'pending_second_payment'
+            const isSecondPaymentExemptJump =
+                (isFullyPaid || isImmediate) &&
                 normalizedCurrent === 'ready_for_delivery' &&
                 normalizedNew === 'shipped_to_costumer';
 
@@ -218,8 +238,8 @@ export async function updatePaymentStatus(paymentId: string, newStatus: 'pending
 
     if (error) throw new Error(error.message)
 
-    // 3. Auto-update Order Status if Deposit is Completed
-    if (newStatus === 'verified' && payment.type === 'deposit') {
+    // 3. Auto-update Order Status if initial payment is verified
+    if (newStatus === 'verified' && (payment.type === 'deposit' || payment.type === 'final')) {
         const { error: orderError } = await supabase
             .from('orders')
             .update({ status: 'deposit_paid' })
@@ -338,13 +358,10 @@ export async function recordOrderPaymentAction(
         const newTotalPaid = Math.round((previousVerifiedPaid + validPayment.amount) * 100) / 100;
         const newRemainingBalance = Math.max(0, Math.round((totalAmount - newTotalPaid) * 100) / 100);
 
-        // Determinar tipo de pago de forma coherente con BD y contabilidad
-        let paymentType: 'deposit' | 'full' | 'final' | 'remaining' = 'remaining';
-        if (previousVerifiedPaid <= 0.01) {
-            paymentType = newRemainingBalance <= 0.01 ? 'full' : 'deposit';
-        } else {
-            paymentType = newRemainingBalance <= 0.01 ? 'final' : 'remaining';
-        }
+        // Determinar tipo de pago válido para el enum PostgreSQL `payment_type` ('deposit' | 'final')
+        const paymentType = resolveDbPaymentType({
+            isFullSettlement: newRemainingBalance <= 0.01,
+        });
 
         const noteParts = [
             `Banco: ${validPayment.bank}`,
@@ -374,8 +391,7 @@ export async function recordOrderPaymentAction(
 
         if (!targetPendingId && previousVerifiedPaid <= 0.01) {
             const pendingInitial = existingPayments.find(
-                (p: { status?: string | null; type?: string | null }) =>
-                    p.status === 'pending' && (p.type === 'deposit' || p.type === 'full')
+                (p: { status?: string | null }) => p.status === 'pending'
             );
             if (pendingInitial) {
                 targetPendingId = pendingInitial.id;
@@ -522,6 +538,7 @@ export async function updateOrderItemPriceAction(input: {
     orderId: string;
     orderItemId: string;
     unitPrice: number;
+    unitCost?: number | null;
     reason?: string | null;
 }) {
     try {
@@ -531,7 +548,8 @@ export async function updateOrderItemPriceAction(input: {
             return { success: false, error: errorMsg };
         }
 
-        const { orderId, orderItemId, unitPrice, reason } = parseResult.data;
+        const { orderId, orderItemId, unitPrice, unitCost, reason } = parseResult.data;
+        const costProvided = input.unitCost !== undefined;
 
         const authClient = await createClient();
         const { data: { user }, error: authError } = await authClient.auth.getUser();
@@ -539,8 +557,11 @@ export async function updateOrderItemPriceAction(input: {
 
         const supabase = createAdminClient();
 
-        // 1. Obtener orden y todos sus ítems actuales
-        const { data: order, error: orderError } = await supabase
+        // 1. Obtener orden y todos sus ítems actuales (con fallback si aún no corre la migración de unit_cost)
+        let order: any = null;
+        let orderError: any = null;
+
+        const fullRes = await supabase
             .from('orders')
             .select(`
                 id,
@@ -552,18 +573,47 @@ export async function updateOrderItemPriceAction(input: {
                     id,
                     quantity,
                     unit_price,
+                    unit_cost,
+                    item_label,
+                    product_variants (cost),
                     products (name, teams (name))
                 )
             `)
             .eq('id', orderId)
             .single();
 
+        if (fullRes.error && (fullRes.error.code === '42703' || fullRes.error.message?.includes('does not exist'))) {
+            const legacyRes = await supabase
+                .from('orders')
+                .select(`
+                    id,
+                    status,
+                    subtotal,
+                    discount_amount,
+                    total_amount,
+                    order_items (
+                        id,
+                        quantity,
+                        unit_price,
+                        product_variants (cost),
+                        products (name, teams (name))
+                    )
+                `)
+                .eq('id', orderId)
+                .single();
+            order = legacyRes.data;
+            orderError = legacyRes.error;
+        } else {
+            order = fullRes.data;
+            orderError = fullRes.error;
+        }
+
         if (orderError || !order) {
             return { success: false, error: 'Pedido no encontrado' };
         }
 
         if (order.status === 'Cancelled' || order.status === 'cancelled') {
-            return { success: false, error: 'No se pueden modificar precios en un pedido cancelado.' };
+            return { success: false, error: 'No se pueden modificar precios o costos en un pedido cancelado.' };
         }
 
         const items = Array.isArray(order.order_items) ? order.order_items : [];
@@ -575,9 +625,25 @@ export async function updateOrderItemPriceAction(input: {
 
         const oldUnitPrice = Number(targetItem.unit_price) || 0;
         const normalizedNewPrice = Math.round(unitPrice * 100) / 100;
+        const priceChanged = Math.abs(oldUnitPrice - normalizedNewPrice) >= 0.01;
 
-        if (Math.abs(oldUnitPrice - normalizedNewPrice) < 0.01) {
-            return { success: false, error: 'El nuevo precio es igual al precio actual.' };
+        const rawVariant = Array.isArray(targetItem.product_variants)
+            ? targetItem.product_variants[0]
+            : targetItem.product_variants;
+        const oldStoredCost = targetItem.unit_cost == null ? null : Number(targetItem.unit_cost);
+        const oldEffectiveCost = oldStoredCost ?? (rawVariant?.cost == null ? null : Number(rawVariant.cost));
+        const normalizedNewCost = unitCost == null ? null : Math.round(unitCost * 100) / 100;
+
+        const costChanged =
+            costProvided &&
+            ((oldStoredCost === null && normalizedNewCost !== null) ||
+                (oldStoredCost !== null && normalizedNewCost === null) ||
+                (oldStoredCost !== null &&
+                    normalizedNewCost !== null &&
+                    Math.abs(oldStoredCost - normalizedNewCost) >= 0.01));
+
+        if (!priceChanged && !costChanged) {
+            return { success: false, error: 'No hay cambios respecto al precio y costo actuales.' };
         }
 
         // 2. Preservar el costo de envío exacto antes del recálculo
@@ -586,42 +652,60 @@ export async function updateOrderItemPriceAction(input: {
         const oldTotal = Number(order.total_amount) || 0;
         const preservedShipping = Math.max(0, Math.round((oldTotal + oldDiscount - oldSubtotal) * 100) / 100);
 
-        // 3. Actualizar precio unitario en order_items
+        // 3. Actualizar precio y/o costo en order_items
+        const itemUpdatePayload: Record<string, unknown> = {};
+        if (priceChanged) itemUpdatePayload.unit_price = normalizedNewPrice;
+        if (costChanged) itemUpdatePayload.unit_cost = normalizedNewCost;
+
         const { error: itemUpdateError } = await supabase
             .from('order_items')
-            .update({ unit_price: normalizedNewPrice })
+            .update(itemUpdatePayload)
             .eq('id', orderItemId)
             .eq('order_id', orderId);
 
         if (itemUpdateError) {
+            if (
+                costChanged &&
+                (itemUpdateError.code === '42703' || itemUpdateError.message?.includes('unit_cost'))
+            ) {
+                return {
+                    success: false,
+                    error: 'Ejecuta primero la migración SQL 20261217_quick_sales.sql en Supabase para guardar costos por pedido.',
+                };
+            }
             return { success: false, error: 'Error al actualizar el artículo: ' + itemUpdateError.message };
         }
 
-        // 4. Recalcular totales del pedido (100% consistente con contabilidad y analíticas)
-        const newSubtotal = Math.round(
-            items.reduce((sum: number, item: { id: string; quantity?: number | null; unit_price?: number | null }) => {
-                const qty = Number(item.quantity) || 0;
-                const price = item.id === orderItemId ? normalizedNewPrice : (Number(item.unit_price) || 0);
-                return sum + price * qty;
-            }, 0) * 100
-        ) / 100;
+        // 4. Recalcular totales del pedido solo si cambió el precio de venta
+        let newSubtotal = oldSubtotal;
+        let newTotal = oldTotal;
 
-        const effectiveDiscount = Math.min(oldDiscount, newSubtotal);
-        const newTotal = Math.round((Math.max(0, newSubtotal - effectiveDiscount) + preservedShipping) * 100) / 100;
-        const newDepositAmount = Math.round((newTotal / 2) * 100) / 100;
+        if (priceChanged) {
+            newSubtotal = Math.round(
+                items.reduce((sum: number, item: { id: string; quantity?: number | null; unit_price?: number | null }) => {
+                    const qty = Number(item.quantity) || 0;
+                    const price = item.id === orderItemId ? normalizedNewPrice : (Number(item.unit_price) || 0);
+                    return sum + price * qty;
+                }, 0) * 100
+            ) / 100;
 
-        const { error: orderUpdateError } = await supabase
-            .from('orders')
-            .update({
-                subtotal: newSubtotal,
-                discount_amount: effectiveDiscount,
-                total_amount: newTotal,
-                deposit_amount: newDepositAmount,
-            })
-            .eq('id', orderId);
+            const effectiveDiscount = Math.min(oldDiscount, newSubtotal);
+            newTotal = Math.round((Math.max(0, newSubtotal - effectiveDiscount) + preservedShipping) * 100) / 100;
+            const newDepositAmount = Math.round((newTotal / 2) * 100) / 100;
 
-        if (orderUpdateError) {
-            return { success: false, error: 'Error al recalcular totales del pedido: ' + orderUpdateError.message };
+            const { error: orderUpdateError } = await supabase
+                .from('orders')
+                .update({
+                    subtotal: newSubtotal,
+                    discount_amount: effectiveDiscount,
+                    total_amount: newTotal,
+                    deposit_amount: newDepositAmount,
+                })
+                .eq('id', orderId);
+
+            if (orderUpdateError) {
+                return { success: false, error: 'Error al recalcular totales del pedido: ' + orderUpdateError.message };
+            }
         }
 
         // 5. Registrar auditoría automática en Notas Internas
@@ -631,18 +715,30 @@ export async function updateOrderItemPriceAction(input: {
             const rawTeams = prodRel?.teams;
             const teamRel = Array.isArray(rawTeams) ? rawTeams[0] : rawTeams;
             const productLabel = teamRel?.name
-                ? `${teamRel.name} — ${prodRel?.name || 'Camiseta'}`
-                : prodRel?.name || 'Camiseta';
+                ? `${teamRel.name} — ${prodRel?.name || targetItem.item_label || 'Artículo'}`
+                : prodRel?.name || targetItem.item_label || 'Artículo';
             const qty = Number(targetItem.quantity) || 1;
             const reasonSuffix = reason ? ` | Motivo: ${reason}` : '';
+
+            const changes: string[] = [];
+            if (priceChanged) {
+                changes.push(
+                    `Precio: L ${oldUnitPrice.toLocaleString('es-HN')} → L ${normalizedNewPrice.toLocaleString('es-HN')} c/u (Total: L ${oldTotal.toLocaleString('es-HN')} → L ${newTotal.toLocaleString('es-HN')})`
+                );
+            }
+            if (costChanged) {
+                const prevCostLabel = oldEffectiveCost != null ? `L ${oldEffectiveCost.toLocaleString('es-HN')}` : 'Sin costo';
+                const nextCostLabel = normalizedNewCost != null ? `L ${normalizedNewCost.toLocaleString('es-HN')}` : 'Costo catálogo';
+                changes.push(`Costo prov.: ${prevCostLabel} → ${nextCostLabel} c/u`);
+            }
 
             await supabase.from('order_notes').insert({
                 order_id: orderId,
                 admin_email: user.email || 'Admin',
-                note: `🏷️ Ajuste comercial de precio: ${productLabel} (x${qty}) de L ${oldUnitPrice.toLocaleString('es-HN')} → L ${normalizedNewPrice.toLocaleString('es-HN')} c/u. Total pedido: L ${oldTotal.toLocaleString('es-HN')} → L ${newTotal.toLocaleString('es-HN')}.${reasonSuffix}`,
+                note: `🏷️ Ajuste en ${productLabel} (x${qty}): ${changes.join(' · ')}.${reasonSuffix}`,
             });
         } catch (noteError) {
-            console.warn('No se pudo registrar nota de auditoría del ajuste de precio:', noteError);
+            console.warn('No se pudo registrar nota de auditoría del ajuste:', noteError);
         }
 
         revalidateOrderFinancialPaths(orderId);

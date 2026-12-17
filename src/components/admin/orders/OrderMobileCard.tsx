@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import OrderStatusBadge from '@/components/admin/OrderStatusBadge';
 import { formatDate, HONDURAS_TIMEZONE } from '@/lib/utils';
+import { getSalesChannelLabel } from '@/lib/config/salesChannels';
 
 export interface OrderMobileData {
     id: string;
@@ -22,6 +23,8 @@ export interface OrderMobileData {
     status: string;
     total_amount: number;
     created_at: string;
+    sales_channel?: string | null;
+    fulfillment_type?: string | null;
 }
 
 interface OrderMobileCardProps {
@@ -57,6 +60,11 @@ export default function OrderMobileCard({ order }: OrderMobileCardProps) {
                         #{ref}
                     </span>
                     <OrderStatusBadge status={order.status} />
+                    {order.sales_channel && order.sales_channel !== 'web' && (
+                        <span className="text-[11px] font-semibold text-neutral-400">
+                            · {getSalesChannelLabel(order.sales_channel)}
+                        </span>
+                    )}
                 </div>
                 <span className="text-[10px] text-gray-500 font-mono shrink-0" suppressHydrationWarning>
                     {formatDate(order.created_at, false, HONDURAS_TIMEZONE)}

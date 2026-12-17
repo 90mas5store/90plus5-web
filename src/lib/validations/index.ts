@@ -151,6 +151,55 @@ export const registerPaymentSchema = z.object({
 });
 
 /**
+ * Artículo de una venta rápida: ligado al catálogo (product_id) o libre (item_label).
+ */
+export const quickSaleItemSchema = z
+    .object({
+        product_id: z.string().uuid('ID de producto inválido').nullable().optional(),
+        variant_id: z.string().uuid('ID de variante inválido').nullable().optional(),
+        size_id: z.string().uuid('ID de talla inválido').nullable().optional(),
+        item_label: z.string().trim().max(160).transform(sanitizeText).nullable().optional(),
+        quantity: z.number().int('Cantidad entera').min(1, 'Cantidad mínima 1').max(99),
+        unit_price: z.number().min(0, 'Precio inválido').max(100000),
+        unit_cost: z.number().min(0, 'Costo inválido').max(100000).nullable().optional(),
+    })
+    .refine((item) => Boolean(item.product_id) || Boolean(item.item_label), {
+        message: 'Cada artículo necesita un producto del catálogo o un nombre',
+    });
+
+/**
+ * Esquema para registrar una venta rápida (entrega inmediata) desde el Admin.
+ */
+export const quickSaleSchema = z.object({
+    salesChannel: z.enum(['whatsapp', 'instagram', 'presencial']),
+    deliveryStatus: z.enum(['completed', 'shipped_to_costumer', 'ready_for_delivery']),
+    saleDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida'),
+    customer: z.object({
+        name: z.string().trim().min(1, 'Nombre del cliente requerido').max(120).transform(sanitizeText),
+        phone: z.string().trim().max(30).transform(sanitizeText).nullable().optional(),
+        email: z.string().trim().email('Correo inválido').max(160).nullable().optional().or(z.literal('')),
+    }),
+    shipping: z.object({
+        cost: z.number().min(0).max(50000),
+        department: z.string().trim().max(80).transform(sanitizeText).nullable().optional(),
+        municipality: z.string().trim().max(80).transform(sanitizeText).nullable().optional(),
+        address: z.string().trim().max(250).transform(sanitizeText).nullable().optional(),
+    }),
+    discountAmount: z.number().min(0).max(100000).default(0),
+    items: z.array(quickSaleItemSchema).min(1, 'Agrega al menos un artículo').max(30),
+    payment: z.object({
+        amount: z.number().min(0).max(1000000),
+        method: z.string().trim().min(1).max(50),
+        bank: z.string().trim().max(100).transform(sanitizeText).nullable().optional(),
+        reference: z.string().trim().max(100).transform(sanitizeText).nullable().optional(),
+    }),
+    note: z.string().trim().max(300).transform(sanitizeText).nullable().optional(),
+    notifyByEmail: z.boolean().default(true),
+});
+
+export type QuickSaleInput = z.input<typeof quickSaleSchema>;
+
+/**
  * Esquema para ajuste comercial de precio de un artículo en Admin.
  */
 export const updateOrderItemPriceSchema = z.object({
@@ -159,6 +208,11 @@ export const updateOrderItemPriceSchema = z.object({
     unitPrice: z.number({ message: 'Precio unitario requerido' })
         .min(0, 'El precio no puede ser negativo')
         .max(100000, 'El precio excede el límite permitido'),
+    unitCost: z.number({ message: 'Costo inválido' })
+        .min(0, 'El costo no puede ser negativo')
+        .max(100000, 'El costo excede el límite permitido')
+        .nullable()
+        .optional(),
     reason: z.string().trim().max(200).transform(sanitizeText).nullable().optional(),
 });
 

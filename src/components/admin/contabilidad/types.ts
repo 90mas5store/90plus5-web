@@ -1,6 +1,12 @@
+import type { SalesChannel } from '@/lib/config/salesChannels';
+
+export type ChannelFilter = 'all' | SalesChannel;
+
 export interface OrderItem {
     quantity: number;
     unit_price: number;
+    unit_cost?: number | null;
+    item_label?: string | null;
     product_variants: { cost: number | null } | null;
     products: { name: string; teams: { name: string } | null } | null;
 }
@@ -21,6 +27,8 @@ export interface AccountingOrder {
     subtotal: number | null;
     discount_amount: number | null;
     customer_name: string;
+    sales_channel?: string | null;
+    fulfillment_type?: string | null;
     order_items: OrderItem[];
     payments: Payment[];
 }

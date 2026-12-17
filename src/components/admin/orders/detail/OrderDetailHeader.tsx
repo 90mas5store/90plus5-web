@@ -21,6 +21,7 @@ import CopyButton from '@/components/admin/CopyButton';
 import OrderStatusBadge, { getStatusLabel } from '@/components/admin/OrderStatusBadge';
 import { formatDate, HONDURAS_TIMEZONE } from '@/lib/utils';
 import {
+    IMMEDIATE_LIFECYCLE_STEPS,
     ORDER_LIFECYCLE_STEPS,
     OrderDetailData,
     buildContextualWhatsAppUrl,
@@ -28,6 +29,7 @@ import {
     isCancelledOrder,
     normalizeOrderStatus,
 } from './types';
+import { getSalesChannelLabel, isImmediateFulfillment } from '@/lib/config/salesChannels';
 
 export interface OrderDetailHeaderProps {
     order: OrderDetailData;
@@ -53,10 +55,12 @@ export default function OrderDetailHeader({
 
     const normalized = normalizeOrderStatus(order.status);
     const cancelled = isCancelledOrder(order.status);
+    const isImmediate = isImmediateFulfillment(order.fulfillment_type);
+    const lifecycleSteps = isImmediate ? IMMEDIATE_LIFECYCLE_STEPS : ORDER_LIFECYCLE_STEPS;
     const isFullyPaid = remainingBalance <= 0.01 && order.total_amount > 0;
     const deposit50 = Math.round((order.total_amount / 2) * 100) / 100;
-    const nextStep = getNextLogicalStatus(order.status, isFullyPaid);
-    const currentStepIdx = ORDER_LIFECYCLE_STEPS.findIndex((s) => s.key === normalized);
+    const nextStep = getNextLogicalStatus(order.status, isFullyPaid, order.fulfillment_type);
+    const currentStepIdx = lifecycleSteps.findIndex((s) => s.key === normalized);
     const shortId = order.id.slice(0, 8).toUpperCase();
 
     const whatsappUrl = buildContextualWhatsAppUrl({
@@ -89,7 +93,7 @@ export default function OrderDetailHeader({
             return;
         }
 
-        if (targetStatus === 'shipped_to_costumer' && !isFullyPaid) {
+        if (!isImmediate && targetStatus === 'shipped_to_costumer' && !isFullyPaid) {
             setMenuOpen(false);
             onOpenPaymentSheet({ forcedTargetStatus: 'shipped_to_costumer' });
             return;
@@ -182,6 +186,15 @@ export default function OrderDetailHeader({
                                 <span className="text-neutral-300 font-medium truncate">
                                     {order.customer_name}
                                 </span>
+                                {(order.sales_channel && order.sales_channel !== 'web') && (
+                                    <>
+                                        <span className="text-white/20">·</span>
+                                        <span className="text-neutral-400">
+                                            {getSalesChannelLabel(order.sales_channel)}
+                                            {isImmediate ? ' · Entrega inmediata' : ''}
+                                        </span>
+                                    </>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -252,7 +265,7 @@ export default function OrderDetailHeader({
                                             Cambiar estado manualmente
                                         </p>
                                         <div className="space-y-0.5 max-h-64 overflow-y-auto">
-                                            {ORDER_LIFECYCLE_STEPS.map((step, idx) => {
+                                            {lifecycleSteps.map((step, idx) => {
                                                 const isCurrent = step.key === normalized;
                                                 const isSecondPaymentExemptJump =
                                                     isFullyPaid &&
@@ -348,17 +361,19 @@ export default function OrderDetailHeader({
                         <div className="md:hidden space-y-2">
                             <div className="flex items-center justify-between text-[11px]">
                                 <span className="font-bold text-white">
-                                    Paso {Math.max(1, currentStepIdx + 1)} de {ORDER_LIFECYCLE_STEPS.length}{' '}
+                                    Paso {Math.max(1, currentStepIdx + 1)} de {lifecycleSteps.length}{' '}
                                     <span className="text-neutral-400 font-normal">· {getStatusLabel(order.status)}</span>
                                 </span>
-                                {isFullyPaid && currentStepIdx < 6 && (
+                                {!isImmediate && isFullyPaid && currentStepIdx < 6 && (
                                     <span className="text-[10px] font-semibold text-emerald-400">
                                         2do pago eximido
                                     </span>
                                 )}
                             </div>
-                            <div className="grid grid-cols-8 gap-1">
-                                {ORDER_LIFECYCLE_STEPS.map((step, idx) => {
+                            <div
+                                className={`grid gap-1 ${isImmediate ? 'grid-cols-3' : 'grid-cols-8'}`}
+                            >
+                                {lifecycleSteps.map((step, idx) => {
                                     const isDone = idx < currentStepIdx;
                                     const isCurrent = idx === currentStepIdx;
                                     const isSkipped = step.key === 'pending_second_payment' && isFullyPaid;
@@ -381,11 +396,11 @@ export default function OrderDetailHeader({
                         </div>
 
                         {/* Desktop: línea de progreso limpia */}
-                        <div className="hidden md:grid grid-cols-8 gap-1">
-                            {ORDER_LIFECYCLE_STEPS.map((step, idx) => {
+                        <div className={`hidden md:grid gap-1 ${isImmediate ? 'grid-cols-3' : 'grid-cols-8'}`}>
+                            {lifecycleSteps.map((step, idx) => {
                                 const isDone = idx < currentStepIdx;
                                 const isCurrent = idx === currentStepIdx;
-                                const isExempt = step.key === 'pending_second_payment' && isFullyPaid;
+                                const isExempt = !isImmediate && step.key === 'pending_second_payment' && isFullyPaid;
 
                                 return (
                                     <div key={step.key} className="flex flex-col items-center text-center gap-1.5">
@@ -414,7 +429,7 @@ export default function OrderDetailHeader({
                                             </div>
                                             <div
                                                 className={`h-px flex-1 ${
-                                                    idx === ORDER_LIFECYCLE_STEPS.length - 1
+                                                    idx === lifecycleSteps.length - 1
                                                         ? 'bg-transparent'
                                                         : idx < currentStepIdx
                                                             ? 'bg-emerald-500/60'

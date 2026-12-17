@@ -186,7 +186,11 @@ export default function OrderDetailWorkspace({
                 currentShippingCost={shippingCost}
                 currentTotal={totalAmount}
                 verifiedPaidSum={verifiedPaidSum}
-                destinationLabel={`${order.shipping_municipality}, ${order.shipping_department}`}
+                destinationLabel={
+                    [order.shipping_municipality, order.shipping_department].filter(Boolean).join(', ') ||
+                    order.shipping_address ||
+                    'Retiro en persona'
+                }
             />
         </div>
     );

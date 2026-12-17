@@ -18,6 +18,7 @@ import {
     signN1coBalanceToken,
 } from '@/lib/n1co/balancePayment';
 import { isCardPaymentAvailable } from '@/lib/config/banks.server';
+import { resolveDbPaymentType } from '@/lib/payments/paymentType';
 
 export const dynamic = 'force-dynamic';
 
@@ -186,10 +187,8 @@ export async function POST(req: NextRequest) {
         const cardBrand = tokenized.bin?.brand || null;
         const cardIssuer = tokenized.bin?.issuerName || null;
 
-        // 2. Registrar fila de pago pendiente en Supabase
-        const paymentType = isFullSettlement
-            ? (verifiedPaidSum > 0 ? 'final' : 'full')
-            : (verifiedPaidSum > 0 ? 'remaining' : 'deposit');
+        // 2. Registrar fila de pago pendiente en Supabase (enum `payment_type`: 'deposit' | 'final')
+        const paymentType = resolveDbPaymentType({ isFullSettlement });
 
         const { data: insertedPayment, error: insertError } = await supabase
             .from('payments')

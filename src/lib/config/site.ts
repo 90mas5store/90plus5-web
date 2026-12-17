@@ -41,6 +41,18 @@ export const SITE_URL = resolveSiteUrl({
   VERCEL: process.env.VERCEL,
 });
 
+/**
+ * URL pública base para correos electrónicos (logos, imágenes y enlaces).
+ * Los clientes de correo (Gmail, Outlook, Apple Mail) no pueden cargar
+ * recursos desde localhost, por lo que en desarrollo local cae a PRODUCTION_URL.
+ */
+export const EMAIL_SITE_URL = LOCAL_HOST_PATTERN.test(SITE_URL)
+  ? PRODUCTION_URL
+  : SITE_URL;
+
+/** Logo ligero (12 KB) para correos electrónicos; evita timeouts en el proxy de Gmail. */
+export const EMAIL_LOGO_URL = `${EMAIL_SITE_URL}/logo-512.png`;
+
 export const CONTACT = {
   email: "contacto@90mas5.store",
   notificationEmail:

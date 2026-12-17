@@ -18,6 +18,7 @@ import {
     Search,
     LayoutTemplate,
     Layers,
+    Mail,
 } from 'lucide-react';
 
 interface AdminSidebarProps {
@@ -74,6 +75,7 @@ export default function AdminSidebar({ userEmail }: AdminSidebarProps) {
                 { label: 'Contabilidad', href: '/admin/contabilidad', icon: DollarSign },
                 { label: 'Cuentas & Pagos', href: '/admin/settings/bancos', icon: CreditCard },
                 { label: 'Descuentos', href: '/admin/descuentos', icon: Tag },
+                { label: 'Comunicaciones', href: '/admin/comunicaciones', icon: Mail },
             ],
         },
         {

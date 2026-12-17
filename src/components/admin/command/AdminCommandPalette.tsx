@@ -27,6 +27,7 @@ import {
     Factory,
     CornerDownLeft,
     Layers,
+    Mail,
 } from 'lucide-react';
 import { getStatusColor, getStatusLabel } from '@/components/admin/OrderStatusBadge';
 import { formatDate } from '@/lib/utils';
@@ -109,6 +110,15 @@ const STATIC_QUICK_ACTIONS: QuickActionItem[] = [
         category: 'Finanzas',
         icon: Tag,
         keywords: ['descuento', 'cupon', 'promocion', 'codigo', 'rebaja'],
+    },
+    {
+        id: 'communications',
+        title: 'Comunicaciones & Difusiones',
+        subtitle: 'Enviar avisos de pedidos, disculpas o promociones vía Resend',
+        href: '/admin/comunicaciones',
+        category: 'Finanzas',
+        icon: Mail,
+        keywords: ['correo', 'email', 'resend', 'difusion', 'comunicado', 'disculpa', 'retraso', 'promocion', 'masivo'],
     },
     {
         id: 'analytics',

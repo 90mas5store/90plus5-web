@@ -4,6 +4,7 @@ import { checkRateLimit } from '@/lib/rateLimit';
 import { BUSINESS_LOGIC, calcShippingCost } from '@/lib/constants';
 import { SITE_URL } from '@/lib/config/site';
 import { buildPixelPayHostedUrl } from '@/lib/pixelpay/client';
+import { resolveDbPaymentType } from '@/lib/payments/paymentType';
 
 export const dynamic = 'force-dynamic';
 
@@ -209,7 +210,7 @@ export async function POST(req: NextRequest) {
 
         const rpcPayment = {
             amount: chargeAmount,
-            type: paymentType === 'full' ? 'full' : 'deposit',
+            type: resolveDbPaymentType({ isFullSettlement: paymentType === 'full' }),
             status: 'pending',
             provider: 'pixelpay',
             method: 'tarjeta',

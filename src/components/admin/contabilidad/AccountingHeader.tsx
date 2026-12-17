@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { DollarSign, Calendar, Download, RefreshCw } from 'lucide-react';
+import { DollarSign, Calendar, Download, RefreshCw, Zap } from 'lucide-react';
 import { formatPeriodDisplay } from './accountingUtils';
 
 interface AccountingHeaderProps {
@@ -11,6 +11,7 @@ interface AccountingHeaderProps {
     loading: boolean;
     onExport: () => void;
     onRefresh: () => void;
+    onOpenQuickSale?: () => void;
 }
 
 export default function AccountingHeader({
@@ -20,6 +21,7 @@ export default function AccountingHeader({
     loading,
     onExport,
     onRefresh,
+    onOpenQuickSale,
 }: AccountingHeaderProps) {
     return (
         <div className="p-4 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl bg-[#0a0c10]/80 backdrop-blur-xl border border-white/[0.08] relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -45,6 +47,17 @@ export default function AccountingHeader({
             </div>
 
             <div className="flex items-center gap-2 self-start md:self-auto flex-wrap">
+                {onOpenQuickSale && (
+                    <button
+                        type="button"
+                        onClick={onOpenQuickSale}
+                        className="bg-white text-black font-extrabold hover:bg-neutral-200 active:scale-[0.98] rounded-xl px-3.5 py-2 text-xs transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                    >
+                        <Zap className="w-3.5 h-3.5" />
+                        <span>Venta rápida</span>
+                    </button>
+                )}
+
                 {hasData && (
                     <button
                         type="button"
