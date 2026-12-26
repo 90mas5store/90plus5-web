@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { motion, AnimatePresence, useReducedMotion } from '@/lib/motion';
 import Portal from '@/components/ui/Portal';
 import { recordOrderPaymentAction } from '@/app/admin/actions';
+import { getPaymentProofViewUrl } from '@/lib/payments/paymentProof';
 import { getStatusLabel } from '@/components/admin/OrderStatusBadge';
 import { QUICK_PAYMENT_METHODS as QUICK_METHODS, QUICK_BANKS } from '@/lib/config/paymentQuickPicks';
 import { OrderDetailPayment, normalizeOrderStatus } from './types';
@@ -242,14 +243,14 @@ export default function RecordPaymentSheet({
                             {/* Vista previa de comprobante si estamos verificando uno */}
                             {paymentToVerify?.proof_url && (
                                 <a
-                                    href={paymentToVerify.proof_url}
+                                    href={getPaymentProofViewUrl(paymentToVerify.id)}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-white/20 transition-colors"
                                 >
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
-                                        src={paymentToVerify.proof_url}
+                                        src={getPaymentProofViewUrl(paymentToVerify.id)}
                                         alt="Comprobante"
                                         className="w-12 h-12 rounded-xl object-cover bg-black border border-white/10 shrink-0"
                                     />

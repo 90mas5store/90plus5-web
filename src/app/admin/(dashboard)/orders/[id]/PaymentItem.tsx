@@ -1,6 +1,7 @@
 'use client'
 
 import { ShieldCheck, ImageIcon } from 'lucide-react'
+import { getPaymentProofViewUrl } from '@/lib/payments/paymentProof'
 
 interface Payment {
     id: string
@@ -76,14 +77,14 @@ export default function PaymentItem({ payment }: { payment: Payment }) {
                         Comprobante de pago
                     </p>
                     <a
-                        href={payment.proof_url}
+                        href={getPaymentProofViewUrl(payment.id)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="group relative block w-full overflow-hidden rounded-xl border border-white/10 hover:border-primary/40 transition-colors"
                     >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                            src={payment.proof_url}
+                            src={getPaymentProofViewUrl(payment.id)}
                             alt="Comprobante de pago"
                             className="w-full max-h-48 object-contain bg-black/40 p-2"
                         />
