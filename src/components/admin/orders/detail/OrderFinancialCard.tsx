@@ -16,6 +16,7 @@ import { motion, AnimatePresence, useReducedMotion } from '@/lib/motion';
 import Portal from '@/components/ui/Portal';
 import { rejectPaymentAction } from '@/app/admin/actions';
 import { formatPaymentInstallmentLabel } from '@/lib/payments/paymentType';
+import { getPaymentProofViewUrl } from '@/lib/payments/paymentProof';
 import { OrderDetailPayment, VERIFIED_PAYMENT_STATUSES, isCancelledOrder } from './types';
 
 export interface OrderFinancialCardProps {
@@ -322,12 +323,12 @@ export default function OrderFinancialCard({
                                     {payment.proof_url && (
                                         <button
                                             type="button"
-                                            onClick={() => setLightboxUrl(payment.proof_url || null)}
+                                            onClick={() => setLightboxUrl(getPaymentProofViewUrl(payment.id))}
                                             className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-300 hover:text-white transition-colors pt-0.5"
                                         >
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                             <img
-                                                src={payment.proof_url}
+                                                src={getPaymentProofViewUrl(payment.id)}
                                                 alt="Comprobante"
                                                 className="w-7 h-7 rounded-md object-cover bg-black border border-white/10"
                                             />

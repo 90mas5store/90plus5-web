@@ -4,6 +4,7 @@ import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 import { paymentProofSchema } from '@/lib/validations';
 import { resolveDbPaymentType } from '@/lib/payments/paymentType';
+import { PAYMENT_PROOF_BUCKET } from '@/lib/payments/paymentProof';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
@@ -91,28 +92,21 @@ export async function POST(request: NextRequest) {
         (p: { status?: string | null; proof_url?: string | null }) => p.status === 'pending' && !p.proof_url
     );
 
-    // Subir a Supabase Storage
-    const filePath = `payment-proofs/${orderId}/${Date.now()}.${ext}`;
+    // Subir al bucket privado: en la BD se guarda la ruta, nunca una URL pública
+    const filePath = `${orderId}/${Date.now()}.${ext}`;
     const fileBuffer = await file.arrayBuffer();
 
     const { error: uploadError } = await supabase.storage
-        .from('products')
+        .from(PAYMENT_PROOF_BUCKET)
         .upload(filePath, fileBuffer, {
             contentType: file.type,
-            upsert: true,
+            upsert: false,
         });
 
     if (uploadError) {
         console.error('❌ Storage upload error:', uploadError);
         return NextResponse.json({ error: 'Error al subir la imagen. Intenta de nuevo.' }, { status: 500 });
     }
-
-    // Obtener URL pública
-    const { data: urlData } = supabase.storage
-        .from('products')
-        .getPublicUrl(filePath);
-
-    const proofUrl = urlData.publicUrl;
 
     const noteParts = [
         rawBank ? `Banco: ${rawBank.slice(0, 60)}` : null,
@@ -124,7 +118,7 @@ export async function POST(request: NextRequest) {
     // Guardar en DB: adjuntar al pago pendiente sin comprobante o crear un nuevo abono pendiente
     if (pendingPaymentWithoutProof) {
         const updatePayload: Record<string, unknown> = {
-            proof_url: proofUrl,
+            proof_url: filePath,
             notes: noteParts.join(' | '),
         };
         if (rawAmount) {
@@ -150,7 +144,7 @@ export async function POST(request: NextRequest) {
                 status: 'pending',
                 provider: 'manual',
                 method: 'Transferencia',
-                proof_url: proofUrl,
+                proof_url: filePath,
                 notes: noteParts.join(' | '),
             });
 
@@ -160,5 +154,5 @@ export async function POST(request: NextRequest) {
         }
     }
 
-    return NextResponse.json({ success: true, proof_url: proofUrl });
+    return NextResponse.json({ success: true });
 }
