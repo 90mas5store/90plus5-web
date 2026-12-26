@@ -14,7 +14,7 @@ export default function EmptyCartState() {
             </div>
             <h2 className="text-2xl font-black uppercase tracking-tighter mb-2">Tu carrito está vacío</h2>
             <p className="text-gray-500 mb-8 text-center max-w-xs">Parece que aún no has añadido nada a tu pedido.</p>
-            <MainButton onClick={() => router.push('/catalogo')} className="px-10 py-4 font-black tracking-widest">
+            <MainButton onClick={() => router.push('/catalogo')} >
                 VOLVER AL CATÁLOGO
             </MainButton>
         </div>

@@ -16,6 +16,7 @@ import { SearchExecutionMeta } from '@/lib/search/searchEngine';
 import { QuickSearchChipConfig } from '@/lib/search/searchSettingsTypes';
 import { trackSearchAnalytics } from '@/hooks/useRecentSearches';
 import { BUSINESS_LOGIC } from '@/lib/constants';
+import { buttonClass } from '@/lib/ui/button';
 
 interface SearchResultsDropdownProps {
     value: string;
@@ -164,7 +165,7 @@ export default function SearchResultsDropdown({
                                         searchMeta.suggestedAlternative!.href
                                     );
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-white transition-all cursor-pointer active:scale-95"
+                                className={buttonClass('secondary', 'sm')}
                             >
                                 <span>{searchMeta.suggestedAlternative.label}</span>
                                 <ArrowRight className="w-3 h-3 text-primary" />
@@ -175,7 +176,7 @@ export default function SearchResultsDropdown({
                             target="_blank"
                             rel="noopener noreferrer"
                             onMouseDown={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-[11px] font-bold text-emerald-300 transition-all"
+                            className={buttonClass('primary', 'sm')}
                         >
                             <MessageCircle className="w-3 h-3" />
                             <span>Pedir bajo encargo</span>
@@ -294,11 +295,7 @@ export default function SearchResultsDropdown({
                             data-search-item
                             onMouseDown={(e) => e.stopPropagation()}
                             onClick={onSubmitSearch}
-                            className={`w-full py-2.5 px-4 flex items-center justify-between text-xs font-semibold rounded-xl transition-all uppercase tracking-[0.1em] cursor-pointer active:scale-[0.985] ${
-                                activeIndex === results.length
-                                    ? 'bg-primary text-white shadow-[0_0_16px_rgba(229,9,20,0.4)]'
-                                    : 'bg-white/[0.06] hover:bg-white/[0.12] text-white/80 hover:text-white border border-white/10 hover:border-white/20'
-                            }`}
+                            className={buttonClass(activeIndex === results.length ? 'primary' : 'secondary', 'md', 'w-full justify-between')}
                         >
                             <span className="flex items-center gap-2 truncate">
                                 <Search className="w-3.5 h-3.5 text-primary shrink-0" />

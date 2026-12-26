@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import type { TrackingOrder } from "./TrackingTypes";
+import { buttonClass } from "@/lib/ui/button";
 
 interface TrackingHeroStatusProps {
     order: TrackingOrder;
@@ -171,7 +172,7 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
 
                         <Link
                             href={`/pagar/${order.id}`}
-                            className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-xs sm:text-sm transition-all active:scale-[0.98] shadow-sm"
+                            className={buttonClass('primary', 'md', 'w-full sm:w-auto shrink-0')}
                         >
                             <CreditCard className="w-4 h-4" />
                             <span>Realizar pago</span>

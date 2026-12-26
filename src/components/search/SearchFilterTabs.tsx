@@ -57,7 +57,7 @@ export default function SearchFilterTabs({
                             : 'bg-white/[0.04] text-white/60 hover:text-white hover:bg-white/[0.08] border border-white/5 active:scale-95'
                     }`}
                 >
-                    ⚽ Jugadores ({playerCount})
+                    Jugadores ({playerCount})
                 </button>
             )}
             {productCount > 0 && (
@@ -71,7 +71,7 @@ export default function SearchFilterTabs({
                             : 'bg-white/[0.04] text-white/60 hover:text-white hover:bg-white/[0.08] border border-white/5 active:scale-95'
                     }`}
                 >
-                    👕 Camisetas ({productCount})
+                    Camisetas ({productCount})
                 </button>
             )}
             {leagueCount > 0 && (
@@ -85,7 +85,7 @@ export default function SearchFilterTabs({
                             : 'bg-white/[0.04] text-white/60 hover:text-white hover:bg-white/[0.08] border border-white/5 active:scale-95'
                     }`}
                 >
-                    🏆 Ligas ({leagueCount})
+                    Ligas ({leagueCount})
                 </button>
             )}
             {categoryCount > 0 && (
@@ -99,7 +99,7 @@ export default function SearchFilterTabs({
                             : 'bg-white/[0.04] text-white/60 hover:text-white hover:bg-white/[0.08] border border-white/5 active:scale-95'
                     }`}
                 >
-                    ⚡ Colecciones ({categoryCount})
+                    Colecciones ({categoryCount})
                 </button>
             )}
         </div>

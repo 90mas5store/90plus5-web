@@ -60,11 +60,11 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
         },
     });
 
-    // 3️⃣ Mecánicas de compartir (WhatsApp, Web Share API, Clipboard)
+    // 3️⃣ Mecánicas de compartir (WhatsApp, menú de compartir)
     const {
-        copied,
         shareCount,
-        handleShare,
+        getShareData,
+        trackShare,
         handleShareWhatsApp,
     } = useProductShare({
         producto,
@@ -205,10 +205,10 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
         nombrePersonalizado,
         setNombrePersonalizado,
         isAdding,
-        copied,
         shareCount,
         handleAddToCart,
-        handleShare,
+        getShareData,
+        trackShare,
         handleShareWhatsApp,
     };
 }

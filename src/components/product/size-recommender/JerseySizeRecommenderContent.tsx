@@ -14,6 +14,7 @@ import {
   WeightUnit,
   WOMEN_MEASUREMENTS_TABLE,
 } from "@/lib/utils/sizeRecommender";
+import { buttonClass } from "@/lib/ui/button";
 
 interface JerseySizeRecommenderContentProps {
   activeTab: "calculator" | "table";
@@ -323,11 +324,7 @@ export default function JerseySizeRecommenderContent({
                 onClose();
               }
             }}
-            className={`w-full py-3.5 px-4 rounded-xl font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 ${
-              isWeightValid && isSizeAvailable
-                ? "bg-primary text-white hover:brightness-110 shadow-[0_8px_25px_rgba(229,9,20,0.35)] cursor-pointer"
-                : "bg-white/[0.05] text-white/30 cursor-not-allowed border border-white/5"
-            }`}
+            className={buttonClass(isWeightValid && isSizeAvailable ? 'primary' : 'secondary', 'md', 'w-full')}
           >
             <Check className="w-4 h-4" />
             {!isWeightValid

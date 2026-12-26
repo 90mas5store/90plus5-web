@@ -81,7 +81,7 @@ function TrackingContent() {
                     <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-9">
                         <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-primary mb-2.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                            <span>Seguimiento en tiempo real</span>
+                            <span>Seguimiento por etapas</span>
                         </p>
 
                         <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight uppercase leading-tight">

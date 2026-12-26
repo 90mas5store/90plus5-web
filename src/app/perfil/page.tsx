@@ -124,7 +124,8 @@ export default function PerfilPage() {
                 </div>
                 <Button
                     onClick={handleSignOut}
-                    className="mt-4 sm:mt-0 flex items-center gap-2 bg-[#E50914]/80 hover:bg-[#E50914]"
+                    variant="secondary"
+                    className="mt-4 sm:mt-0"
                 >
                     <LogOut className="w-4 h-4" />
                     Cerrar sesión

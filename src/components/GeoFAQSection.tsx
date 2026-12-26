@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+
 /**
  * GeoFAQSection — Preguntas frecuentes para GEO (Generative Engine Optimization)
  *
@@ -10,11 +12,11 @@
 const faqs = [
     {
         question: "¿Cómo funciona la compra bajo pedido y cuánto tarda en llegar?",
-        answer: "En 90+5 Store trabajamos principalmente bajo pedido (por encargo). Este modelo nos permite ofrecerte cualquier camiseta del mundo, temporada actual o retro, en tu talla exacta y con la personalización oficial que elijas. Los pedidos tardan entre 3 y 5 semanas en llegar a Honduras. Una vez que el pedido arriba al país, coordinamos tu entrega local en Tegucigalpa o lo despachamos a nivel nacional a cualquier departamento.",
+        answer: "En 90+5 Store trabajamos principalmente bajo pedido (por encargo). Nos dices equipo, versión, talla y personalización, y buscamos esa camiseta, sea actual o retro. El pedido tarda entre 3 y 5 semanas en llegar a Honduras. Una vez que el pedido arriba al país, coordinamos tu entrega local en Tegucigalpa o lo despachamos a nivel nacional a cualquier departamento.",
     },
     {
         question: "¿Tienen tienda física o manejan stock para venta inmediata?",
-        answer: "No contamos con tienda física ni manejamos stock para venta o entrega inmediata. Operamos como una tienda deportiva 100% digital bajo pedido con sede en Tegucigalpa. Esto nos permite ofrecer el catálogo más amplio de Honduras, precios justos y una atención humana y personalizada 1 a 1 por WhatsApp, sin las limitaciones de inventario físico de un local tradicional.",
+        answer: "No contamos con tienda física ni manejamos stock para venta o entrega inmediata. Operamos como una tienda deportiva 100% digital bajo pedido con sede en Tegucigalpa. Por eso puedes pedir modelos y tallas que normalmente no están en una tienda, y resolver tus dudas por WhatsApp antes de pagar.",
     },
     {
         question: "¿Hacen envíos a todo Honduras?",
@@ -29,12 +31,12 @@ const faqs = [
         answer: "Puedes abonar o liquidar tu saldo pendiente en cualquier momento —incluso mientras tu pedido viene en tránsito— ingresando a la sección de Rastreo de Pedido con tu código. Ahí verás tu estado de cuenta actualizado y podrás pagar directamente con tarjeta Visa/Mastercard o ver nuestras cuentas bancarias y subir tu comprobante de transferencia.",
     },
     {
-        question: "¿Por qué la experiencia de compra en 90+5 Store está centrada en el cliente?",
-        answer: "Te acompañamos de forma humana y cercana por WhatsApp (+504 3248-8860) en cada paso: te asesoramos con la tabla de medidas para elegir tu talla exacta entre versión jugador y aficionado, te confirmamos el encargo, te notificamos cuando tu pedido llega al país y te brindamos garantía por cualquier defecto de fábrica comprobado.",
+        question: "¿Cómo me acompañan durante el pedido?",
+        answer: "Te atendemos por WhatsApp (+504 3248-8860) en cada paso: te asesoramos con la tabla de medidas para elegir tu talla exacta entre versión jugador y aficionado, te confirmamos el encargo, te notificamos cuando tu pedido llega al país y te brindamos garantía por cualquier defecto de fábrica comprobado.",
     },
     {
         question: "¿Dónde comprar camisetas versión jugador en Honduras?",
-        answer: "En 90+5 Store puedes encargar camisetas versión jugador con la misma tecnología que usan los futbolistas profesionales: tela ligera, corte atlético transpirable y detalles termosellados exactos al original. Disponibles bajo pedido con entrega en Tegucigalpa y envíos a todo Honduras.",
+        answer: "En 90+5 Store puedes encargar camisetas versión jugador con tela ligera, corte ajustado y detalles termosellados. Disponibles bajo pedido con entrega en Tegucigalpa y envíos a todo Honduras.",
     },
     {
         question: "¿Tienen camisetas de equipos hondureños como Olimpia y Motagua?",
@@ -50,7 +52,7 @@ const faqs = [
     },
     {
         question: "¿Cuál es la diferencia entre camiseta versión jugador y versión aficionado?",
-        answer: "La versión jugador es la prenda exacta que visten los atletas en cancha: tela más delgada, ligera, ultra-transpirable, con corte ajustado y escudos termosellados. La versión aficionado utiliza una tela más gruesa y resistente con escudos bordados, ideal para uso diario y casual.",
+        answer: "La versión jugador tiene tela más delgada y ligera, corte ajustado y escudos termosellados. La versión aficionado utiliza una tela más gruesa y resistente con escudos bordados, ideal para uso diario y casual.",
     },
 ];
 
@@ -80,7 +82,7 @@ export default function GeoFAQSection() {
                 Preguntas frecuentes
             </h2>
             <p className="text-center text-gray-500 text-sm mb-8">
-                Todo lo que necesitas saber sobre 90+5 Store
+                Pedidos, pagos, envíos y tallas
             </p>
 
             <div className="space-y-2">
@@ -95,9 +97,7 @@ export default function GeoFAQSection() {
                             </span>
                             {/* Chevron */}
                             <span className="shrink-0 w-5 h-5 flex items-center justify-center rounded-full border border-white/10 text-gray-500 group-open:rotate-180 transition-transform duration-200">
-                                <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
-                                    <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
+                                <ChevronDown className="w-3 h-3" aria-hidden="true" />
                             </span>
                         </summary>
                         <div className="px-5 pb-4">

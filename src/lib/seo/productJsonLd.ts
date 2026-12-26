@@ -84,7 +84,7 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
               `Camiseta ${teamName} ${product.name} ${seasonStr}.`.replace(/\s+/g, ' ').trim(),
               versionStr ? `Disponible en ${versionStr}.` : '',
               'Envíos a todo Honduras.',
-              `Compra en ${SITE_CONFIG.name}, la tienda de fútbol #1 en Honduras.`,
+              `Compra por encargo en ${SITE_CONFIG.name}.`,
           ]
               .filter(Boolean)
               .join(' ');

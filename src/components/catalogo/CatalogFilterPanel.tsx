@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { SlidersHorizontal, X, ArrowUpDown } from "lucide-react";
+import { buttonClass } from "@/lib/ui/button";
 
 export type SortOption =
   | "relevance"
@@ -274,7 +275,7 @@ export default function CatalogFilterPanel({
                 <div className="p-5 pt-3 border-t border-white/5">
                   <button
                     onClick={handleApply}
-                    className="w-full py-3.5 rounded-2xl bg-[#E50914] hover:bg-[#c5080f] text-white font-bold text-sm tracking-wide transition-colors shadow-[0_4px_20px_rgba(229,9,20,0.3)]"
+                    className={buttonClass('primary', 'md', 'w-full')}
                   >
                     Aplicar
                   </button>

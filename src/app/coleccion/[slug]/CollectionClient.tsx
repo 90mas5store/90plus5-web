@@ -9,6 +9,7 @@ import CollectionToolbar from "@/components/collection/CollectionToolbar";
 import ProductCard from "@/components/ui/ProductCard";
 import CollectionTrustFooter from "@/components/collection/CollectionTrustFooter";
 import { motion, AnimatePresence } from "@/lib/motion";
+import { buttonClass } from "@/lib/ui/button";
 
 interface CollectionClientProps {
     banner: SpecialBanner;
@@ -131,13 +132,13 @@ export default function CollectionClient({ banner, products }: CollectionClientP
                         </h3>
                         <p className="text-sm text-neutral-400 mb-6 leading-relaxed">
                             {products.length === 0
-                                ? "Esta colección especial se encuentra en preparación. Vuelve pronto para descubrir las prendas seleccionadas."
+                                ? "Esta colección todavía no tiene prendas publicadas."
                                 : "No hay prendas en esta colección que coincidan con los filtros o la búsqueda ingresada."}
                         </p>
                         {products.length > 0 && (selectedTeam !== "all" || searchQuery.trim()) ? (
                             <button
                                 onClick={handleResetFilters}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-black rounded-full text-xs font-bold tracking-tight hover:bg-neutral-200 transition-colors active:scale-95 shadow-sm"
+                                className={buttonClass('primary')}
                             >
                                 <RotateCcw size={14} />
                                 <span>Restablecer filtros ({products.length} prendas)</span>
@@ -145,7 +146,7 @@ export default function CollectionClient({ banner, products }: CollectionClientP
                         ) : (
                             <Link
                                 href="/catalogo"
-                                className="inline-flex items-center gap-2 px-6 py-2.5 bg-white text-black rounded-full text-xs font-bold tracking-tight hover:bg-neutral-200 transition-colors active:scale-95 shadow-sm"
+                                className={buttonClass('primary')}
                             >
                                 <ArrowLeft size={14} />
                                 <span>Explorar catálogo completo</span>

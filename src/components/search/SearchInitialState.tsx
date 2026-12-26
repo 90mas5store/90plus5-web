@@ -87,7 +87,7 @@ export default function SearchInitialState({
                 <div className="px-3 pt-3 pb-2">
                     <span className="px-2 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 flex items-center gap-1.5">
                         <TrendingUp className="w-3 h-3 text-amber-400" />
-                        Tendencias Más Buscadas
+                        Equipos con más modelos
                     </span>
                     <div className="mt-2 flex flex-wrap gap-1.5 px-1">
                         {trendingSuggestions.map((term) => (
@@ -102,7 +102,6 @@ export default function SearchInitialState({
                                 }}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300 hover:text-white hover:bg-white/10 hover:border-primary/40 transition-all cursor-pointer group"
                             >
-                                <span className="text-amber-400 group-hover:scale-110 transition-transform">🔥</span>
                                 <span>{term}</span>
                             </button>
                         ))}

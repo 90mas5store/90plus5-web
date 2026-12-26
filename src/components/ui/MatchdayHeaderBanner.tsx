@@ -10,6 +10,8 @@ import { motion, AnimatePresence } from "@/lib/motion";
 import { useLiveMatches, LiveMatchData, LiveGoalAlert } from "@/hooks/useLiveMatches";
 import { translateTeamNameToSpanish, translateTeamShortName, translateTeamAbbr } from "@/lib/teamNames";
 import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
+import { buttonClass } from "@/lib/ui/button";
+import { Goal, Shirt, X } from "lucide-react";
 
 const MatchCenterModal = dynamic(() => import("@/components/match/MatchCenterModal"), { ssr: false });
 
@@ -261,7 +263,8 @@ export default function MatchdayHeaderBanner() {
             <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 min-w-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-red-600 text-white font-bold text-[10px] sm:text-xs tracking-tight shadow-[0_2px_10px_rgba(239,68,68,0.5)] border-t border-white/30 shrink-0">
-                  <span>⚽ ¡GOL!</span>
+                  <Goal className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>¡GOL!</span>
                   {goalQueue.length > 1 && (
                     <span className="bg-black/40 px-1.5 py-0.2 rounded-full text-[9px] font-mono font-medium">
                       1/{goalQueue.length}
@@ -295,14 +298,14 @@ export default function MatchdayHeaderBanner() {
               <button
                 type="button"
                 onClick={() => handleOpenMatch(currentGoal.matchData)}
-                className="flex-1 sm:flex-none text-center px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-xs transition-all cursor-pointer shadow-sm active:scale-95 backdrop-blur-md"
+                className={buttonClass('secondary', 'sm', 'flex-1 sm:flex-none')}
               >
                 Match Center →
               </button>
 
               <Link
                 href={`/catalogo?query=${encodeURIComponent(translateTeamNameToSpanish(currentGoal.scoringTeam))}`}
-                className="flex-1 sm:flex-none text-center inline-flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs tracking-tight transition-all shadow-[0_4px_16px_rgba(229,9,20,0.4)] border-t border-white/30 cursor-pointer active:scale-95"
+                className={buttonClass('primary', 'sm', 'flex-1 sm:flex-none')}
               >
                 <span>Camiseta 10% OFF</span>
                 <ArrowRight className="w-3 h-3" />
@@ -314,7 +317,7 @@ export default function MatchdayHeaderBanner() {
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer text-xs ml-1 active:scale-90"
                 title="Siguiente / Cerrar"
               >
-                ✕
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -399,7 +402,7 @@ export default function MatchdayHeaderBanner() {
                     href={activeItem.storeTeamId
                       ? buildCatalogHref({ equipo: activeItem.storeTeamId })
                       : `/catalogo?query=${encodeURIComponent(activeItem.storeTeamName)}`}
-                    className="inline-flex items-center justify-center h-8 px-3.5 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs tracking-tight shadow-sm active:scale-95 whitespace-nowrap cursor-pointer transition-all gap-1.5"
+                    className={buttonClass('primary', 'xs', 'h-8 whitespace-nowrap')}
                   >
                     <span>Ver Camiseta</span>
                     <ArrowRight className="w-3 h-3" />
@@ -467,10 +470,10 @@ export default function MatchdayHeaderBanner() {
                   href={activeItem.storeTeamId
                     ? buildCatalogHref({ equipo: activeItem.storeTeamId })
                     : `/catalogo?query=${encodeURIComponent(activeItem.storeTeamName)}`}
-                  className="inline-flex items-center justify-center h-7 px-2.5 rounded-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-300 font-bold text-[10px] tracking-tight active:scale-95 transition-all shadow-sm gap-1"
+                  className={buttonClass('primary', 'xs', 'h-7')}
                 >
                   <span>10% OFF</span>
-                  <span className="text-[10px]">👕</span>
+                  <Shirt className="w-3 h-3" aria-hidden="true" />
                 </Link>
               </div>
             </div>

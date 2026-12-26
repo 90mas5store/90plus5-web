@@ -19,28 +19,28 @@ export interface HomeStylesSettings {
 
 export const DEFAULT_HOME_STYLES_SETTINGS: HomeStylesSettings = {
     enabled: true,
-    title: 'Elige Tu Versión Ideal',
-    subtitle: 'Diferentes cortes y acabados según cómo quieras lucir tu camiseta: de juego, clásica o urbana.',
+    title: '¿Qué versión te conviene?',
+    subtitle: 'Cambian el corte, la tela y el escudo. Elige según cómo la vas a usar.',
     card1: {
         id: 'jugador',
         title: 'Versión Jugador',
-        subtitle: 'Corte atlético ajustado, tela ultraligera de alta ventilación y escudos termosellados. La misma prenda que visten los futbolistas profesionales en la cancha.',
+        subtitle: 'Corte ajustado al cuerpo, tela ligera y escudos termosellados. Para quien la quiere ceñida, como se usa en la cancha.',
         href: '/catalogo?version=jugador',
         buttonText: 'Ver Versión Jugador',
     },
     card2: {
         id: 'retro',
         title: 'Streetwear & Retro',
-        subtitle: 'Piezas históricas de los 90s y 2000s, finales de torneo memorables y siluetas clásicas para llevar la pasión futbolera con estilo urbano a la calle.',
+        subtitle: 'Camisetas de temporadas pasadas y modelos urbanos. Para quien busca un equipo de otra época o ropa de diario.',
         href: '/categorias/streetwear-retro',
-        buttonText: 'Ver Joyas Retro',
+        buttonText: 'Ver Retro',
     },
     card3: {
         id: 'aficionado',
         title: 'Versión Aficionado',
-        subtitle: 'Corte estándar relajado y escudos bordados de máxima resistencia. Diseñada para lucirla con total comodidad en el estadio o en tu día a día.',
+        subtitle: 'Corte recto más cómodo y escudos bordados. Para usarla en el estadio o todos los días.',
         href: '/catalogo?version=aficionado',
-        buttonText: 'Ver Versión Fan',
+        buttonText: 'Ver Versión Aficionado',
     },
 };
 

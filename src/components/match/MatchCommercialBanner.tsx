@@ -7,6 +7,7 @@ import type { LiveMatchData } from "@/hooks/useLiveMatches";
 import type { Product } from "@/lib/types";
 import ProductImage from "@/components/ProductImage";
 import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
+import { buttonClass } from "@/lib/ui/button";
 
 interface MatchCommercialBannerProps {
   match: LiveMatchData;
@@ -78,12 +79,12 @@ function MatchCommercialBannerComponent({
           </div>
           <div className="min-w-0">
             <h5 className="text-xs sm:text-sm font-bold text-white tracking-tight truncate">
-              {match.isUpcoming ? "Viste los Colores del Partido" : "Camisetas Oficiales"}
+              {match.isUpcoming ? "Camisetas del partido" : "Camisetas Oficiales"}
             </h5>
             <p className="text-[10px] text-white/50 truncate hidden sm:block">
               {match.isUpcoming
-                ? `Prepárate para el juego con 10% OFF usando el código `
-                : `10% OFF automático con el código `}
+                ? `10% OFF mientras se juega el partido, con el código `
+                : `10% OFF mientras se juega el partido, con el código `}
               <span className="text-amber-300 font-mono font-bold">MATCHDAY</span>
             </p>
           </div>
@@ -224,16 +225,16 @@ function MatchCommercialBannerComponent({
         <div className="flex items-center justify-between gap-3 py-1">
           <div>
             <span className="text-xs text-white font-bold block">
-              Explora camisetas oficiales en 90+5
+              No tenemos camisetas de estos equipos publicadas
             </span>
             <span className="text-[10px] text-white/50 block">
-              Cientos de modelos con 10% OFF
+              Encarga por equipo, versión, talla y dorsal
             </span>
           </div>
           <Link
             href="/catalogo"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs font-bold shrink-0 transition-colors"
+            className={buttonClass('primary', 'sm', 'shrink-0')}
           >
             Ver Catálogo
           </Link>

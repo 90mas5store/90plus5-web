@@ -28,6 +28,8 @@ import N1coCardForm, {
     type N1coCardFormErrors,
 } from '@/components/checkout/N1coCardForm';
 import N1co3DSModal from '@/components/checkout/N1co3DSModal';
+import { buttonClass } from '@/lib/ui/button';
+import { SERVICE_TIMES } from "@/lib/config/site";
 
 interface OrderSummaryItem {
     label: string;
@@ -431,7 +433,7 @@ export default function OrderPaymentCenter({
                                 {pendingProofCount > 0 && !isFullyPaid && (
                                     <p className="text-[11px] text-amber-300/90 pt-1">
                                         Tienes {pendingProofCount}{' '}
-                                        {pendingProofCount === 1 ? 'comprobante' : 'comprobantes'} de transferencia en verificación (se acredita en menos de 24h).
+                                        {pendingProofCount === 1 ? 'comprobante' : 'comprobantes'} de transferencia en verificación. Plazo de revisión: {SERVICE_TIMES.proofReview}.
                                     </p>
                                 )}
                             </div>
@@ -499,7 +501,7 @@ export default function OrderPaymentCenter({
                                 </div>
                                 <Link
                                     href={`/rastreo?order=${encodeURIComponent(orderId)}`}
-                                    className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-white text-black font-extrabold text-xs hover:bg-neutral-200 transition-all"
+                                    className={buttonClass('primary')}
                                 >
                                     Ver progreso en Rastreo
                                 </Link>
@@ -514,14 +516,14 @@ export default function OrderPaymentCenter({
                                     <div className="space-y-1">
                                         <h2 className="text-base font-black text-white">¡Comprobante recibido!</h2>
                                         <p className="text-xs text-neutral-300 leading-relaxed">
-                                            Nuestro equipo verificará tu transferencia en menos de 24 horas y te enviaremos un correo al acreditarlo.
+                                            Vamos a verificar tu transferencia y te enviaremos un correo al acreditarla. Plazo de revisión: {SERVICE_TIMES.proofReview}.
                                         </p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <Link
                                         href={`/rastreo?order=${encodeURIComponent(orderId)}`}
-                                        className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-white text-black font-extrabold text-xs hover:bg-neutral-200 transition-all"
+                                        className={buttonClass('primary')}
                                     >
                                         Volver al rastreo
                                     </Link>
@@ -544,7 +546,7 @@ export default function OrderPaymentCenter({
                                 </p>
                                 <Link
                                     href="/catalogo"
-                                    className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-white text-black font-extrabold text-xs sm:text-sm hover:bg-neutral-200 transition-all"
+                                    className={buttonClass('primary')}
                                 >
                                     Explorar catálogo
                                 </Link>
@@ -562,7 +564,7 @@ export default function OrderPaymentCenter({
                                 </div>
                                 <Link
                                     href={`/rastreo?order=${encodeURIComponent(orderId)}`}
-                                    className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-white text-black font-extrabold text-xs sm:text-sm hover:bg-neutral-200 transition-all"
+                                    className={buttonClass('primary')}
                                 >
                                     Seguir mi pedido
                                 </Link>
@@ -699,7 +701,7 @@ export default function OrderPaymentCenter({
                                     <button
                                         type="submit"
                                         disabled={cardSubmitting || !isAmountValid}
-                                        className="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-xs sm:text-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
+                                        className={buttonClass('primary', 'md', 'w-full')}
                                     >
                                         {cardSubmitting ? (
                                             <>
@@ -793,7 +795,7 @@ export default function OrderPaymentCenter({
                                                                 setSelectedBank(bank.banco);
                                                                 handleCopy(bank.numero, bank.id, `Cuenta ${bank.banco}`);
                                                             }}
-                                                            className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-neutral-200 inline-flex items-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer"
+                                                            className={buttonClass('secondary', 'sm', 'shrink-0')}
                                                         >
                                                             {copiedKey === bank.id ? (
                                                                 <>
@@ -889,7 +891,7 @@ export default function OrderPaymentCenter({
                                     <button
                                         type="submit"
                                         disabled={!proofFile || proofUploading || !isAmountValid}
-                                        className="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-xs sm:text-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
+                                        className={buttonClass('primary', 'md', 'w-full')}
                                     >
                                         {proofUploading ? (
                                             <>

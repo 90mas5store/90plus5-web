@@ -1,5 +1,10 @@
 "use client";
-import toast, { ToastOptions } from "react-hot-toast";
+import { createElement } from "react";
+import { Check, Lightbulb, MapPin, PartyPopper, TriangleAlert, type LucideIcon } from "lucide-react";
+import toast from "react-hot-toast";
+
+const toastIcon = (Icon: LucideIcon, color: string) =>
+    createElement(Icon, { size: 18, color, "aria-hidden": true });
 
 /**
  * useToastMessage()
@@ -64,7 +69,7 @@ const toastMethods: UseToastMessageReturn = {
     info: (message: string) =>
         toast(message, {
             duration: 4000,
-            icon: "💡",
+            icon: toastIcon(Lightbulb, "#ffffff"),
             style: {
                 ...baseStyle,
                 border: "1px solid rgba(255,255,255,0.15)",
@@ -74,8 +79,8 @@ const toastMethods: UseToastMessageReturn = {
     // 🛒 Toast especial para agregar al carrito
     cartSuccess: (productName: string, size: string, customization: string | null = null) => {
         const mensaje = customization
-            ? `🎽 ${productName} · Talla ${size} · ${customization}`
-            : `🎽 ${productName} · Talla ${size}`;
+            ? `${productName} · Talla ${size} · ${customization}`
+            : `${productName} · Talla ${size}`;
 
         return toast.success(
             mensaje,
@@ -95,7 +100,7 @@ const toastMethods: UseToastMessageReturn = {
     confirm: (message: string) =>
         toast.success(message, {
             duration: 3500,
-            icon: "✨",
+            icon: toastIcon(Check, "#E50914"),
             style: {
                 ...baseStyle,
                 border: "1px solid rgba(229,9,20,0.5)",
@@ -116,7 +121,7 @@ const toastMethods: UseToastMessageReturn = {
     location: (message: string) =>
         toast.success(message, {
             duration: 4000,
-            icon: "📍",
+            icon: toastIcon(MapPin, "#3b82f6"),
             style: {
                 ...baseStyle,
                 border: "1px solid rgba(59,130,246,0.4)",
@@ -128,7 +133,7 @@ const toastMethods: UseToastMessageReturn = {
     warning: (message: string) =>
         toast(message, {
             duration: 4500,
-            icon: "⚠️",
+            icon: toastIcon(TriangleAlert, "#fbbf24"),
             style: {
                 ...baseStyle,
                 border: "1px solid rgba(251,191,36,0.4)",
@@ -140,7 +145,7 @@ const toastMethods: UseToastMessageReturn = {
     celebrate: (message: string) =>
         toast.success(message, {
             duration: 5000,
-            icon: "🎉",
+            icon: toastIcon(PartyPopper, "#E50914"),
             style: {
                 ...baseStyle,
                 border: "1px solid rgba(229,9,20,0.6)",

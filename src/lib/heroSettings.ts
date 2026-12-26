@@ -19,7 +19,7 @@ export const DEFAULT_HERO_SETTINGS: HeroShowcaseSettings = {
     quickTagAction: 'Ver detalles y tallas',
     specsSizes: 'Tallas: S · M · L · XL · 2XL',
     specsVersion: 'Versión Jugador & Fan',
-    trustNotice: 'Prendas oficiales listas para despacho o pedido · Tegucigalpa & Honduras',
+    trustNotice: 'Por encargo · Entrega en Tegucigalpa y envíos a todo Honduras',
     secondaryButtonText: 'Ver Todo el Catálogo',
     secondaryButtonUrl: '/catalogo',
     showQuickTag: true,

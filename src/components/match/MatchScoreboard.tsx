@@ -1,8 +1,10 @@
 "use client";
 
 import React, { memo } from "react";
-import { Trophy, Flame, Sparkles, MapPin, Share2, Shield } from "lucide-react";
+import { Trophy, Flame, Sparkles, MapPin, Shield } from "lucide-react";
 import type { LiveMatchData } from "@/hooks/useLiveMatches";
+import ShareMorphButton from "@/components/ui/ShareMorphButton";
+import type { SharePayload } from "@/lib/share";
 
 interface MatchScoreboardProps {
   match: LiveMatchData;
@@ -12,7 +14,7 @@ interface MatchScoreboardProps {
   awayColor: string;
   isHomeWhite: boolean;
   isAwayWhite: boolean;
-  onShareWhatsApp: () => void;
+  getShareData: () => SharePayload;
 }
 
 function MatchScoreboardComponent({
@@ -23,7 +25,7 @@ function MatchScoreboardComponent({
   awayColor,
   isHomeWhite,
   isAwayWhite,
-  onShareWhatsApp,
+  getShareData,
 }: MatchScoreboardProps) {
   const isLive = !match.isFinished && !match.isUpcoming;
   const homeLogo = match.homeLogo;
@@ -32,7 +34,7 @@ function MatchScoreboardComponent({
   const awayScore = match.awayScore;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-white/[0.04] backdrop-blur-2xl border border-white/[0.08] p-4 sm:p-6 shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
+    <div className="relative z-20 rounded-3xl bg-white/[0.04] backdrop-blur-2xl border border-white/[0.08] p-4 sm:p-6 shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
       {/* Light-catching hairline (reflejo de luz en el borde superior, §12 Apple Design) */}
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
 
@@ -61,15 +63,9 @@ function MatchScoreboardComponent({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={onShareWhatsApp}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 text-emerald-300 border border-emerald-500/25 backdrop-blur-md text-xs font-semibold transition-all cursor-pointer shadow-sm ml-auto"
-          title="Compartir resultado en WhatsApp"
-        >
-          <Share2 className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Compartir en WhatsApp</span>
-        </button>
+        <div className="ml-auto">
+          <ShareMorphButton getShareData={getShareData} align="end" />
+        </div>
       </div>
 
       {/* Marcador Principal con Escudos */}

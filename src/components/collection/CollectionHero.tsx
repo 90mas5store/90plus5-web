@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { SpecialBanner } from "@/lib/types";
+import { buttonClass } from "@/lib/ui/button";
 
 interface CollectionHeroProps {
     banner: SpecialBanner;
@@ -42,13 +43,13 @@ export default function CollectionHero({ banner, totalProducts, onExploreClick }
             <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-6 z-30 flex items-center gap-2">
                 <Link
                     href="/"
-                    className="inline-flex items-center px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 border-t-white/25 text-white/90 hover:text-white text-xs font-semibold backdrop-blur-md transition-all active:scale-95"
+                    className={buttonClass('secondary', 'sm')}
                 >
                     ← Inicio
                 </Link>
                 <Link
                     href="/catalogo"
-                    className="inline-flex items-center px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 border-t-white/25 text-white/90 hover:text-white text-xs font-semibold backdrop-blur-md transition-all active:scale-95"
+                    className={buttonClass('secondary', 'sm')}
                 >
                     Catálogo completo
                 </Link>
@@ -130,7 +131,7 @@ export default function CollectionHero({ banner, totalProducts, onExploreClick }
                         {/* Botón de Salto Directo a las 4 prendas por fila */}
                         <button
                             onClick={onExploreClick}
-                            className="inline-flex items-center justify-center px-5 sm:px-7 py-3 rounded-control bg-white text-black font-extrabold text-xs sm:text-sm hover:bg-neutral-100 transition-all active:scale-95 text-center cursor-pointer"
+                            className={buttonClass('primary')}
                         >
                             {totalProducts === 0
                                 ? "Ver la colección"

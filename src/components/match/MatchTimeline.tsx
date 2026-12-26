@@ -1,7 +1,7 @@
 "use client";
 
 import React, { memo } from "react";
-import { Activity } from "lucide-react";
+import { Activity, Ban, Goal, MonitorPlay, RectangleVertical, Target, X, type LucideIcon } from "lucide-react";
 import type { MatchEventDetail } from "@/hooks/useLiveMatches";
 import { formatMatchMinute } from "./matchUtils";
 
@@ -15,7 +15,7 @@ interface MatchTimelineProps {
 }
 
 interface IncidentTheme {
-  icon: string;
+  icon: LucideIcon;
   headline: string;
   accentColor: string;
   glowColor: string;
@@ -42,7 +42,7 @@ function getIncidentTheme(evt: MatchEventDetail): IncidentTheme {
 
   if (isDisallowed) {
     return {
-      icon: "🚫",
+      icon: Ban,
       headline: evt.text ? toTitleCase(evt.text) : "Gol Anulado (VAR)",
       accentColor: "#EF4444",
       glowColor: "rgba(239,68,68,0.3)",
@@ -54,7 +54,7 @@ function getIncidentTheme(evt: MatchEventDetail): IncidentTheme {
   }
   if (evt.type === "penalty-goal") {
     return {
-      icon: "🎯",
+      icon: Target,
       headline: "Gol de Penal",
       accentColor: "#F59E0B",
       glowColor: "rgba(245,158,11,0.3)",
@@ -66,7 +66,7 @@ function getIncidentTheme(evt: MatchEventDetail): IncidentTheme {
   }
   if (evt.type === "penalty-miss") {
     return {
-      icon: "❌",
+      icon: X,
       headline: evt.text ? toTitleCase(evt.text) : "Penal Fallado",
       accentColor: "#F43F5E",
       glowColor: "rgba(244,63,94,0.25)",
@@ -78,7 +78,7 @@ function getIncidentTheme(evt: MatchEventDetail): IncidentTheme {
   }
   if (evt.type === "own-goal") {
     return {
-      icon: "⚽",
+      icon: Goal,
       headline: "Autogol",
       accentColor: "#60A5FA",
       glowColor: "rgba(96,165,250,0.25)",
@@ -90,7 +90,7 @@ function getIncidentTheme(evt: MatchEventDetail): IncidentTheme {
   }
   if (evt.type === "red-card") {
     return {
-      icon: "🟥",
+      icon: RectangleVertical,
       headline: evt.text ? toTitleCase(evt.text) : "Tarjeta Roja",
       accentColor: "#EF4444",
       glowColor: "rgba(239,68,68,0.35)",
@@ -102,7 +102,7 @@ function getIncidentTheme(evt: MatchEventDetail): IncidentTheme {
   }
   if (evt.type === "yellow-card") {
     return {
-      icon: "🟨",
+      icon: RectangleVertical,
       headline: evt.text ? toTitleCase(evt.text) : "Tarjeta Amarilla",
       accentColor: "#FBBF24",
       glowColor: "rgba(251,191,36,0.25)",
@@ -114,7 +114,7 @@ function getIncidentTheme(evt: MatchEventDetail): IncidentTheme {
   }
   if (evt.type === "var") {
     return {
-      icon: "📺",
+      icon: MonitorPlay,
       headline: evt.text ? toTitleCase(evt.text) : "Decisión VAR",
       accentColor: "#38BDF8",
       glowColor: "rgba(56,189,248,0.25)",
@@ -126,7 +126,7 @@ function getIncidentTheme(evt: MatchEventDetail): IncidentTheme {
   }
   // Gol estándar siempre con signo de exclamación ¡Gol!
   return {
-    icon: "⚽",
+    icon: Goal,
     headline: "¡Gol!",
     accentColor: "#10B981",
     glowColor: "rgba(16,185,129,0.3)",
@@ -220,18 +220,14 @@ function EpicIncidentCard({
 
             {/* Ícono de Incidencia con caja fija */}
             <div className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 flex items-center justify-center">
-              <span className="text-lg sm:text-xl md:text-2xl select-none md:group-hover:scale-110 transition-transform">
-                {theme.icon}
-              </span>
+              <theme.icon className="w-5 h-5 sm:w-6 sm:h-6" style={{ color: theme.accentColor }} aria-hidden="true" />
             </div>
           </>
         ) : (
           <>
             {/* Ícono de Incidencia con caja fija */}
             <div className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 flex items-center justify-center">
-              <span className="text-lg sm:text-xl md:text-2xl select-none md:group-hover:scale-110 transition-transform">
-                {theme.icon}
-              </span>
+              <theme.icon className="w-5 h-5 sm:w-6 sm:h-6" style={{ color: theme.accentColor }} aria-hidden="true" />
             </div>
 
             {/* Bloque Textual Visitante: Justificado a la IZQUIERDA */}

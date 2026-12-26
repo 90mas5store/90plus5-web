@@ -46,12 +46,12 @@ export default function ProductResultItem({
                     {/* ⚡ Matchday Live Badge */}
                     {item.isLive && (
                         <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-primary text-white animate-pulse shadow-[0_0_8px_rgba(229,9,20,0.6)]">
-                            ⚡ EN VIVO {item.liveScore} {item.liveMinute}
+                            EN VIVO {item.liveScore} {item.liveMinute}
                         </span>
                     )}
                     {item.isUpcoming && (
                         <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-600/30 text-blue-300 border border-blue-500/30">
-                            📅 JUEGA HOY
+                            JUEGA HOY
                         </span>
                     )}
                 </div>

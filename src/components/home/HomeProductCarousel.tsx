@@ -69,12 +69,12 @@ export default function HomeProductCarousel({
                     </div>
 
                     <h2 className="text-xl sm:text-3xl font-black text-white tracking-tight">
-                        {activeTab === "destacados" ? "Prendas Seleccionadas por 90+5" : "Los Más Pedidos en Todo Honduras"}
+                        {activeTab === "destacados" ? "Selección 90+5" : "Los más pedidos en la tienda"}
                     </h2>
                     <p className="text-white/80 text-xs sm:text-sm font-medium mt-1">
                         {activeTab === "destacados"
-                            ? "Piezas icónicas, ediciones especiales y camisetas de máxima demanda."
-                            : "Las equipaciones favoritas elegidas por nuestros clientes este mes."}
+                            ? "Modelos que elegimos del catálogo. Entra a uno para escoger versión, talla y dorsal."
+                            : "Ordenados por la cantidad de pedidos que han recibido."}
                     </p>
                 </div>
 
@@ -101,7 +101,7 @@ export default function HomeProductCarousel({
                         href={activeTab === "destacados" ? "/catalogo" : "/catalogo?orden=top_sellers"}
                         className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white hover:text-primary transition-colors py-1.5 px-3 rounded-control hover:bg-white/5 group"
                     >
-                        <span>Ver Colección Completa →</span>
+                        <span>Ver todo el catálogo →</span>
                     </Link>
                 </div>
             </div>

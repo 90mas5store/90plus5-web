@@ -2,7 +2,6 @@
 
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from '@/lib/motion';
 import { ArrowLeft } from 'lucide-react';
 import HeatmapBackground from '@/components/HeatmapBackground';
 import { ProductCustomizationSkeleton } from '@/components/skeletons/ProductSkeletons';
@@ -67,10 +66,10 @@ export default function ProductoPersonalizar({
         nombrePersonalizado,
         setNombrePersonalizado,
         isAdding,
-        copied,
         shareCount,
         handleAddToCart,
-        handleShare,
+        getShareData,
+        trackShare,
         handleShareWhatsApp,
     } = useProductCustomizer({ product });
 
@@ -158,12 +157,9 @@ export default function ProductoPersonalizar({
     }
 
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.3 }}
+        <div
             style={{ paddingTop: 'calc(var(--header-height, 4.5rem) + 1rem)' }}
-            className="min-h-dvh text-white pb-24 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-[#07080b]"
+            className="min-h-dvh text-white pb-24 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-[#07080b] animate-enter-fade"
         >
             {/* 🌟 Apple Atmospheric Ambient Glows (§12 Materials & Depth) */}
             <div className={`absolute top-0 left-1/4 -translate-x-1/2 w-[600px] h-[600px] rounded-full blur-[140px] pointer-events-none opacity-40 ${getAuraGlow(producto.liga)}`} />
@@ -274,11 +270,11 @@ export default function ProductoPersonalizar({
                         <ProductActionButtons
                             precioConRecargo={precioConRecargo}
                             isAdding={isAdding}
-                            copied={copied}
                             shareCount={shareCount}
                             isShoe={isShoe}
                             onAddToCart={handleAddToCart}
-                            onShare={handleShare}
+                            getShareData={getShareData}
+                            onShare={trackShare}
                             onShareWhatsApp={handleShareWhatsApp}
                         />
                     </div>
@@ -307,7 +303,6 @@ export default function ProductoPersonalizar({
                 isAdding={isAdding}
                 onAddToCart={handleAddToCart}
             />
-        </motion.div>
+        </div>
     );
 }
-

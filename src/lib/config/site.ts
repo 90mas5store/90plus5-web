@@ -4,10 +4,10 @@ export const SITE_CONFIG = {
   domain: "90mas5.store",
   locale: "es_HN",
   currency: "HNL",
-  foundingDate: "2024",
   country: "Honduras",
   location: "Tegucigalpa, Honduras",
-  priceRange: "HNL 350 - HNL 900",
+  /** Mes de fundación (ISO 8601), para los datos estructurados. */
+  foundingDate: "2026-04",
 } as const;
 
 /** Dominio canónico de producción, derivado de SITE_CONFIG.domain (única fuente). */
@@ -116,3 +116,14 @@ export function formatLeadTime(): string {
   const { min, max } = ORDER_POLICY.leadTimeWeeks;
   return `${min} a ${max} semanas`;
 }
+
+/** Qué hace la tienda, para quién y qué consigue el cliente. Única fuente de esta frase. */
+export const VALUE_PROPOSITION = `Camisetas de fútbol por encargo para todo ${SITE_CONFIG.country}: elige equipo, versión, talla y dorsal, y recíbela en ${formatLeadTime()}.`;
+
+/** Plazos y horario de atención al cliente. */
+export const SERVICE_TIMES = {
+  /** Cuánto tarda el equipo en revisar un comprobante de transferencia. */
+  proofReview: "24 horas",
+  /** Horario de atención por WhatsApp. */
+  whatsappHours: "todos los días, excepto de madrugada",
+} as const;

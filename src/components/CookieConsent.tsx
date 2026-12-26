@@ -2,6 +2,7 @@
 
 import { useClientValue, subscribeToWindowEvents } from '@/hooks/useClientValue';
 import Link from 'next/link';
+import { buttonClass } from '@/lib/ui/button';
 
 export const CONSENT_STORAGE_KEY = '90plus5_cookie_consent';
 export const CONSENT_CHANGED_EVENT = 'cookie_consent_changed';
@@ -54,13 +55,13 @@ export default function CookieConsent() {
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <button
                         onClick={() => handleAccept('essential')}
-                        className="flex-1 md:flex-none px-4 py-2 text-sm font-medium text-white border border-white/20 rounded-lg hover:bg-white/10 transition-colors"
+                        className={buttonClass('secondary', 'md', 'flex-1 md:flex-none')}
                     >
                         Solo necesarias
                     </button>
                     <button
                         onClick={() => handleAccept('all')}
-                        className="flex-1 md:flex-none px-4 py-2 text-sm font-medium text-white bg-[#E50914] rounded-lg hover:bg-[#E50914]/90 transition-colors"
+                        className={buttonClass('primary', 'md', 'flex-1 md:flex-none')}
                     >
                         Aceptar todas
                     </button>

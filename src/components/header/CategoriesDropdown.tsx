@@ -6,6 +6,8 @@ import { m as motion, AnimatePresence } from "@/lib/motion";
 import { Category } from "@/lib/types";
 import { useSeasonSettings } from "@/hooks/useSeasonSettings";
 import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
+import { buttonClass } from "@/lib/ui/button";
+import { ChevronDown } from "lucide-react";
 
 export interface CategoriesDropdownProps {
     categorias: Category[];
@@ -128,16 +130,11 @@ export default function CategoriesDropdown({
                     <span className="text-[13px] lg:text-[14px] tracking-[-0.01em]">
                         {currentCategory?.nombre || "Categorías"}
                     </span>
-                    <svg
+                    <ChevronDown
                         className={`w-3.5 h-3.5 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                             isMenuOpen ? "rotate-180 text-white" : "text-white/50"
                         }`}
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
+                    />
                 </div>
             </motion.button>
 
@@ -236,7 +233,7 @@ export default function CategoriesDropdown({
                                             temporada: seasonSettings.season || null,
                                         })}
                                         onClick={closeMenu}
-                                        className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3.5 rounded-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs shadow-[0_4px_16px_rgba(229,9,20,0.4)] border-t border-white/25 active:scale-95 transition-all"
+                                        className={buttonClass('primary', 'sm', 'w-full')}
                                     >
                                         <span>{currentCategory ? `Ver ${currentCategory.nombre}` : seasonSettings.buttonText}</span>
                                         <ArrowRight className="w-3 h-3" />

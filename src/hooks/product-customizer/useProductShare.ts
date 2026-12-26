@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { SelectedOption } from '@/types/productCustomizer';
 import { BUSINESS_LOGIC } from '@/lib/constants';
 import { isShoeProduct, convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
+import { PRODUCT_SHARE_MESSAGE } from '@/lib/config/share';
+import type { SharePayload } from '@/lib/share';
 
 interface ProductShareInfo {
     slug?: string;
@@ -42,7 +44,6 @@ export function useProductShare({
     nombrePersonalizado,
     precioConRecargo,
 }: UseProductShareProps) {
-    const [copied, setCopied] = useState(false);
     const [shareCount, setShareCount] = useState<number | null>(null);
 
     // 📊 Cargar contador de compartidos
@@ -112,46 +113,11 @@ export function useProductShare({
         }).catch(() => {});
     };
 
-    const copyToClipboard = (text: string) => {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
-        document.body.appendChild(textarea);
-        textarea.focus();
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
-    };
-
-    const handleShare = async () => {
-        const shareUrl = buildShareUrl();
-        trackShare();
-
-        if (typeof navigator !== 'undefined' && navigator.share) {
-            try {
-                await navigator.share({
-                    title: `${producto.equipo} – ${producto.modelo}`,
-                    text: `Encontré esto en 90+5, está brutal 👀`,
-                    url: shareUrl,
-                });
-                return;
-            } catch {
-                return;
-            }
-        }
-
-        try {
-            await navigator.clipboard.writeText(shareUrl);
-            trackShare();
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2500);
-        } catch {
-            trackShare();
-            copyToClipboard(shareUrl);
-        }
-    };
+    const getShareData = (): SharePayload => ({
+        title: `${producto.equipo} – ${producto.modelo}`,
+        message: PRODUCT_SHARE_MESSAGE,
+        url: buildShareUrl(),
+    });
 
     const handleShareWhatsApp = () => {
         trackShare();
@@ -192,36 +158,24 @@ export function useProductShare({
             availableSizes: tallaSeleccionada ? [tallaSeleccionada.label] : [],
         });
 
-        const E = {
-            fire: '\u{1F525}',
-            shirt: '\u{1F455}',
-            shoe: '\u{1F45F}',
-            palette: '\u{1F3A8}',
-            ruler: '\u{1F4CF}',
-            medal: '\u{1F3C5}',
-            numbers: '\u{1F522}',
-            money: '\u{1F4B0}',
-            down: '\u{1F447}',
-        };
-
         const lines: string[] = [
             isShoe
                 ? `¡Hola *90+5 Store*! Quiero pedir estos tenis:`
                 : `¡Hola *90+5 Store*! Quiero pedir esta camiseta:`,
-            `${E.fire} *${producto.equipo} – ${producto.modelo}*`,
+            `*${producto.equipo} – ${producto.modelo}*`,
             '',
         ];
 
         const config: string[] = [];
         if (producto.color_name) {
-            config.push(`• ${E.palette} Color: ${producto.color_name}`);
+            config.push(`• Color: ${producto.color_name}`);
         }
         if (
             versionSeleccionada &&
             versionSeleccionada.label.toLowerCase() !== 'estándar' &&
             versionSeleccionada.label.toLowerCase() !== 'estandar'
         ) {
-            config.push(`• ${isShoe ? E.shoe : E.shirt} Versión: ${versionSeleccionada.label}`);
+            config.push(`• Versión: ${versionSeleccionada.label}`);
         }
         if (tallaSeleccionada) {
             if (isShoe) {
@@ -234,18 +188,18 @@ export function useProductShare({
                 const sizeDisplay = conv.isShoeNumeric
                     ? `${conv.usLabel} US / ${conv.euLabel} EU`
                     : tallaSeleccionada.label;
-                config.push(`• ${E.ruler} Talla: ${sizeDisplay}`);
+                config.push(`• Talla: ${sizeDisplay}`);
             } else {
-                config.push(`• ${E.ruler} Talla: ${tallaSeleccionada.label}`);
+                config.push(`• Talla: ${tallaSeleccionada.label}`);
             }
         }
-        if (parcheSeleccionado) config.push(`• ${E.medal} Parche: ${parcheSeleccionado.label}`);
+        if (parcheSeleccionado) config.push(`• Parche: ${parcheSeleccionado.label}`);
         if (quiereDorsal) {
             if (modoDorsal === 'jugador' && jugadorSeleccionado) {
-                config.push(`• ${E.numbers} Dorsal: ${jugadorSeleccionado.numero} – ${jugadorSeleccionado.nombre}`);
+                config.push(`• Dorsal: ${jugadorSeleccionado.numero} – ${jugadorSeleccionado.nombre}`);
             } else if (modoDorsal === 'personalizado' && (numeroPersonalizado || nombrePersonalizado)) {
                 const dorsal = [numeroPersonalizado, nombrePersonalizado].filter(Boolean).join(' – ');
-                config.push(`• ${E.numbers} Dorsal: ${dorsal}`);
+                config.push(`• Dorsal: ${dorsal}`);
             }
         }
 
@@ -255,9 +209,9 @@ export function useProductShare({
             lines.push('');
         }
 
-        if (precio > 0) lines.push(`${E.money} *Precio: L${precio.toLocaleString('es-HN')}*`);
+        if (precio > 0) lines.push(`*Precio: L${precio.toLocaleString('es-HN')}*`);
         lines.push('');
-        lines.push(`${E.down} Enlace del producto:`);
+        lines.push(`Enlace del producto:`);
         lines.push(shareUrl);
 
         const text = encodeURIComponent(lines.join('\n'));
@@ -269,10 +223,10 @@ export function useProductShare({
     };
 
     return {
-        copied,
         shareCount,
         buildShareUrl,
-        handleShare,
+        getShareData,
+        trackShare,
         handleShareWhatsApp,
     };
 }

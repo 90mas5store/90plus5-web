@@ -15,6 +15,7 @@ import { DiscountState, CreateOrderPayload, CheckoutFormData } from '@/types/che
 import { BUSINESS_LOGIC } from '@/lib/constants';
 import { PaymentMethodConfig } from '@/lib/config/banks';
 import { convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
+import { buttonClass } from '@/lib/ui/button';
 
 interface OrderSummarySidebarProps {
     items: CartItem[];
@@ -158,7 +159,7 @@ export default function OrderSummarySidebar({
                                 type="button"
                                 onClick={applyDiscount}
                                 disabled={discountLoading || !discountCode.trim()}
-                                className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold uppercase transition-all disabled:opacity-40 cursor-pointer"
+                                className={buttonClass('secondary', 'sm')}
                             >
                                 {discountLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Aplicar'}
                             </button>
@@ -271,7 +272,7 @@ export default function OrderSummarySidebar({
                         type="button"
                         onClick={handleSubmit}
                         disabled={isSubmitting || !metodoPago || !aceptoTerminos}
-                        className="w-full py-3.5 px-5 bg-white hover:bg-neutral-200 text-black font-extrabold text-xs sm:text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer active:scale-[0.98]"
+                        className={buttonClass('primary', 'md', 'w-full')}
                     >
                         <span>
                             {isSubmitting

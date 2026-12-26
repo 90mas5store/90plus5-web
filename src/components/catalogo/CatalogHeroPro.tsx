@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import Image from "next/image";
 import { Sparkles, Trophy, Footprints, ShieldCheck, Truck, ArrowLeft } from "lucide-react";
 import { getLeagueLogoUrl } from "@/lib/leagueLogos";
-import { SEO } from "@/lib/config/site";
+import { SEO, VALUE_PROPOSITION } from "@/lib/config/site";
+import { buttonClass } from "@/lib/ui/button";
 
 interface CatalogHeroProProps {
     categorySlug?: string | null;
@@ -110,7 +111,7 @@ export default function CatalogHeroPro({
                         {(onClearLeague || onClearFilter) && (
                             <button
                                 onClick={leagueName && onClearLeague ? onClearLeague : onClearFilter}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white/80 hover:text-white text-xs font-semibold backdrop-blur-md transition-all active:scale-95 cursor-pointer shrink-0"
+                                className={buttonClass('secondary', 'sm', 'shrink-0')}
                             >
                                 <ArrowLeft className="w-3.5 h-3.5" />
                                 <span className="hidden sm:inline">
@@ -134,7 +135,7 @@ export default function CatalogHeroPro({
                             </h1>
 
                             <p className="mt-1.5 text-xs sm:text-sm text-white/60 font-medium max-w-xl">
-                                Versión Jugador y Aficionado bajo pedido con dorsales y parches oficiales. Envíos seguros a toda Honduras.
+                                {VALUE_PROPOSITION}
                             </p>
                         </div>
 
@@ -142,7 +143,7 @@ export default function CatalogHeroPro({
                         <div className="flex flex-row lg:flex-col flex-wrap gap-x-5 gap-y-2 text-xs text-white/70 py-1">
                             <div className="flex items-center gap-2">
                                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                                <span className="font-bold text-white">Calidad 1:1 Oficial <span className="font-normal text-white/40">· Jugador & Fan</span></span>
+                                <span className="font-bold text-white">Dos versiones <span className="font-normal text-white/40">· Jugador y Aficionado</span></span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />

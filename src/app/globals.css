@@ -151,3 +151,28 @@ img {
     animation: none;
   }
 }
+
+/* Entrada única: aparece una vez, en menos de medio segundo y sin esperar a JavaScript */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+/* Solo opacidad: para contenedores con hijos fixed, que un transform descolocaría */
+@keyframes enter-fade {
+  from { opacity: 0; }
+}
+
+.animate-enter {
+  animation: enter 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-enter-fade {
+  animation: enter-fade 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-enter,
+  .animate-enter-fade {
+    animation: none;
+  }
+}

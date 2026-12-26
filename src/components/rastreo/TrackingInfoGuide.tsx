@@ -12,6 +12,7 @@ import {
     CheckCircle2,
 } from "lucide-react";
 import { BUSINESS_LOGIC } from "@/lib/constants";
+import { buttonClass } from "@/lib/ui/button";
 
 export default function TrackingInfoGuide() {
     const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -34,7 +35,7 @@ export default function TrackingInfoGuide() {
             step: "03",
             icon: Plane,
             title: "Vuelo a Honduras",
-            desc: "Tu paquete viaja seguro hasta llegar a nuestro centro de recepción en Tegucigalpa.",
+            desc: "Tu paquete viaja hasta nuestra sede en Tegucigalpa.",
         },
         {
             step: "04",
@@ -69,7 +70,7 @@ export default function TrackingInfoGuide() {
             <div>
                 <div className="text-center max-w-xl mx-auto mb-5 sm:mb-8">
                     <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-widest text-primary block mb-1.5">
-                        Logística Transparente 90+5
+                        Etapas del pedido
                     </span>
                     <h3 className="text-lg sm:text-2xl font-black text-white tracking-tight">
                         ¿Cómo funciona el viaje de tu camiseta?
@@ -108,7 +109,7 @@ export default function TrackingInfoGuide() {
 
                                 <div className="hidden sm:flex mt-4 pt-3 border-t border-white/[0.05] w-full items-center gap-1.5 text-[10px] font-bold text-white/40">
                                     <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                                    <span>Garantía Oficial</span>
+                                    <span>Garantía por defecto de fábrica</span>
                                 </div>
                             </div>
                         );
@@ -173,13 +174,13 @@ export default function TrackingInfoGuide() {
                 <div className="max-w-xl text-center md:text-left relative z-10">
                     <div className="inline-flex items-center gap-1.5 text-emerald-400 text-[11px] font-bold uppercase tracking-wider mb-1.5">
                         <MessageCircle className="w-3.5 h-3.5" />
-                        <span>Soporte Logístico 90+5</span>
+                        <span>Ayuda con tu pedido</span>
                     </div>
                     <h4 className="text-base sm:text-xl font-black text-white tracking-tight">
                         ¿No encuentras tu ID o necesitas ayuda?
                     </h4>
                     <p className="text-white/65 text-xs sm:text-sm mt-1 leading-relaxed">
-                        Escríbenos por WhatsApp con tu nombre o teléfono y localizamos tu pedido al instante.
+                        Escríbenos por WhatsApp con tu nombre o teléfono y buscamos tu pedido.
                     </p>
                 </div>
 
@@ -189,7 +190,7 @@ export default function TrackingInfoGuide() {
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/20 active:scale-[0.98] shrink-0"
+                    className={buttonClass('primary', 'md', 'w-full md:w-auto shrink-0')}
                 >
                     <MessageCircle className="w-4 h-4 fill-black" />
                     <span>Hablar por WhatsApp</span>

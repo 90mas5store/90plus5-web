@@ -6,6 +6,7 @@ import TeamLogo from "../../components/TeamLogo";
 import { Product } from "../../lib/types";
 import type { LiveMatchData } from "../../hooks/useLiveMatches";
 import { translateTeamNameToSpanish, translateTeamAbbr } from "@/lib/teamNames";
+import { Flame } from "lucide-react";
 
 interface ProductCardProps {
     item: Product;
@@ -157,7 +158,8 @@ export default function ProductCard({
                     )}
                     {!isLive && topSeller && (
                         <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-tag text-[10px] md:text-[11px] font-bold bg-black/60 backdrop-blur-md text-amber-300 border border-amber-400/30 shadow-md">
-                            <span>🔥 TOP</span>
+                            <Flame className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>TOP</span>
                         </div>
                     )}
                 </div>

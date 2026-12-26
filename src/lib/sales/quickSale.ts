@@ -59,7 +59,7 @@ export function buildQuickSaleReceipt(params: {
     const t = params.totals;
 
     const parts = [
-        `¡Gracias por tu compra${firstName ? `, ${firstName}` : ''}! 🙌`,
+        `¡Gracias por tu compra${firstName ? `, ${firstName}` : ''}!`,
         `*${SITE_CONFIG.name}* · Pedido #${params.orderRef}`,
         '',
         ...rows,
@@ -68,7 +68,7 @@ export function buildQuickSaleReceipt(params: {
     if (t.shipping > 0) parts.push(`Envío: ${money(t.shipping)}`);
     parts.push(`*Total: ${money(t.total)}*`);
     if (t.paid > 0) parts.push(`Pagado: ${money(t.paid)}`);
-    parts.push(t.remaining > 0.01 ? `Saldo pendiente: ${money(t.remaining)}` : '✅ Pagado al 100%');
+    parts.push(t.remaining > 0.01 ? `Saldo pendiente: ${money(t.remaining)}` : 'Pagado al 100%');
     parts.push(`Estado: ${params.deliveryLabel}`);
 
     return parts.join('\n');

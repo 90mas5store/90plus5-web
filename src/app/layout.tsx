@@ -13,8 +13,9 @@ import VercelAnalyticsWrapper from "@/components/analytics/VercelAnalyticsWrappe
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/lib/motion";
-import { SITE_URL, SITE_CONFIG, CONTACT, SOCIAL_LINKS, SEO } from "@/lib/config/site";
+import { SITE_URL, SITE_CONFIG, CONTACT, SOCIAL_LINKS, SEO, VALUE_PROPOSITION } from "@/lib/config/site";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
+import { getCatalogPriceRange } from "@/lib/seo/catalogPriceRange";
 import dynamic from "next/dynamic";
 
 const CartDrawer = dynamic(() => import("../components/cart/CartDrawer"), { ssr: false });
@@ -51,7 +52,6 @@ export const metadata: Metadata = {
         "camisetas de futbol tegucigalpa",
         "comprar camisetas futbol honduras",
         "camisetas versión jugador honduras",
-        "jerseys originales honduras",
         "ropa deportiva honduras",
         "uniformes de futbol honduras",
         "envios a toda honduras",
@@ -87,7 +87,9 @@ export const viewport: Viewport = {
 };
 
 // 🧱 Layout base (Server Component)
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+    const priceRange = await getCatalogPriceRange();
+
     return (
         <html lang="es" className={`dark ${satoshi.variable} ${satoshi.className}`}>
             <head>
@@ -116,13 +118,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                                 "width": 512,
                                 "height": 512
                             },
-                            "description": "La mejor tienda de camisetas de fútbol en Honduras con sede en Tegucigalpa. Especialistas en equipaciones oficiales bajo pedido (3 a 5 semanas) en versión jugador y aficionado. Envíos a todo Honduras.",
+                            "description": VALUE_PROPOSITION,
                             "foundingDate": SITE_CONFIG.foundingDate,
                             "areaServed": {
                                 "@type": "Country",
                                 "name": SITE_CONFIG.country
                             },
-                            "priceRange": SITE_CONFIG.priceRange,
+                            ...(priceRange && { "priceRange": priceRange }),
                             "telephone": CONTACT.phone,
                             "sameAs": [
                                 SOCIAL_LINKS.instagram,
@@ -134,7 +136,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                                 "@type": "ContactPoint",
                                 "telephone": CONTACT.phone,
                                 "contactType": "customer service",
-                                "contactOption": "TollFree",
                                 "availableLanguage": "Spanish",
                                 "areaServed": "HN"
                             }
@@ -150,13 +151,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             "@type": ["OnlineStore", "SportingGoodsStore", "Store"],
                             "name": SITE_CONFIG.name,
                             "alternateName": ["90mas5 Store", "90+5", "Noventa más Cinco Store"],
-                            "description": "Tienda deportiva online líder en Honduras con sede de operaciones en Tegucigalpa. Especialistas en camisetas de fútbol oficiales en versión jugador y aficionado bajo pedido (3 a 5 semanas de llegada). Operación 100% digital sin tienda física ni stock para venta inmediata, ofreciendo el catálogo más amplio del país, atención personalizada 1 a 1 por WhatsApp, anticipo del 50% y envíos seguros a nivel nacional.",
+                            "description": `${VALUE_PROPOSITION} Operación 100% digital desde ${SITE_CONFIG.location}, sin tienda física ni stock para venta inmediata. Anticipo del 50% y atención por WhatsApp.`,
                             "url": SITE_URL,
                             "telephone": CONTACT.phone,
                             "email": CONTACT.email,
                             "image": `${SITE_URL}${SEO.defaultOgImage}`,
                             "logo": `${SITE_URL}/logo.svg`,
-                            "priceRange": SITE_CONFIG.priceRange,
+                            ...(priceRange && { "priceRange": priceRange }),
                             "currenciesAccepted": SITE_CONFIG.currency,
                             "paymentAccepted": "Transferencia bancaria directa / ACH (BAC Credomatic, Banco Atlántida, Ficohsa, Banpaís, Occidente), Tarjetas de débito y crédito",
                             "knowsAbout": [
@@ -197,7 +198,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                                 "name": "Camisetas de Fútbol y Ropa Deportiva",
                                 "description": "Catálogo completo de equipaciones deportivas oficiales. Real Madrid, Barcelona, Olimpia, Motagua, Bayern Munich, Liga Hondubet, Premier League, Selecciones y Colección Retro.",
                                 "itemListElement": [
-                                    { "@type": "ListItem", "position": 1, "name": "Camisetas versión jugador con tecnología transpirable" },
+                                    { "@type": "ListItem", "position": 1, "name": "Camisetas versión jugador" },
                                     { "@type": "ListItem", "position": 2, "name": "Camisetas versión aficionado con escudos bordados" },
                                     { "@type": "ListItem", "position": 3, "name": "Equipaciones oficiales de la Liga Hondubet" },
                                     { "@type": "ListItem", "position": 4, "name": "Camisetas oficiales de selecciones nacionales" },
@@ -223,7 +224,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             "@type": "WebSite",
                             "url": SITE_URL,
                             "name": SITE_CONFIG.name,
-                            "description": "Camisetas de fútbol premium en Honduras",
+                            "description": VALUE_PROPOSITION,
                             "potentialAction": {
                                 "@type": "SearchAction",
                                 "target": {

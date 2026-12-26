@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { motion } from "@/lib/motion";
-import { Mail, Phone, MapPin, MessageCircle } from "lucide-react";
+import { FileText, Lock, Mail, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import GeoFAQSection from "@/components/GeoFAQSection";
 import { CONTACT, SITE_CONFIG } from "@/lib/config/site";
 import { getWhatsappLink } from "@/lib/whatsapp";
+import { buttonClass } from "@/lib/ui/button";
 
 export default function ContactoPage() {
   const searchParams = useSearchParams();
@@ -40,25 +40,18 @@ export default function ContactoPage() {
         id="contacto"
         className="relative z-10 flex flex-col items-center justify-center text-center px-6 py-24"
       >
-        <motion.h1
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-4xl sm:text-5xl font-extrabold mb-4"
+        <h1
+          className="animate-enter text-4xl sm:text-5xl font-extrabold mb-4"
         >
-          Hablemos ⚡
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.6 }}
-          className="text-gray-300 max-w-xl leading-relaxed"
+          Hablemos
+        </h1>
+        <p
+          className="animate-enter text-gray-300 max-w-xl leading-relaxed"
         >
-          Somos fanáticos del fútbol, la moda retro y los detalles que hacen historia.
-          Operamos <strong>100% online bajo pedido</strong> (llegada estimada en <strong>3 a 5 semanas</strong>). No contamos con tienda física ni manejamos stock para venta inmediata, lo que nos permite ofrecerte cualquier camiseta del mundo en tu talla exacta. Sede operativa en <span className="text-[#E50914] font-semibold">{SITE_CONFIG.location}</span> con entregas locales y envíos seguros a toda Honduras.
+          Traemos camisetas de fútbol por encargo para quien no encuentra su equipo, versión o talla en Honduras. Operamos <strong>100% online bajo pedido</strong> (llegada estimada en <strong>3 a 5 semanas</strong>). No contamos con tienda física ni manejamos stock para venta inmediata, así que buscamos el modelo y la talla que nos pidas. Sede operativa en <span className="text-[#E50914] font-semibold">{SITE_CONFIG.location}</span> con entregas locales y envíos a todo Honduras.
           <br />
-          ¿Querés encargar tu camiseta favorita o tenés dudas de tallas? Escribinos por WhatsApp y te asesoramos personalmente. ⚽
-        </motion.p>
+          ¿Querés encargar tu camiseta favorita o tenés dudas de tallas? Escribinos por WhatsApp y te respondemos antes de que pagues nada.
+        </p>
 
         {/* DATOS */}
         <div className="mt-10 flex flex-col sm:flex-row sm:justify-center gap-8 text-gray-300">
@@ -77,18 +70,15 @@ export default function ContactoPage() {
         </div>
 
         {/* WHATSAPP */}
-        <motion.a
+        <a
           href={getWhatsappLink({ message: "¡Hola! Quiero hacer una consulta sobre un producto bajo pedido." })}
           target="_blank"
           rel="noopener noreferrer"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.4, duration: 0.4 }}
-          className="mt-10 inline-flex items-center gap-2 bg-[#25D366] text-black font-semibold px-6 py-3 rounded-full shadow-[0_0_15px_rgba(37,211,102,0.5)] hover:shadow-[0_0_25px_rgba(37,211,102,0.8)] transition-all"
+          className={buttonClass('primary', 'md', 'mt-10')}
         >
           <MessageCircle className="w-5 h-5" />
           Enviar mensaje por WhatsApp
-        </motion.a>
+        </a>
       </section>
 
       {/* INFORMACIÓN LEGAL */}
@@ -104,7 +94,7 @@ export default function ContactoPage() {
               href="/legal/envios"
               className="group bg-[#111] border border-white/10 hover:border-[#E50914] p-6 rounded-2xl transition-all hover:-translate-y-1 block"
             >
-              <div className="text-[#E50914] mb-3 text-xl">🚚</div>
+              <Truck className="w-5 h-5 text-[#E50914] mb-3" aria-hidden="true" />
               <h3 className="text-lg font-bold text-white mb-2 group-hover:text-[#E50914] transition-colors">
                 Envíos y Entregas
               </h3>
@@ -117,7 +107,7 @@ export default function ContactoPage() {
               href="/legal/terminos"
               className="group bg-[#111] border border-white/10 hover:border-[#E50914] p-6 rounded-2xl transition-all hover:-translate-y-1 block"
             >
-              <div className="text-[#E50914] mb-3 text-xl">📜</div>
+              <FileText className="w-5 h-5 text-[#E50914] mb-3" aria-hidden="true" />
               <h3 className="text-lg font-bold text-white mb-2 group-hover:text-[#E50914] transition-colors">
                 Términos y Pedidos
               </h3>
@@ -130,7 +120,7 @@ export default function ContactoPage() {
               href="/legal/privacidad"
               className="group bg-[#111] border border-white/10 hover:border-[#E50914] p-6 rounded-2xl transition-all hover:-translate-y-1 block"
             >
-              <div className="text-[#E50914] mb-3 text-xl">🔒</div>
+              <Lock className="w-5 h-5 text-[#E50914] mb-3" aria-hidden="true" />
               <h3 className="text-lg font-bold text-white mb-2 group-hover:text-[#E50914] transition-colors">
                 Privacidad de Datos
               </h3>

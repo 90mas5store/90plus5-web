@@ -24,7 +24,6 @@ export default function Header() {
     const categoriaActual = searchParams.get("categoria");
 
     const { categorias, loading: isLoading } = useCategories();
-    const [scrolled, setScrolled] = useState(false);
     const [megaMenuPinned, setMegaMenuPinned] = useState(false);
     const [megaMenuHovered, setMegaMenuHovered] = useState(false);
     const [categoryTrayOpen, setCategoryTrayOpen] = useState(false);
@@ -58,12 +57,6 @@ export default function Header() {
         return () => ro.disconnect();
     }, [pathname]);
 
-    useEffect(() => {
-        const handleScroll = () => setScrolled(window.scrollY > 20);
-        window.addEventListener("scroll", handleScroll, { passive: true });
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
-
     if (pathname?.startsWith("/admin")) return null;
 
     const isActive = (path: string) => {
@@ -86,11 +79,7 @@ export default function Header() {
             ═══════════════════════════════════════ */}
             <header
                 ref={headerRef}
-                className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
-                    scrolled
-                        ? "bg-[#0b0c10]/90 backdrop-blur-2xl border-b border-white/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.6)]"
-                        : "bg-[#0b0c10]/80 backdrop-blur-xl border-b border-white/[0.05]"
-                }`}
+                className="fixed top-0 left-0 w-full z-50 bg-[#0b0c10]/90 backdrop-blur-2xl border-b border-white/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.6)]"
             >
                 {/* Specular hairline superior */}
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
