@@ -1,5 +1,5 @@
 import { createHmac, createHash, timingSafeEqual } from 'crypto';
-import { PIXELPAY_CONFIG } from './config';
+import { PIXELPAY_CONFIG, getPixelPayCredentials } from './config';
 import { SITE_URL } from '@/lib/config/site';
 
 export interface PixelPayCustomer {
@@ -51,12 +51,26 @@ export function getPixelPayAppUrl(): string {
     return raw.replace(/\/$/, '');
 }
 
+/** Tiempo máximo de espera al crear un cobro en PixelPay. */
+const HOSTED_REQUEST_TIMEOUT_MS = 15_000;
+
+/** PixelPay no creó el cobro (rechazo, bloqueo o respuesta inesperada). */
+export class PixelPayCheckoutError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'PixelPayCheckoutError';
+    }
+}
+
 /**
- * Construye la URL completa del Hosted Checkout de PixelPay con todos los parámetros
- * requeridos y la firma criptográfica.
+ * Campos del Hosted Checkout de PixelPay, con la firma criptográfica.
+ * Solo para el servidor: la firma NO cubre `_amount` ni `_currency`, así que quien la tenga puede
+ * pagar menos por el mismo pedido y obtener un `paymentHash` válido.
  */
-export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): string {
-    const baseUrl = getPixelPayHostedEndpoint();
+function buildHostedFields(params: PixelPayHostedOrderParams): URLSearchParams {
+    const credentials = getPixelPayCredentials();
+    if (!credentials) throw new Error('PixelPay no está configurado');
+
     const siteUrl = SITE_URL;
 
     // Separar nombre y apellido del cliente
@@ -66,10 +80,10 @@ export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): strin
 
     // Generar firma de seguridad (app_key|order_id|app_url)
     const signature = generatePixelPaySignature(
-        PIXELPAY_CONFIG.key,
+        credentials.key,
         params.orderId,
         getPixelPayAppUrl(),
-        PIXELPAY_CONFIG.secret
+        credentials.secret
     );
 
     const formattedAmount = params.amount.toFixed(2);
@@ -80,7 +94,7 @@ export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): strin
     const callbackUrl = params.callbackUrl || `${siteUrl}/api/checkout/pixelpay/webhook`;
 
     const queryParams = new URLSearchParams({
-        _key: PIXELPAY_CONFIG.key,
+        _key: credentials.key,
         _client_signature: signature,
         _order_id: params.orderId,
         _amount: formattedAmount,
@@ -112,7 +126,44 @@ export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): strin
         queryParams.set('_shipping_amount', params.shippingAmount.toFixed(2));
     }
 
-    return `${baseUrl}?${queryParams.toString()}`;
+    return queryParams;
+}
+
+/**
+ * Crea el cobro desde el servidor (modo JSON) y devuelve la URL del checkout para redirigir al cliente.
+ * Nunca se debe volver a armar una URL firmada para el navegador, ni como respaldo si esto falla.
+ */
+export async function createPixelPayHostedCheckout(params: PixelPayHostedOrderParams): Promise<string> {
+    const fields = buildHostedFields(params);
+    fields.set('json', 'true');
+
+    let status: number;
+    let result: { success?: unknown; url?: unknown; errors?: unknown } | null;
+    try {
+        const response = await fetch(getPixelPayHostedEndpoint(), {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: fields.toString(),
+            redirect: 'error',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(HOSTED_REQUEST_TIMEOUT_MS),
+        });
+        status = response.status;
+        result = await response.json().catch(() => null);
+    } catch (err) {
+        throw new PixelPayCheckoutError(`Sin respuesta de PixelPay: ${err instanceof Error ? err.message : 'error de red'}`);
+    }
+
+    if (status !== 200 || result?.success !== true) {
+        // Un 403 en HTML suele ser el bloqueo antibots de PixelPay a la IP del servidor
+        const detail = result?.errors ? JSON.stringify(result.errors) : 'respuesta no válida';
+        throw new PixelPayCheckoutError(`PixelPay no creó el cobro (HTTP ${status}): ${detail}`);
+    }
+
+    if (typeof result.url !== 'string' || !result.url.startsWith('https://')) {
+        throw new PixelPayCheckoutError('PixelPay no devolvió una URL de cobro válida');
+    }
+    return result.url;
 }
 
 /**
@@ -122,7 +173,9 @@ export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): strin
  */
 export function verifyPixelPayPaymentHash(hash: string, orderId: string): boolean {
     if (typeof hash !== 'string' || typeof orderId !== 'string' || !hash || !orderId) return false;
-    const chain = [orderId, PIXELPAY_CONFIG.key, PIXELPAY_CONFIG.secret].join('|');
+    const credentials = getPixelPayCredentials();
+    if (!credentials) return false;
+    const chain = [orderId, credentials.key, credentials.secret].join('|');
     const expected = Buffer.from(createHash('md5').update(chain).digest('hex'));
     const received = Buffer.from(hash.toLowerCase());
     // Comparación en tiempo constante para evitar ataques de timing
@@ -135,6 +188,7 @@ export interface PixelPayCallbackData {
     status: string | null;
     paymentUuid: string | null;
     amount: number | null;
+    currency: string | null;
     cardIssuer?: string | null;
     authorizationId?: string | null;
     cardBrand?: string | null;
@@ -147,7 +201,7 @@ export interface PixelPayCallbackData {
 export function parsePixelPayCallback(payload: Record<string, unknown>): PixelPayCallbackData {
     const str = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : typeof v === 'number' ? String(v) : null);
     const amountRaw = payload.amount;
-    const amount = typeof amountRaw === 'number' ? amountRaw : typeof amountRaw === 'string' ? Number(amountRaw) : NaN;
+    const amount = typeof amountRaw === 'number' ? amountRaw : typeof amountRaw === 'string' && amountRaw.trim() !== '' ? Number(amountRaw) : NaN;
 
     return {
         orderId: str(payload.order) ?? str(payload.ref) ?? str(payload._order_id) ?? str(payload.order_id),
@@ -155,6 +209,7 @@ export function parsePixelPayCallback(payload: Record<string, unknown>): PixelPa
         status: str(payload.status)?.toLowerCase() ?? null,
         paymentUuid: str(payload.uuid),
         amount: Number.isFinite(amount) ? amount : null,
+        currency: str(payload.currency)?.toUpperCase() ?? null,
         cardIssuer: str(payload.card_issuer),
         authorizationId: str(payload.authorization_id) ?? str(payload.auth_code) ?? str(payload.transaction_id),
         cardBrand: str(payload.card_brand),

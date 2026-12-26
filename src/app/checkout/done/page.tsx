@@ -19,6 +19,7 @@ import Button from "../../../components/ui/MainButton";
 import type { BankAccount } from "../../../lib/config/banks";
 import { getWhatsappLink } from "@/lib/whatsapp";
 import { trackPurchaseOnce } from "@/components/analytics/AnalyticsTracker";
+import { readCheckoutCustomerName } from "@/lib/checkout/customerName";
 
 interface CartItem {
   imagen: string;
@@ -37,7 +38,7 @@ function CheckoutDoneContent() {
 
   const orderId = params.get("orderId");
   const fullOrderId = params.get("fullOrderId") || orderId; // UUID completo para comprobante
-  const nombre = params.get("nombre");
+  const nombreParam = params.get("nombre");
   const total = params.get("total");
   const anticipo = params.get("anticipo");
   const envio = params.get("envio");
@@ -46,11 +47,17 @@ function CheckoutDoneContent() {
   const departamento = params.get("departamento");
   const paymentStatus = params.get("status");
 
+  // Al volver de una pasarela externa el nombre no viene en la URL
+  const [nombre, setNombre] = useState(nombreParam);
   const [productos, setProductos] = useState<CartItem[]>([]);
   const [copied, setCopied] = useState("");
   const [expandedBank, setExpandedBank] = useState<number | null>(null); // null = todas colapsadas
   const [bancosDisponibles, setBancosDisponibles] = useState<BankAccount[]>([]);
   const [bancosLoading, setBancosLoading] = useState(true);
+
+  useEffect(() => {
+    setNombre(nombreParam || readCheckoutCustomerName());
+  }, [nombreParam]);
 
   useEffect(() => {
     const orderKey = fullOrderId || orderId;
@@ -105,9 +112,10 @@ function CheckoutDoneContent() {
 
   const handleShare = () => {
     const isOnline = metodo === "tarjeta" || metodo === "pasarela" || metodo === "pixelpay" || metodo === "n1co";
+    const saludo = nombre ? `👋 Hola, soy *${nombre}*.` : "👋 Hola.";
     const message = isOnline
-      ? `👋 Hola, soy *${nombre}*. Acabo de realizar mi pedido *#${orderId}* pagado con *Tarjeta* por un monto de *L${total}*.`
-      : `👋 Hola, soy *${nombre}*. Te comparto el comprobante de mi pedido *${orderId}* por un monto de *L${total}* (${metodo}).`;
+      ? `${saludo} Acabo de realizar mi pedido *#${orderId}* pagado con *Tarjeta* por un monto de *L${total}*.`
+      : `${saludo} Te comparto el comprobante de mi pedido *${orderId}* por un monto de *L${total}* (${metodo}).`;
     const whatsappURL = getWhatsappLink({ message });
     window.open(whatsappURL, "_blank");
   };
@@ -135,7 +143,7 @@ function CheckoutDoneContent() {
             ¡Pedido Confirmado!
           </h1>
           <p className="text-gray-400 text-lg">
-            Gracias por tu compra, <span className="text-white font-bold">{nombre}</span>
+            Gracias por tu compra{nombre && <>, <span className="text-white font-bold">{nombre}</span></>}
           </p>
         </motion.div>
 
