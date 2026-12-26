@@ -1,4 +1,5 @@
 import type { SalesChannel } from '@/lib/config/salesChannels';
+import type { WithVariantCost } from '@/lib/catalog/variantCost';
 
 export type ChannelFilter = 'all' | SalesChannel;
 
@@ -7,7 +8,7 @@ export interface OrderItem {
     unit_price: number;
     unit_cost?: number | null;
     item_label?: string | null;
-    product_variants: { cost: number | null } | null;
+    product_variants: WithVariantCost | null;
     products: { name: string; teams: { name: string } | null } | null;
 }
 

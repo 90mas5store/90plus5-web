@@ -1,5 +1,6 @@
 import { AccountingOrder, OrderMetrics, PresetKey } from './types';
 import { getSalesChannelLabel } from '@/lib/config/salesChannels';
+import { getVariantCost } from '@/lib/catalog/variantCost';
 
 export const SHIPPING_COST = 120;
 
@@ -102,7 +103,7 @@ export function computeMetrics(order: AccountingOrder): OrderMetrics {
     let productCost = 0;
     let missingCosts = false;
     for (const item of order.order_items || []) {
-        const cost = item.unit_cost ?? item.product_variants?.cost;
+        const cost = item.unit_cost ?? getVariantCost(item.product_variants);
         if (cost == null) {
             missingCosts = true;
             continue;

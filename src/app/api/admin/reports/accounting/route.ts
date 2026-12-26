@@ -1,3 +1,4 @@
+import { VARIANT_COST_SELECT } from '@/lib/catalog/variantCost';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
@@ -17,7 +18,7 @@ const FULL_SELECT = `
         unit_cost,
         item_label,
         products (name, teams(name)),
-        product_variants (cost)
+        product_variants (${VARIANT_COST_SELECT})
     ),
     payments:payments!payments_order_id_fkey (
         amount,
@@ -40,7 +41,7 @@ const LEGACY_SELECT = `
         quantity,
         unit_price,
         products (name, teams(name)),
-        product_variants (cost)
+        product_variants (${VARIANT_COST_SELECT})
     ),
     payments:payments!payments_order_id_fkey (
         amount,

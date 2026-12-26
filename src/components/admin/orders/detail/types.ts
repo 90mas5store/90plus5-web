@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/config/site";
+import type { WithVariantCost } from '@/lib/catalog/variantCost';
 
 export interface OrderDetailItem {
     id: string;
@@ -15,10 +16,7 @@ export interface OrderDetailItem {
         image_url?: string | null;
         teams?: { name?: string | null } | { name?: string | null }[] | null;
     } | null;
-    product_variants?: {
-        version?: string | null;
-        cost?: number | null;
-    } | null;
+    product_variants?: ({ version?: string | null } & WithVariantCost) | null;
     sizes?: {
         label?: string | null;
     } | null;
