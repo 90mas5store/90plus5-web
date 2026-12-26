@@ -55,6 +55,10 @@ vi.mock('@/lib/rateLimit', () => ({
 }));
 vi.mock('@/lib/email', () => ({ sendOrderConfirmationEmail: vi.fn(), sendAdminNewOrderEmail: vi.fn() }));
 
+const CHECKOUT_URL = 'https://www.pixelpay.app/tienda/checkout';
+const pixelPayFetch = vi.fn();
+const sentFields = () => new URLSearchParams(String(pixelPayFetch.mock.calls[0][1].body));
+
 const tokenize = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/n1co/client', async (original) => ({
     ...(await original<typeof import('@/lib/n1co/client')>()),
@@ -120,9 +124,14 @@ beforeEach(() => {
     db.registeredPayment = null;
     db.cardMethod.active = true;
     db.cardMethod.is_coming_soon = false;
+    pixelPayFetch.mockReset().mockImplementation(async () => Response.json({ success: true, url: CHECKOUT_URL }));
+    vi.stubGlobal('fetch', pixelPayFetch);
     tokenize.mockReset().mockResolvedValue({ id: 'card-1' });
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+});
 
 describe.each(routes)('Creación de pedido: %s', (_name, post) => {
     it('registra el precio de la base de datos, no el del cliente', async () => {
@@ -159,7 +168,7 @@ describe('PixelPay initiate-session', () => {
     it('no expone el nombre del cliente en la URL de retorno', async () => {
         const res = await initiatePixelPay(request({ orderPayload: order() }));
         expect(res.status).toBe(200);
-        const returnUrl = new URL(new URL((await res.json()).redirect_url).searchParams.get('_complete')!);
+        const returnUrl = new URL(sentFields().get('_complete')!);
         expect(returnUrl.pathname).toBe('/checkout/done');
         expect(returnUrl.searchParams.has('nombre')).toBe(false);
         expect(decodeURIComponent(returnUrl.href)).not.toContain('Ana');
@@ -180,9 +189,8 @@ describe('PixelPay initiate-session', () => {
     it('en un pedido repetido cobra el monto ya registrado', async () => {
         db.rpc.mockResolvedValue({ data: { order_id: ORDER_ID, duplicate: true, total: 1500 }, error: null });
         db.registeredPayment = { amount: 750, status: 'pending' };
-        const res = await initiatePixelPay(request({ orderPayload: order() }));
-        const url = new URL((await res.json()).redirect_url);
-        expect(url.searchParams.get('_amount')).toBe('750.00');
+        await initiatePixelPay(request({ orderPayload: order() }));
+        expect(sentFields().get('_amount')).toBe('750.00');
     });
 
     it('no vuelve a cobrar un pedido repetido ya pagado', async () => {
@@ -190,5 +198,21 @@ describe('PixelPay initiate-session', () => {
         db.registeredPayment = { amount: 750, status: 'verified' };
         const res = await initiatePixelPay(request({ orderPayload: order() }));
         expect(res.status).toBe(409);
+        expect(pixelPayFetch).not.toHaveBeenCalled();
+    });
+
+    it('no entrega al cliente la firma ni un monto editable', async () => {
+        const res = await initiatePixelPay(request({ orderPayload: order() }));
+        const text = await res.text();
+        expect(JSON.parse(text).redirect_url).toBe(CHECKOUT_URL);
+        expect(text).not.toContain('_amount');
+        expect(text).not.toContain(sentFields().get('_client_signature')!);
+    });
+
+    it('responde 502 sin URL de respaldo si PixelPay no crea el cobro', async () => {
+        pixelPayFetch.mockImplementation(async () => new Response('<html></html>', { status: 403 }));
+        const res = await initiatePixelPay(request({ orderPayload: order() }));
+        expect(res.status).toBe(502);
+        expect(await res.json()).not.toHaveProperty('redirect_url');
     });
 });

@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { BUSINESS_LOGIC, calcShippingCost } from '@/lib/constants';
 import { SITE_URL } from '@/lib/config/site';
-import { buildPixelPayHostedUrl } from '@/lib/pixelpay/client';
+import { createPixelPayHostedCheckout, PixelPayCheckoutError } from '@/lib/pixelpay/client';
 import { resolveDbPaymentType } from '@/lib/payments/paymentType';
 import { isPixelPayPaymentAvailable } from '@/lib/config/banks.server';
 import { ORDER_CURRENCY } from '@/lib/config/payments';
@@ -218,8 +218,8 @@ export async function POST(req: NextRequest) {
         const cancelUrl = `${siteUrl}/checkout?cancelled=1&orderId=${encodeURIComponent(orderNumber)}`;
         const callbackUrl = `${siteUrl}/api/checkout/pixelpay/webhook`;
 
-        // 5. Generar URL de Hosted Checkout PixelPay
-        const redirectUrl = buildPixelPayHostedUrl({
+        // 5. Crear el cobro en PixelPay desde el servidor (el cliente nunca recibe la firma ni un monto editable)
+        const redirectUrl = await createPixelPayHostedCheckout({
             orderId: orderNumber,
             amount: chargeAmount,
             currency: ORDER_CURRENCY,
@@ -252,6 +252,13 @@ export async function POST(req: NextRequest) {
     } catch (err: unknown) {
         if (err instanceof OrderItemsError) {
             return NextResponse.json({ error: err.message }, { status: err.status });
+        }
+        if (err instanceof PixelPayCheckoutError) {
+            console.error('❌ [PixelPay initiate] Cobro no creado:', err.message);
+            return NextResponse.json(
+                { error: 'No pudimos conectar con la pasarela de pago. Intenta de nuevo o elige otro método.' },
+                { status: 502 }
+            );
         }
         console.error('❌ [PixelPay initiate] Error inesperado:', err);
         return NextResponse.json(

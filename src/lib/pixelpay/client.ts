@@ -51,15 +51,26 @@ export function getPixelPayAppUrl(): string {
     return raw.replace(/\/$/, '');
 }
 
+/** Tiempo máximo de espera al crear un cobro en PixelPay. */
+const HOSTED_REQUEST_TIMEOUT_MS = 15_000;
+
+/** PixelPay no creó el cobro (rechazo, bloqueo o respuesta inesperada). */
+export class PixelPayCheckoutError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'PixelPayCheckoutError';
+    }
+}
+
 /**
- * Construye la URL completa del Hosted Checkout de PixelPay con todos los parámetros
- * requeridos y la firma criptográfica.
+ * Campos del Hosted Checkout de PixelPay, con la firma criptográfica.
+ * Solo para el servidor: la firma NO cubre `_amount` ni `_currency`, así que quien la tenga puede
+ * pagar menos por el mismo pedido y obtener un `paymentHash` válido.
  */
-export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): string {
+function buildHostedFields(params: PixelPayHostedOrderParams): URLSearchParams {
     const credentials = getPixelPayCredentials();
     if (!credentials) throw new Error('PixelPay no está configurado');
 
-    const baseUrl = getPixelPayHostedEndpoint();
     const siteUrl = SITE_URL;
 
     // Separar nombre y apellido del cliente
@@ -115,7 +126,44 @@ export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): strin
         queryParams.set('_shipping_amount', params.shippingAmount.toFixed(2));
     }
 
-    return `${baseUrl}?${queryParams.toString()}`;
+    return queryParams;
+}
+
+/**
+ * Crea el cobro desde el servidor (modo JSON) y devuelve la URL del checkout para redirigir al cliente.
+ * Nunca se debe volver a armar una URL firmada para el navegador, ni como respaldo si esto falla.
+ */
+export async function createPixelPayHostedCheckout(params: PixelPayHostedOrderParams): Promise<string> {
+    const fields = buildHostedFields(params);
+    fields.set('json', 'true');
+
+    let status: number;
+    let result: { success?: unknown; url?: unknown; errors?: unknown } | null;
+    try {
+        const response = await fetch(getPixelPayHostedEndpoint(), {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: fields.toString(),
+            redirect: 'error',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(HOSTED_REQUEST_TIMEOUT_MS),
+        });
+        status = response.status;
+        result = await response.json().catch(() => null);
+    } catch (err) {
+        throw new PixelPayCheckoutError(`Sin respuesta de PixelPay: ${err instanceof Error ? err.message : 'error de red'}`);
+    }
+
+    if (status !== 200 || result?.success !== true) {
+        // Un 403 en HTML suele ser el bloqueo antibots de PixelPay a la IP del servidor
+        const detail = result?.errors ? JSON.stringify(result.errors) : 'respuesta no válida';
+        throw new PixelPayCheckoutError(`PixelPay no creó el cobro (HTTP ${status}): ${detail}`);
+    }
+
+    if (typeof result.url !== 'string' || !result.url.startsWith('https://')) {
+        throw new PixelPayCheckoutError('PixelPay no devolvió una URL de cobro válida');
+    }
+    return result.url;
 }
 
 /**

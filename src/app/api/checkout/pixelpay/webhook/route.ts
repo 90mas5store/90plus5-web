@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ success: true, warning: 'Payment is not pending, requires manual review' });
         }
 
-        // La moneda viaja sin firmar en la URL de cobro: un mismo número en otra moneda no es el mismo pago
+        // PixelPay no firma la moneda: un mismo número en otra moneda no es el mismo pago
         if (currency !== null && currency !== ORDER_CURRENCY) {
             console.error(`❌ [PixelPay Webhook] Moneda inesperada (${currency}) para orden #${orderNumber}.`);
             return NextResponse.json({ success: true, warning: 'Currency mismatch, requires manual review' });
