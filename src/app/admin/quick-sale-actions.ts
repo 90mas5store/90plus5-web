@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient } from '@/lib/supabase/server';
+import { getAdminUser } from '@/lib/auth/getAdminUser';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { quickSaleSchema, type QuickSaleInput } from '@/lib/validations';
 import { resolveDbPaymentType } from '@/lib/payments/paymentType';
@@ -52,20 +52,13 @@ type RawProduct = {
 
 const one = <T,>(rel: T | T[] | null | undefined): T | null => (Array.isArray(rel) ? rel[0] ?? null : rel ?? null);
 
-async function requireAdminUser() {
-    const authClient = await createClient();
-    const { data: { user }, error } = await authClient.auth.getUser();
-    if (error || !user) return null;
-    return user;
-}
-
 export async function searchQuickSaleCatalogAction(term: string): Promise<{
     success: boolean;
     products: QuickSaleCatalogProduct[];
     error?: string;
 }> {
     try {
-        const user = await requireAdminUser();
+        const user = await getAdminUser();
         if (!user) return { success: false, products: [], error: 'Unauthorized' };
 
         const clean = (term || '').replace(/[%_,().]/g, ' ').trim().slice(0, 60);
@@ -133,7 +126,7 @@ export async function createQuickSaleAction(input: QuickSaleInput): Promise<{
         }
         const sale = parsed.data;
 
-        const user = await requireAdminUser();
+        const user = await getAdminUser();
         if (!user) return { success: false, error: 'Unauthorized' };
 
         const supabase = createAdminClient();

@@ -2,6 +2,7 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { getAdminUser } from '@/lib/auth/getAdminUser'
 import {
     PaymentMethodRecord,
     BankAccountRecord,
@@ -26,15 +27,7 @@ async function getResilientSupabaseClient() {
 }
 
 async function verifyAdminAuth() {
-    try {
-        const supabase = await createClient()
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-            console.warn('[payment-actions] Usuario no autenticado')
-        }
-    } catch (err) {
-        console.warn('[payment-actions] Auth check warning:', err)
-    }
+    if (!(await getAdminUser())) throw new Error('Unauthorized')
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -42,8 +35,8 @@ async function verifyAdminAuth() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function getPaymentMethodsAdmin(): Promise<PaymentMethodRecord[]> {
+    await verifyAdminAuth()
     try {
-        await verifyAdminAuth()
         const supabase = await getResilientSupabaseClient()
 
         const { data, error } = await supabase
@@ -148,8 +141,8 @@ export async function deletePaymentMethod(id: string, code?: string) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function getBankAccountsAdmin(): Promise<BankAccountRecord[]> {
+    await verifyAdminAuth()
     try {
-        await verifyAdminAuth()
         const supabase = await getResilientSupabaseClient()
 
         const { data, error } = await supabase

@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getAdminUser } from '@/lib/auth/getAdminUser'
 import { revalidatePath } from 'next/cache'
 import { checkRateLimit } from '@/lib/rateLimit'
 import { registerPaymentSchema, updateOrderItemPriceSchema, updateOrderShippingCostSchema } from '@/lib/validations'
@@ -75,10 +76,9 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
             return { success: false, error: 'ID de pedido inválido' };
         }
 
-        // 🔐 Validar sesión con cliente anon (respeta cookies de sesión)
-        const authClient = await createClient()
-        const { data: { user }, error: authError } = await authClient.auth.getUser()
-        if (authError || !user) {
+        // 🔐 Exigir que la sesión sea de un administrador
+        const user = await getAdminUser();
+        if (!user) {
             return { success: false, error: 'Unauthorized' }
         }
 
@@ -208,10 +208,9 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
 }
 
 export async function updatePaymentStatus(paymentId: string, newStatus: 'pending' | 'verified' | 'rejected') {
-    // 🔐 Validar sesión con cliente anon
-    const authClient = await createClient()
-    const { data: { user }, error: authError } = await authClient.auth.getUser()
-    if (authError || !user) throw new Error('Unauthorized')
+    // 🔐 Exigir que la sesión sea de un administrador
+    const user = await getAdminUser();
+    if (!user) throw new Error('Unauthorized')
 
     // Cliente admin para operaciones DB
     const supabase = createAdminClient()
@@ -277,12 +276,14 @@ export async function updatePaymentStatus(paymentId: string, newStatus: 'pending
 }
 
 export async function revalidateConfig() {
+    if (!(await getAdminUser())) return { success: false, error: 'Unauthorized' }
     revalidatePath('/', 'layout')
     revalidatePath('/catalogo')
     return { success: true }
 }
 
 export async function revalidateProduct(slug: string) {
+    if (!(await getAdminUser())) return { success: false, error: 'Unauthorized' }
     revalidatePath(`/producto/${slug}`)
     revalidatePath('/catalogo')
     revalidatePath('/', 'layout')
@@ -327,10 +328,9 @@ export async function recordOrderPaymentAction(
 
         const validPayment = parseResult.data;
 
-        // 🔐 Validar sesión con cliente anon
-        const authClient = await createClient();
-        const { data: { user }, error: authError } = await authClient.auth.getUser();
-        if (authError || !user) return { success: false, error: 'Unauthorized' };
+        // 🔐 Exigir que la sesión sea de un administrador
+        const user = await getAdminUser();
+        if (!user) return { success: false, error: 'Unauthorized' };
 
         const supabase = createAdminClient();
 
@@ -483,9 +483,8 @@ export async function rejectPaymentAction(paymentId: string, reason?: string) {
             return { success: false, error: 'ID de pago inválido' };
         }
 
-        const authClient = await createClient();
-        const { data: { user }, error: authError } = await authClient.auth.getUser();
-        if (authError || !user) return { success: false, error: 'Unauthorized' };
+        const user = await getAdminUser();
+        if (!user) return { success: false, error: 'Unauthorized' };
 
         const supabase = createAdminClient();
 
@@ -551,9 +550,8 @@ export async function updateOrderItemPriceAction(input: {
         const { orderId, orderItemId, unitPrice, unitCost, reason } = parseResult.data;
         const costProvided = input.unitCost !== undefined;
 
-        const authClient = await createClient();
-        const { data: { user }, error: authError } = await authClient.auth.getUser();
-        if (authError || !user) return { success: false, error: 'Unauthorized' };
+        const user = await getAdminUser();
+        if (!user) return { success: false, error: 'Unauthorized' };
 
         const supabase = createAdminClient();
 
@@ -774,9 +772,8 @@ export async function updateOrderShippingCostAction(input: {
 
         const { orderId, shippingCost, reason } = parseResult.data;
 
-        const authClient = await createClient();
-        const { data: { user }, error: authError } = await authClient.auth.getUser();
-        if (authError || !user) return { success: false, error: 'Unauthorized' };
+        const user = await getAdminUser();
+        if (!user) return { success: false, error: 'Unauthorized' };
 
         const supabase = createAdminClient();
 
@@ -865,8 +862,7 @@ export async function registerPaymentAction(orderId: string, statusConfig: { new
  */
 export async function setProductTrending(productId: string, hours: number | null) {
     const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) throw new Error('Unauthorized')
+    if (!(await getAdminUser())) throw new Error('Unauthorized')
 
     const trendingUntil = hours
         ? new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
@@ -885,9 +881,7 @@ export async function setProductTrending(productId: string, hours: number | null
 
 /** Revalida el cache del home y catálogo tras cambios en banners */
 export async function revalidateBannersAction() {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error('Unauthorized')
+    if (!(await getAdminUser())) throw new Error('Unauthorized')
     revalidatePath('/')
     revalidatePath('/catalogo')
 }
@@ -901,9 +895,8 @@ export async function syncFeaturedOrderAction(params: {
     targetOrder?: number;
     isFeatured: boolean;
 }) {
-    const authClient = await createClient()
-    const { data: { user }, error: authError } = await authClient.auth.getUser()
-    if (authError || !user) {
+    const user = await getAdminUser();
+    if (!user) {
         return { success: false, error: 'Unauthorized' }
     }
 
@@ -1003,10 +996,9 @@ export async function syncFeaturedOrderAction(params: {
  */
 export async function deleteOrderAction(orderId: string) {
     try {
-        // 🔐 Validar sesión
-        const authClient = await createClient()
-        const { data: { user }, error: authError } = await authClient.auth.getUser()
-        if (authError || !user) {
+        // 🔐 Exigir que la sesión sea de un administrador
+        const user = await getAdminUser();
+        if (!user) {
             return { success: false, error: 'No autorizado' }
         }
 

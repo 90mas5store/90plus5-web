@@ -1,5 +1,6 @@
 
 import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Product, Brand, Config, SupabaseRawProduct, SpecialBanner } from "./types";
 import { getLeagueLogoUrl } from "./leagueLogos";
 
@@ -112,7 +113,8 @@ export async function getFeaturedServer(): Promise<Product[]> {
 /** 🔥 Obtener productos más vendidos basados en compras reales (Server Side) */
 export async function getBestSellersServer(): Promise<Product[]> {
     try {
-        const { data: salesData } = await supabase
+        // order_items no es legible con la clave pública (RLS): se cuentan solo IDs, en el servidor
+        const { data: salesData } = await createAdminClient()
             .from("order_items")
             .select("product_id")
             .not("product_id", "is", null);

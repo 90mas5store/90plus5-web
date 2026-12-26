@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { requireAdminApi } from '@/lib/auth/requireAdminApi'
 import { getN1coConfig, isN1coConfigured } from '@/lib/n1co/config'
 import {
     DEFAULT_PAYMENT_METHODS,
@@ -20,6 +21,9 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 export async function GET() {
+    const unauthorized = await requireAdminApi()
+    if (unauthorized) return unauthorized
+
     try {
         let supabase: any
         try {
@@ -118,6 +122,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+    const unauthorized = await requireAdminApi()
+    if (unauthorized) return unauthorized
+
     try {
         const body = await req.json()
         const { type, action, data } = body

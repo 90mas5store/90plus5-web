@@ -3,8 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 
 // UUID completo: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 const FULL_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// Prefijo hex válido (mínimo 4, máximo 8 chars)
-const HEX_PREFIX_REGEX = /^[0-9a-f]{4,8}$/i;
+// Código corto: exactamente los 8 caracteres que mostramos al cliente.
+// Aceptar menos permitiría encontrar pedidos ajenos adivinando prefijos.
+const HEX_PREFIX_REGEX = /^[0-9a-f]{8}$/i;
 
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
@@ -79,11 +80,8 @@ export async function GET(request: NextRequest) {
             query = query.eq('id', trimmedId.toLowerCase());
         } else {
             // Prefijo corto → búsqueda por rango de UUID (PostgreSQL soporta comparación nativa)
-            // Rellenar prefix a 8 chars si es menor, luego construir rango min/max
-            const padded = cleanId.padEnd(8, '0');
-            const paddedMax = cleanId.padEnd(8, 'f');
-            const minUUID = `${padded}-0000-0000-0000-000000000000`;
-            const maxUUID = `${paddedMax}-ffff-ffff-ffff-ffffffffffff`;
+            const minUUID = `${cleanId}-0000-0000-0000-000000000000`;
+            const maxUUID = `${cleanId}-ffff-ffff-ffff-ffffffffffff`;
             query = query.gte('id', minUUID).lte('id', maxUUID);
         }
 
