@@ -2,6 +2,7 @@
 
 import { Shirt, Footprints, RotateCcw, MessageCircle } from "lucide-react";
 import { BUSINESS_LOGIC } from "@/lib/constants";
+import { buttonClass } from "@/lib/ui/button";
 
 interface CatalogEmptyStateProps {
     queryParam?: string | null;
@@ -65,7 +66,7 @@ export default function CatalogEmptyState({
                 <button
                     type="button"
                     onClick={onClearFilters}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider backdrop-blur-md transition-all active:scale-95 cursor-pointer border border-white/10"
+                    className={buttonClass('secondary', 'md', 'w-full sm:w-auto')}
                 >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{cleanQuery ? "Ver todo el catálogo" : "Limpiar filtros"}</span>
@@ -76,7 +77,7 @@ export default function CatalogEmptyState({
                     onClick={handleWhatsAppClick}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition-all active:scale-95 cursor-pointer shadow-lg shadow-emerald-950/40"
+                    className={buttonClass('primary', 'md', 'w-full sm:w-auto')}
                 >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>

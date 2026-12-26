@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { m as motion, AnimatePresence } from "@/lib/motion";
 import { X, SlidersHorizontal, RotateCcw, Check } from "lucide-react";
 import { CatalogFilters, SortOption } from "./CatalogFilterPanel";
+import { buttonClass } from "@/lib/ui/button";
 
 interface CatalogFilterModalProps {
     isOpen: boolean;
@@ -31,10 +32,10 @@ const PRICE_OPTIONS = [
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
     { value: "relevance", label: "Relevancia recomendada" },
-    { value: "top_sellers", label: "🔥 Más Vendidos" },
-    { value: "newest", label: "⚡ Novedades y Recién llegados" },
-    { value: "price_asc", label: "💰 Precio: Menor a Mayor" },
-    { value: "price_desc", label: "🏷️ Precio: Mayor a Menor" },
+    { value: "top_sellers", label: "Más Vendidos" },
+    { value: "newest", label: "Novedades y Recién llegados" },
+    { value: "price_asc", label: "Precio: Menor a Mayor" },
+    { value: "price_desc", label: "Precio: Mayor a Menor" },
     { value: "alphabetical", label: "A - Z Alfabético" },
 ];
 
@@ -249,7 +250,7 @@ export default function CatalogFilterModal({
                             )}
                             <button
                                 onClick={onClose}
-                                className="flex-1 py-3 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/25 transition-all active:scale-[0.98] cursor-pointer"
+                                className={buttonClass('primary', 'md', 'flex-1')}
                             >
                                 Aplicar ({totalProducts ?? 0} Resultados)
                             </button>

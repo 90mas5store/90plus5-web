@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { motion, AnimatePresence } from '@/lib/motion';
 import { ShoppingBag, CheckCircle2 } from 'lucide-react';
 import { CustomizerProduct, SelectedOption } from '@/types/productCustomizer';
+import { buttonClass } from '@/lib/ui/button';
 
 interface StickyMobileBuyBarProps {
     producto: CustomizerProduct;
@@ -22,6 +23,8 @@ export default function StickyMobileBuyBar({
     onAddToCart,
 }: StickyMobileBuyBarProps) {
     const [isVisible, setIsVisible] = useState(false);
+    // La entrada se anima una sola vez; después la barra aparece y se oculta sin moverse.
+    const [hasEntered, setHasEntered] = useState(false);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -63,10 +66,10 @@ export default function StickyMobileBuyBar({
         <AnimatePresence>
             {isVisible && (
                 <motion.div
-                    initial={{ y: '100%', opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: '100%', opacity: 0 }}
-                    transition={{ type: 'spring', damping: 28, stiffness: 350 }}
+                    initial={hasEntered ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
+                    onAnimationComplete={() => setHasEntered(true)}
                     className="fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-[#0a0b0e]/95 backdrop-blur-2xl border-t border-white/15 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] shadow-[0_-12px_40px_rgba(0,0,0,0.85)]"
                 >
                     {/* Specular Top Highlight */}
@@ -119,7 +122,7 @@ export default function StickyMobileBuyBar({
                             type="button"
                             onClick={onAddToCart}
                             disabled={isAdding || precioConRecargo <= 0}
-                            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 via-primary to-rose-600 border-t border-white/30 hover:opacity-95 active:scale-95 disabled:bg-neutral-800 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_4px_20px_rgba(229,9,20,0.4)] transition-all shrink-0 cursor-pointer min-h-[42px]"
+                            className={buttonClass('primary', 'sm', 'shrink-0 min-h-[42px]')}
                         >
                             {isAdding ? (
                                 <CheckCircle2 className="w-4 h-4 animate-spin shrink-0" />

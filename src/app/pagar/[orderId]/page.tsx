@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fetchBankAccounts, isCardPaymentAvailable } from '@/lib/config/banks.server';
 import OrderPaymentCenter from '@/components/pagar/OrderPaymentCenter';
+import { buttonClass } from '@/lib/ui/button';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -25,7 +26,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
                     </p>
                     <Link
                         href="/rastreo"
-                        className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-white text-black font-extrabold text-xs sm:text-sm hover:bg-neutral-200 transition-all"
+                        className={buttonClass('primary')}
                     >
                         Ir al rastreo de pedidos
                     </Link>
@@ -84,7 +85,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
                     </p>
                     <Link
                         href="/rastreo"
-                        className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-white text-black font-extrabold text-xs sm:text-sm hover:bg-neutral-200 transition-all"
+                        className={buttonClass('primary')}
                     >
                         Buscar en Rastreo
                     </Link>

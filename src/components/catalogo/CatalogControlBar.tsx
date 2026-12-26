@@ -59,8 +59,8 @@ export default function CatalogControlBar({
                                 aria-label="Ordenar productos"
                             >
                                 <option value="relevance" className="bg-[#0c0e14] text-white">Relevancia</option>
-                                <option value="top_sellers" className="bg-[#0c0e14] text-white">🔥 Más Vendidos</option>
-                                <option value="newest" className="bg-[#0c0e14] text-white">⚡ Novedades</option>
+                                <option value="top_sellers" className="bg-[#0c0e14] text-white">Más Vendidos</option>
+                                <option value="newest" className="bg-[#0c0e14] text-white">Novedades</option>
                                 <option value="price_asc" className="bg-[#0c0e14] text-white">Menor Precio</option>
                                 <option value="price_desc" className="bg-[#0c0e14] text-white">Mayor Precio</option>
                                 <option value="alphabetical" className="bg-[#0c0e14] text-white">A - Z</option>

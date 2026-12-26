@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     if (!banner) {
         return buildMetadata({
             title: "Colección especial",
-            description: "Colección exclusiva de camisetas y artículos deportivos oficiales.",
+            description: "Camisetas y artículos deportivos por encargo.",
             path: `/coleccion/${slug}`,
             noIndex: true,
         });

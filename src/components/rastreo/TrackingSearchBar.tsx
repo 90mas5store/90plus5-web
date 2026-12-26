@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Search, ArrowRight, Loader2, X, Clipboard, Sparkles } from "lucide-react";
 import { m as motion, useReducedMotion } from "@/lib/motion";
+import { buttonClass } from "@/lib/ui/button";
 
 interface TrackingSearchBarProps {
     orderId: string;
@@ -93,7 +94,7 @@ export default function TrackingSearchBar({
                             onClick={handlePaste}
                             aria-label="Pegar código del portapapeles"
                             title="Pegar del portapapeles"
-                            className="inline-flex items-center gap-1 px-2.5 py-2 mr-1.5 rounded-xl text-[11px] font-bold text-white/75 hover:text-white bg-white/[0.06] hover:bg-white/12 border border-white/[0.08] transition-all shrink-0 active:scale-95"
+                            className={buttonClass('secondary', 'sm', 'mr-1.5 shrink-0')}
                         >
                             <Clipboard className="w-3.5 h-3.5" />
                             <span>{pasting ? "..." : "Pegar"}</span>
@@ -105,7 +106,7 @@ export default function TrackingSearchBar({
                         type="submit"
                         disabled={loading || !orderId.trim()}
                         whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                        className="shrink-0 flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl md:rounded-2xl bg-primary hover:bg-[#b0060e] text-white font-extrabold text-xs sm:text-sm tracking-wide transition-all shadow-[0_4px_16px_rgba(225,29,72,0.3)] disabled:opacity-40 disabled:hover:bg-primary disabled:cursor-not-allowed"
+                        className={buttonClass('primary', 'md', 'shrink-0')}
                     >
                         {loading ? (
                             <>

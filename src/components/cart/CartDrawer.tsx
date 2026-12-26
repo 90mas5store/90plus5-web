@@ -102,12 +102,12 @@ export default function CartDrawer() {
                       </div>
                       <h3 className="text-xl font-bold text-white">Tu carrito está vacío</h3>
                       <p className="text-gray-500 text-sm max-w-[250px]">
-                        Parece que aún no has añadido ninguna joya a tu colección.
+                        Entra al catálogo y elige equipo, versión y talla.
                       </p>
                       <MainButton
                         onClick={closeCart}
-                        variant="outline"
-                        className="mt-4 border-primary/30 text-primary hover:bg-primary/10"
+                        
+                        variant="secondary" className="mt-4"
                       >
                         Explorar Tienda
                       </MainButton>
@@ -127,7 +127,7 @@ export default function CartDrawer() {
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: 20 }}
-                        transition={{ delay: idx * 0.05 }}
+                        transition={{ delay: Math.min(idx * 0.05, 0.2) }}
                         className="group relative flex gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-primary/30 transition-all duration-500"
                       >
                         {/* 🖼️ Imagen del Producto */}
@@ -287,7 +287,7 @@ export default function CartDrawer() {
                           router.push("/checkout");
                         }, 300);
                       }}
-                      className="w-full py-4 bg-primary hover:bg-primary-dark text-white font-black rounded-xl shadow-[0_15px_30px_rgba(229,9,20,0.3)] flex items-center justify-center gap-3 group"
+                      className="w-full"
                     >
                       <span>CONFIRMAR COMPRA</span>
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

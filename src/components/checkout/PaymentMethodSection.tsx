@@ -20,6 +20,7 @@ import N1coCardForm, {
     type N1coCardFormErrors,
 } from './N1coCardForm';
 import { CardBrandLogos } from './CardBrandLogos';
+import { buttonClass } from '@/lib/ui/button';
 
 interface PaymentMethodSectionProps {
     metodoPago: string;
@@ -328,7 +329,7 @@ export default function PaymentMethodSection({
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleCopyNumber(bank.numero, bank.id)}
-                                                                                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-zinc-200 inline-flex items-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer"
+                                                                                className={buttonClass('secondary', 'sm', 'shrink-0')}
                                                                             >
                                                                                 {isCopied ? (
                                                                                     <>

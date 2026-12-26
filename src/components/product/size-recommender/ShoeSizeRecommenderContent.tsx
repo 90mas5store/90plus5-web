@@ -10,6 +10,7 @@ import {
   convertShoeSizeLabel,
   recommendShoeSizeByCm,
 } from "@/lib/utils/shoeSizes";
+import { buttonClass } from "@/lib/ui/button";
 
 interface ShoeSizeRecommenderContentProps {
   activeTab: "calculator" | "table";
@@ -179,11 +180,7 @@ export default function ShoeSizeRecommenderContent({
                 onClose();
               }
             }}
-            className={`w-full py-3.5 px-4 rounded-xl font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 ${
-              isSizeAvailable
-                ? "bg-primary text-white hover:brightness-110 shadow-[0_8px_25px_rgba(229,9,20,0.35)] cursor-pointer"
-                : "bg-white/[0.05] text-white/30 cursor-not-allowed border border-white/5"
-            }`}
+            className={buttonClass(isSizeAvailable ? 'primary' : 'secondary', 'md', 'w-full')}
           >
             <Check className="w-4 h-4" />
             {isSizeAvailable

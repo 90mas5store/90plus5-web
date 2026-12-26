@@ -31,6 +31,7 @@ import {
     type N1coCardFormErrors,
 } from '@/components/checkout/N1coCardForm';
 import { trackPurchaseOnce } from '@/components/analytics/AnalyticsTracker';
+import { buttonClass } from '@/lib/ui/button';
 
 interface N1co3DSState {
     challengeToken: string;
@@ -618,7 +619,7 @@ export default function CheckoutPage() {
                                                         type="button"
                                                         onClick={() => applyDiscount(formData.correo, items)}
                                                         disabled={discountLoading || !discountCode.trim()}
-                                                        className="px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+                                                        className={buttonClass('secondary', 'sm')}
                                                     >
                                                         {discountLoading ? '...' : 'Aplicar'}
                                                     </button>

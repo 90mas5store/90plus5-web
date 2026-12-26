@@ -5,6 +5,7 @@ import { CheckCircle2, CreditCard, MessageCircle } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { BUSINESS_LOGIC } from "@/lib/constants";
 import type { TrackingBilling } from "./TrackingTypes";
+import { buttonClass } from "@/lib/ui/button";
 
 interface TrackingBillingCardProps {
     billing: TrackingBilling;
@@ -110,11 +111,7 @@ export default function TrackingBillingCard({
                         {/* CTA principal aquí solo si el Hero no muestra ya el CTA dominante */}
                         <Link
                             href={`/pagar/${orderId}`}
-                            className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs sm:text-sm transition-all active:scale-[0.98] ${
-                                heroHasPaymentCta
-                                    ? "bg-white/[0.06] hover:bg-white/[0.12] text-white font-bold"
-                                    : "bg-white hover:bg-neutral-200 text-black font-extrabold"
-                            }`}
+                            className={buttonClass(!heroHasPaymentCta ? 'primary' : 'secondary', 'md', 'w-full')}
                         >
                             <CreditCard className="w-4 h-4" />
                             <span>Pagar o abonar saldo</span>
@@ -136,7 +133,7 @@ export default function TrackingBillingCard({
                         href={whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white/85 hover:text-white font-semibold text-xs transition-all active:scale-[0.98]"
+                        className={buttonClass('secondary', 'md', 'w-full')}
                     >
                         <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
                         <span>Escribir por WhatsApp</span>

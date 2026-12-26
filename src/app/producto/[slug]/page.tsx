@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import ProductoPersonalizar from '@/components/product/ProductoPersonalizar';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { adaptSupabaseProductToProduct } from '@/lib/api';
-import { SupabaseRawProduct } from '@/lib/types';
+import { fetchRelatedProducts } from '@/lib/products/relatedProducts';
 import { Metadata } from 'next';
 import { buildMetadata } from '@/lib/seo/buildMetadata';
 import {
@@ -308,40 +308,9 @@ export default async function ProductoPage({ params }: Props) {
 
     const productData = result as SupabaseProduct;
     const siblingIds = (productData.sibling_colors || []).map((s) => s.id);
-    const excludeIds = Array.from(new Set([productData.id, ...siblingIds]));
 
-    // 🔄 Fetch Productos Relacionados — excluyendo hermanos del mismo modelo para mostrar variedad real
-    let relatedBase = supabase
-        .from('products')
-        .select(`
-            id, name, slug, image_url, featured, allows_customization,
-            team_id, category_id, league_id, brand_id,
-            teams (name, logo_url),
-            brands (name, slug, logo_url),
-            product_variants (version, price, active, original_price, active_original_price)
-        `)
-        .eq('active', true)
-        .order('featured', { ascending: false })
-        .limit(4);
-
-    if (excludeIds.length === 1) {
-        relatedBase = relatedBase.neq('id', productData.id);
-    } else {
-        relatedBase = relatedBase.not('id', 'in', `(${excludeIds.join(',')})`);
-    }
-
-    const filterField = productData.brand_id
-        ? 'brand_id'
-        : productData.league_id
-        ? 'league_id'
-        : 'category_id';
-    const filterValue = productData.brand_id ?? productData.league_id ?? productData.category_id;
-
-    const { data: relatedRaw } = filterValue
-        ? await relatedBase.eq(filterField, filterValue)
-        : await relatedBase;
-
-    const relatedProducts = ((relatedRaw as SupabaseRawProduct[] | null) || []).map(
+    // 🔄 Relacionados: mismo equipo → misma liga → temporada (sin los otros colores del mismo modelo)
+    const relatedProducts = (await fetchRelatedProducts(supabase, productData.id, siblingIds)).map(
         adaptSupabaseProductToProduct
     );
 

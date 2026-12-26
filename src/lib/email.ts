@@ -145,7 +145,7 @@ export const sendOrderConfirmationEmail = async ({
 
               <!-- Header -->
               <h1 style="margin:0 0 10px;font-size:30px;font-weight:900;text-align:center;font-style:italic;">
-                "Here we go!" ⚽
+                "Here we go!"
               </h1>
 
               <p style="margin:0 0 30px;color:#aaa;text-align:center;font-size:15px;">
@@ -190,7 +190,7 @@ export const sendOrderConfirmationEmail = async ({
                         text-align:center;font-weight:900;
                         text-transform:uppercase;margin-bottom:40px;
                         letter-spacing:0.05em;">
-                📎 Subir comprobante de pago
+                Subir comprobante de pago
               </a>
               ` : `<div style="margin-bottom:40px;"></div>`}
 
@@ -277,7 +277,7 @@ export const sendOrderStatusUpdateEmail = async ({
   const resend = new Resend(process.env.RESEND_API_KEY);
 
   let statusConfig = {
-    subject: `Actualización del partido #${orderId.slice(0, 8).toUpperCase()} ⚽`,
+    subject: `Actualización del partido #${orderId.slice(0, 8).toUpperCase()}`,
     title: 'Cambio táctico',
     message: `El estado de tu pedido ha cambiado a: ${status}.`,
   };
@@ -285,14 +285,14 @@ export const sendOrderStatusUpdateEmail = async ({
   switch (status) {
     case 'deposit_paid':
       statusConfig = {
-        subject: '¡Anticipo anotado! ⚽ A calentar',
+        subject: '¡Anticipo anotado! A calentar',
         title: '¡Gol del Anticipo!',
         message: '¡Golazo del primero! Hemos validado tu anticipo. El equipo entra en calor y tu pedido ya está en marcha.',
       };
       break;
     case 'processing':
       statusConfig = {
-        subject: 'Tu pedido está en producción 🏭',
+        subject: 'Tu pedido está en producción',
         title: 'Pedido al Proveedor',
         message: 'Mandamos tu fichaje a la fábrica. Están confeccionando tu camiseta con todos los detalles que pediste.',
       };
@@ -300,28 +300,28 @@ export const sendOrderStatusUpdateEmail = async ({
     case 'in_transit':
     case 'shipped_to_hn':
       statusConfig = {
-        subject: '¡Tu producto viaja hacia 90+5! ✈️',
+        subject: '¡Tu producto viaja hacia 90+5!',
         title: 'En Tránsito',
         message: 'Tu producto ya salió al campo y viene volando en avión para llegar pronto a la cancha.',
       };
       break;
     case 'ready_for_delivery':
       statusConfig = {
-        subject: '¡Tu pedido está listo! 📦',
+        subject: '¡Tu pedido está listo!',
         title: 'Listo para Despachar',
         message: 'A punto de terminar el partido. Ya tenemos tu camisa en nuestras manos y lista para la jugada final.',
       };
       break;
     case 'pending_second_payment':
       statusConfig = {
-        subject: 'Falta poco: Segundo Pago Pendiente ⏳',
+        subject: 'Falta poco: Segundo Pago Pendiente',
         title: 'Pendiente a Saldo',
         message: '¡Tiempo extra! Ayudanos a cancelar el 50% de saldo pendiente para que tu pedido corra hacia vos y metamos el último gol.',
       };
       break;
     case 'shipped_to_costumer':
       statusConfig = {
-        subject: '¡Tu pedido salta a la cancha! 🚚',
+        subject: '¡Tu pedido salta a la cancha!',
         title: '¡Contragolpe letal!',
         message: 'Contragolpe letal, tu pedido va en ruta directo a entregarte. Atento a la jugada que llega pronto.',
       };
@@ -329,14 +329,14 @@ export const sendOrderStatusUpdateEmail = async ({
     case 'completed':
     case 'paid_full':
       statusConfig = {
-        subject: '¡Victoria! Pedido entregado 🏆',
+        subject: '¡Victoria! Pedido entregado',
         title: '¡Partido Ganado!',
         message: 'El pitazo final. Pedido entregado exitosamente. ¡Gracias por fichar con nosotros para esta temporada!',
       };
       break;
     case 'Cancelled':
       statusConfig = {
-        subject: 'Tarjeta Roja: Pedido Cancelado 🔴',
+        subject: 'Tarjeta Roja: Pedido Cancelado',
         title: 'Partido Suspendido',
         message: 'Tarjeta roja directa. Tuvimos que suspender tu pedido. Si crees que fue un error del árbitro (nosotros), escribinos para revisar el VAR.',
       };
@@ -444,8 +444,8 @@ export const sendPaymentReceivedEmail = async ({
   const firstName = escapeHtml(customerName.split(" ")[0] || "Crack");
 
   const subject = isFullyPaid
-    ? `¡Pedido #${shortId} 100% Saldado! ⚽`
-    : `¡Abono confirmado en tu pedido #${shortId}! ⚽`;
+    ? `¡Pedido #${shortId} 100% Saldado!`
+    : `¡Abono confirmado en tu pedido #${shortId}!`;
 
   const headline = isFullyPaid
     ? "¡Saldo Completado!"
@@ -589,7 +589,7 @@ export const sendAdminNewOrderEmail = async ({
 <html>
 <head><title>Nuevo Pedido</title></head>
 <body style="font-family:sans-serif;color:#333;">
-  <h1>¡Nuevo Fichaje! 🤑</h1>
+  <h1>¡Nuevo Fichaje!</h1>
   <p>Has recibido un nuevo pedido de <strong>${escapeHtml(customerName)}</strong>.</p>
   <p><strong>ID:</strong> ${escapeHtml(orderId)}</p>
   <p><strong>Total:</strong> L ${escapeHtml(totalAmount.toLocaleString())}</p>
@@ -656,10 +656,10 @@ export const sendVipRewardEmail = async ({
           <tr>
             <td style="padding:40px;text-align:center;">
               <div style="display:inline-block;padding:8px 16px;background:#E50914;color:#fff;font-weight:900;border-radius:20px;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:20px;">
-                🏆 Recompensa VIP 90+5
+                Recompensa VIP 90+5
               </div>
               <h1 style="margin:0 0 10px;font-size:28px;font-weight:900;color:#fff;">
-                ¡Felicidades, ${escapeHtml(customerName.split(" ")[0])}! ⚽
+                ¡Felicidades, ${escapeHtml(customerName.split(" ")[0])}!
               </h1>
               <p style="margin:0 0 25px;color:#aaa;font-size:15px;line-height:1.5;">
                 Has alcanzado tu <strong>camisa #${totalJerseys}</strong> acumulada en 90+5 Store.<br/>
@@ -685,7 +685,7 @@ export const sendVipRewardEmail = async ({
           </tr>
         </table>
         <p style="margin-top:30px;color:#555;font-size:12px;text-align:center;">
-          <strong>90+5 STORE</strong> · Tu pasión por el fútbol
+          <strong>90+5 STORE</strong> · Camisetas por encargo en Honduras
         </p>
       </td>
     </tr>
@@ -698,7 +698,7 @@ export const sendVipRewardEmail = async ({
     const data = await resend.emails.send({
       from: `${SITE_CONFIG.name} VIP <${CONTACT.email}>`,
       to: [customerEmail],
-      subject: `🏆 ¡Premio VIP 90+5! Tu cupón por tu camisa #${totalJerseys}`,
+      subject: `¡Premio VIP 90+5! Tu cupón por tu camisa #${totalJerseys}`,
       html: htmlContent,
     });
     return { success: true, data };

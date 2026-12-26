@@ -3,6 +3,7 @@ import { Shirt, MessageCircle } from 'lucide-react';
 import { QuickClub } from '@/types/search';
 import { trackSearchAnalytics } from '@/hooks/useRecentSearches';
 import { BUSINESS_LOGIC } from '@/lib/constants';
+import { buttonClass } from '@/lib/ui/button';
 
 interface SearchNoResultsProps {
     value: string;
@@ -52,7 +53,7 @@ export default function SearchNoResults({
                     <span className="text-white font-bold">&quot;{cleanQuery}&quot;</span>
                 </p>
                 <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto leading-relaxed">
-                    Podemos cotizar y traer casi cualquier camiseta oficial bajo pedido directamente a Honduras.
+                    Escríbenos y te decimos si podemos traerla por encargo, en qué talla y a qué precio.
                 </p>
             </div>
 
@@ -64,7 +65,7 @@ export default function SearchNoResults({
                     rel="noopener noreferrer"
                     onMouseDown={(e) => e.stopPropagation()}
                     onClick={handleWhatsAppClick}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 hover:text-emerald-200 text-xs font-bold transition-all active:scale-[0.98]"
+                    className={buttonClass('primary', 'sm')}
                 >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>Pedir &quot;{cleanQuery}&quot; por WhatsApp</span>

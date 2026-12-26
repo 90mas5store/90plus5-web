@@ -100,7 +100,7 @@ export default function HeatmapBackground({ liga = "default", opacity = 0.25 }: 
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity }}
-      transition={{ duration: 1.2, ease: "easeOut" }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
       className="absolute inset-0 overflow-hidden z-0"
     >
       {/* Fondo radial base */}

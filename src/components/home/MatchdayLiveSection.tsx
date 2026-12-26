@@ -13,6 +13,8 @@ import { usePrefersReducedMotion } from "@/hooks/useOptimization";
 import useToastMessage from "@/hooks/useToastMessage";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { BUSINESS_LOGIC } from "@/lib/constants";
+import { buttonClass } from "@/lib/ui/button";
+import { formatLeadTime } from "@/lib/config/site";
 
 const MatchCenterModal = dynamic(() => import("@/components/match/MatchCenterModal"), {
     ssr: false,
@@ -280,7 +282,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                             {isLive ? "Partidos en juego ahora" : "Partidos de hoy"}
                         </h2>
                         <p className="text-white/75 text-xs sm:text-sm font-medium mt-0.5">
-                            Sigue el partido y consigue la camiseta oficial de los clubes en cancha.
+                            Marcador del partido y las camisetas de los dos equipos.
                         </p>
                     </div>
 
@@ -445,7 +447,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                 setSelectedMatch(currentMatch);
                                 setIsModalOpen(true);
                             }}
-                            className="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-control bg-white/[0.08] hover:bg-white/15 border border-white/15 text-white text-[11px] sm:text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                            className={buttonClass('secondary')}
                         >
                             <span>Ver Estadísticas & Alineaciones</span>
                         </button>
@@ -490,7 +492,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                 ¿Buscas la camiseta de {homeName} o {awayName}?
                             </h4>
                             <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-                                Podemos traerte cualquier equipación oficial de esta temporada o temporadas anteriores bajo pedido en ~1 mes.
+                                Podemos traerte cualquier equipación oficial de esta temporada o temporadas anteriores bajo pedido en {formatLeadTime()}.
                             </p>
                         </div>
                         <a
@@ -506,7 +508,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                             }}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-control bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all active:scale-95"
+                            className={buttonClass('primary')}
                         >
                             <span>Cotizar esta camiseta por WhatsApp</span>
                         </a>

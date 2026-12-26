@@ -3,6 +3,7 @@
 import { User, Mail, Phone, AlertCircle, Check, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from '@/lib/motion';
 import { CheckoutFormData, CheckoutFormErrors } from '@/types/checkout';
+import { buttonClass } from '@/lib/ui/button';
 
 interface PersonalInfoSectionProps {
     formData: CheckoutFormData;
@@ -192,7 +193,7 @@ export default function PersonalInfoSection({
                                         type="button"
                                         onClick={onContinue}
                                         disabled={!isComplete}
-                                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs sm:text-sm font-bold transition-all active:scale-[0.98] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                        className={buttonClass('secondary', 'md', 'w-full sm:w-auto')}
                                     >
                                         <span>Continuar a entrega</span>
                                         <ArrowRight className="w-4 h-4" />

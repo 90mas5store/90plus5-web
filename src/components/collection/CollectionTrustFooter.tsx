@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { MessageCircle, ShieldCheck, MapPin, CreditCard, Sparkles, ArrowRight } from "lucide-react";
-import { SOCIAL_LINKS, SITE_CONFIG } from "@/lib/config/site";
+import { SOCIAL_LINKS, SITE_CONFIG, SERVICE_TIMES } from "@/lib/config/site";
+import { buttonClass } from "@/lib/ui/button";
 
 export default function CollectionTrustFooter() {
     const pillars = [
         {
             icon: MapPin,
             title: "Tegucigalpa & Cobertura",
-            desc: "Punto de entrega en la capital y envíos seguros a los 18 departamentos de Honduras.",
+            desc: "Entrega en la capital y envío a los 18 departamentos de Honduras.",
         },
         {
             icon: CreditCard,
-            title: "Pagos Locales Flexibles",
+            title: "Pagos locales",
             desc: "Transferencia bancaria directa (BAC, Atlántida, Ficohsa, Banpaís) y pago con tarjeta.",
         },
         {
@@ -23,8 +24,8 @@ export default function CollectionTrustFooter() {
         },
         {
             icon: ShieldCheck,
-            title: "Garantía 90+5",
-            desc: "Revisamos minuciosamente cada prenda antes del despacho para garantizar calidad de élite.",
+            title: "Revisión antes de enviar",
+            desc: "Revisamos cada prenda y respondemos por defectos de fábrica.",
         },
     ];
 
@@ -66,7 +67,7 @@ export default function CollectionTrustFooter() {
                     <div className="max-w-xl text-center md:text-left relative z-10">
                         <div className="flex items-center justify-center md:justify-start gap-1.5 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1.5">
                             <MessageCircle className="w-3.5 h-3.5" />
-                            <span>Atención Directa 24/7</span>
+                            <span>Horario de atención: {SERVICE_TIMES.whatsappHours}</span>
                         </div>
                         <h3 className="text-lg sm:text-2xl font-black text-white tracking-tight">
                             ¿Buscas una versión o camiseta especial no listada?
@@ -81,7 +82,7 @@ export default function CollectionTrustFooter() {
                             href={`${SOCIAL_LINKS.whatsapp}?text=Hola%2090%2B5%20Store%2C%20quisiera%20cotizar%20una%20camiseta%20de%20esta%20colección`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs sm:text-sm transition-all duration-200 shadow-xl shadow-emerald-500/20 active:scale-95 text-center cursor-pointer"
+                            className={buttonClass('primary')}
                         >
                             <MessageCircle className="w-4 h-4 fill-black" />
                             <span>Consultar por WhatsApp</span>
@@ -89,7 +90,7 @@ export default function CollectionTrustFooter() {
 
                         <Link
                             href="/catalogo"
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl sm:rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white font-bold text-xs sm:text-sm transition-all duration-200 text-center"
+                            className={buttonClass('secondary')}
                         >
                             <span>Ver todo el catálogo</span>
                             <ArrowRight className="w-3.5 h-3.5" />

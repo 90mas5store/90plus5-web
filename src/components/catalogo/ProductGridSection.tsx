@@ -11,6 +11,7 @@ import type { SearchExecutionMeta } from "@/lib/search/searchEngine";
 import { BUSINESS_LOGIC } from "@/lib/constants";
 import CatalogEmptyState from "./CatalogEmptyState";
 import CatalogInFeedBento from "./CatalogInFeedBento";
+import { buttonClass } from "@/lib/ui/button";
 
 interface ProductGridSectionProps {
     loading: boolean;
@@ -74,7 +75,7 @@ export default function ProductGridSection({
                         {searchMeta?.suggestedAlternative && (
                             <Link
                                 href={searchMeta.suggestedAlternative.href}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white transition-all active:scale-95"
+                                className={buttonClass('secondary', 'sm')}
                             >
                                 <span>{searchMeta.suggestedAlternative.label}</span>
                                 <ArrowRight className="w-3.5 h-3.5 text-primary" />
@@ -84,7 +85,7 @@ export default function ProductGridSection({
                             href={whatsappUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-bold text-emerald-300 transition-all active:scale-95"
+                            className={buttonClass('primary', 'sm')}
                         >
                             <MessageCircle className="w-3.5 h-3.5" />
                             <span>Pedir bajo encargo</span>
@@ -178,7 +179,7 @@ export default function ProductGridSection({
                                 onClick={onLoadMore}
                                 disabled={loadingMore}
                                 isLoading={loadingMore}
-                                className="px-7 py-3 bg-white/10 hover:bg-white/20 text-white rounded-full font-bold uppercase tracking-widest text-xs backdrop-blur-md transition-all flex items-center gap-2 cursor-pointer border border-white/10 shadow-lg active:scale-95"
+                                variant="secondary"
                             >
                                 <span>
                                     {loadingMore

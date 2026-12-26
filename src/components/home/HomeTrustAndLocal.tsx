@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { BUSINESS_LOGIC } from "@/lib/constants";
+import { buttonClass } from "@/lib/ui/button";
 
 const PILLARS = [
     {
         title: "Tegucigalpa y los 18 departamentos",
-        desc: "Punto de entrega en la capital y envíos seguros a todo Honduras.",
+        desc: "Entrega en la capital y envío al resto del país.",
     },
     {
         title: "Pagos locales",
@@ -17,8 +18,8 @@ const PILLARS = [
         desc: "Nombre y número de tu jugador favorito, con la tipografía del club.",
     },
     {
-        title: "Garantía 90+5",
-        desc: "Revisamos cada prenda antes del despacho.",
+        title: "Revisión antes de enviar",
+        desc: "Revisamos cada prenda y respondemos por defectos de fábrica.",
     },
 ];
 
@@ -48,7 +49,7 @@ export default function HomeTrustAndLocal() {
                             ¿Buscas una camiseta difícil de conseguir?
                         </h2>
                         <p className="text-white/80 text-sm sm:text-base mt-2 leading-relaxed">
-                            Mándanos una foto de la prenda por WhatsApp. Te ayudamos a cotizarla, conseguir tu talla y personalizarla con dorsal oficial.
+                            Mándanos una foto de la prenda por WhatsApp. Te decimos si podemos traerla, en qué talla y cuánto cuesta.
                         </p>
                     </div>
 
@@ -65,14 +66,14 @@ export default function HomeTrustAndLocal() {
                             }}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center px-5 py-3 rounded-control bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm transition-colors active:scale-[0.98] text-center"
+                            className={buttonClass('primary')}
                         >
                             Escribir por WhatsApp
                         </a>
 
                         <Link
                             href="/rastreo"
-                            className="inline-flex items-center justify-center px-4 py-3 text-white font-bold text-sm underline decoration-white/30 underline-offset-4 hover:decoration-white text-center"
+                            className={buttonClass('secondary')}
                         >
                             Rastrear pedido
                         </Link>

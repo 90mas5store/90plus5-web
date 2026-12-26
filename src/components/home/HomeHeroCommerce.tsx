@@ -8,6 +8,8 @@ import { m as motion, AnimatePresence } from "@/lib/motion";
 import { SpecialBanner } from "@/lib/types";
 import { usePrefersReducedMotion } from "@/hooks/useOptimization";
 import { HeroShowcaseSettings, DEFAULT_HERO_SETTINGS } from "@/lib/heroSettings";
+import { buttonClass } from "@/lib/ui/button";
+import { VALUE_PROPOSITION } from "@/lib/config/site";
 
 export interface UnifiedHeroSlide {
     id: string;
@@ -61,7 +63,7 @@ export default function HomeHeroCommerce({
                 return {
                     id: sb.id,
                     title: sb.title || (isFirst ? "CAMISETAS OFICIALES" : "COLECCIÓN ESPECIAL"),
-                    subtitle: sb.subtitle || (isFirst ? "La tienda deportiva #1 en Honduras. Versión Jugador y Aficionado bajo pedido." : "Prendas oficiales versión jugador y aficionado."),
+                    subtitle: sb.subtitle || (isFirst ? VALUE_PROPOSITION : "Versión jugador y aficionado, por encargo."),
                     linkUrl: sb.link_url && sb.link_url !== "/catalogo"
                         ? sb.link_url
                         : (sb.slug && sb.slug !== "hero-principal" ? `/coleccion/${sb.slug}` : "/catalogo"),
@@ -70,7 +72,7 @@ export default function HomeHeroCommerce({
                     backgroundVideoUrl: sb.background_video_url || undefined,
                     logoUrl: sb.logo_url || undefined,
                     decorationImageUrl: sb.decoration_image_url || undefined,
-                    badgePrimaryText: sb.badge_primary_text || (isFirst ? "Nueva Temporada" : "Colección Exclusiva"),
+                    badgePrimaryText: sb.badge_primary_text || (isFirst ? "Nueva Temporada" : "Colección"),
                     imagePositionDesktop: sb.image_position_desktop || "50% 50%",
                     imagePositionMobile: sb.image_position_mobile || "50% 50%",
                     isMainHero: isFirst || sb.slug === "hero-principal",
@@ -88,7 +90,7 @@ export default function HomeHeroCommerce({
                 buttonText: b.button_text || "Explorar Tienda",
                 backgroundImageUrl: b.image_url || undefined,
                 backgroundVideoUrl: b.video_url || undefined,
-                badgePrimaryText: "Drop Oficial",
+                badgePrimaryText: "Novedades",
                 imagePositionDesktop: b.image_position_desktop || "50% 40%",
                 imagePositionMobile: b.image_position_mobile || "50% 50%",
             }));
@@ -99,7 +101,7 @@ export default function HomeHeroCommerce({
             {
                 id: "main-store-hero",
                 title: "CAMISETAS OFICIALES",
-                subtitle: "La tienda deportiva #1 en Honduras. Versión Jugador y Aficionado con dorsal y parches oficiales de tus clubes y selecciones favoritas.",
+                subtitle: VALUE_PROPOSITION,
                 linkUrl: "/catalogo",
                 buttonText: "Comprar Ahora",
                 badgePrimaryText: "Nueva Temporada",
@@ -156,7 +158,7 @@ export default function HomeHeroCommerce({
                         <span className="font-semibold">{heroSettings.quickTagBadge}</span>
                     </>
                 ) : (
-                    <span className="text-white/80 font-medium">90+5 Original</span>
+                    <span className="text-white/80 font-medium">Por encargo</span>
                 )}
             </div>
 
@@ -171,7 +173,7 @@ export default function HomeHeroCommerce({
                     }}
                     exit={{ opacity: 0 }}
                     transition={{
-                        duration: 0.8,
+                        duration: 0.5,
                         ease: [0.16, 1, 0.3, 1],
                     }}
                     className="absolute inset-0 z-0 pointer-events-none transition-transform duration-700 ease-out overflow-hidden"
@@ -244,7 +246,7 @@ export default function HomeHeroCommerce({
                                 </h2>
                             </div>
 
-                            <p className="text-[11.5px] sm:text-sm md:text-base text-white/85 font-normal leading-snug sm:leading-relaxed max-w-xl text-balance line-clamp-2 md:line-clamp-none">
+                            <p className="text-[11.5px] sm:text-sm md:text-base text-white/85 font-normal leading-snug sm:leading-relaxed max-w-xl text-balance line-clamp-4 md:line-clamp-none">
                                 {currentSlide.badgePrimaryText && (
                                     <span className="font-bold text-white">{currentSlide.badgePrimaryText} · </span>
                                 )}
@@ -257,7 +259,7 @@ export default function HomeHeroCommerce({
                     <div className="flex flex-row items-center gap-2 sm:gap-4 mt-3 sm:mt-7 w-full sm:w-auto">
                         <Link
                             href={currentSlide.linkUrl}
-                            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3.5 rounded-control bg-white text-black font-extrabold text-xs sm:text-sm hover:bg-neutral-100 transition-all active:scale-95 text-center cursor-pointer"
+                            className={buttonClass('primary', 'md', 'flex-1 sm:flex-initial')}
                         >
                             <span className="truncate">{currentSlide.buttonText} →</span>
                         </Link>
@@ -265,7 +267,7 @@ export default function HomeHeroCommerce({
                         {heroSettings.showSecondaryButton && (
                             <Link
                                 href={heroSettings.secondaryButtonUrl || "/catalogo"}
-                                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3.5 rounded-control bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 border-t-white/25 text-white font-bold text-xs sm:text-sm backdrop-blur-md transition-all active:scale-95 text-center cursor-pointer"
+                                className={buttonClass('secondary', 'md', 'flex-1 sm:flex-initial')}
                             >
                                 <span className="truncate">{heroSettings.secondaryButtonText || "Ver Catálogo"}</span>
                             </Link>
@@ -289,7 +291,7 @@ export default function HomeHeroCommerce({
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.9 }}
-                            transition={{ duration: 0.5 }}
+                            transition={{ duration: 0.3 }}
                             className="relative w-44 h-44 sm:w-56 sm:h-56 md:w-72 md:h-72 lg:w-80 lg:h-80 shrink-0 pointer-events-none flex items-center justify-center"
                         >
                             <div className="relative w-full h-full">
@@ -305,21 +307,14 @@ export default function HomeHeroCommerce({
                     ) : (
                         /* Píldora interactiva estilo Apple Vision / Quick View: Da utilidad directa a la imagen */
                         heroSettings.showQuickTag && (
-                            <Link
-                                href={currentSlide.linkUrl}
-                                className="group/tag inline-flex items-center gap-3 px-4 py-3 rounded-card bg-black/50 hover:bg-black/70 border border-white/15 border-t-white/25 hover:border-white/30 backdrop-blur-xl backdrop-saturate-150 text-white shadow-raised transition-colors duration-300 active:scale-95 text-left cursor-pointer"
-                            >
-                                <div className="text-left">
-                                    {heroSettings.quickTagBadge && (
-                                        <div className="text-[11px] font-semibold text-white/80">
-                                            {heroSettings.quickTagBadge}
-                                        </div>
-                                    )}
-                                    <div className="text-xs sm:text-sm font-black text-white group-hover/tag:text-primary transition-colors">
-                                        {heroSettings.quickTagAction || currentSlide.buttonText} →
-                                    </div>
-                                </div>
-                            </Link>
+                            <div className="flex flex-col items-end gap-1.5">
+                                {heroSettings.quickTagBadge && (
+                                    <span className="text-[11px] font-semibold text-white/80">{heroSettings.quickTagBadge}</span>
+                                )}
+                                <Link href={currentSlide.linkUrl} className={buttonClass('secondary')}>
+                                    {heroSettings.quickTagAction || currentSlide.buttonText} →
+                                </Link>
+                            </div>
                         )
                     )}
 

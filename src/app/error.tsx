@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
+import { buttonClass } from '@/lib/ui/button';
 
 export default function Error({
     error,
@@ -44,14 +45,14 @@ export default function Error({
                 <div className="flex flex-col sm:flex-row gap-3 pt-4">
                     <button
                         onClick={reset}
-                        className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-black font-bold rounded-xl hover:bg-gray-200 transition-colors uppercase text-xs tracking-widest"
+                        className={buttonClass('primary', 'md', 'flex-1')}
                     >
                         <RotateCcw className="w-4 h-4" />
                         Reintentar
                     </button>
                     <Link
                         href="/"
-                        className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-white/5 text-white font-bold rounded-xl hover:bg-white/10 transition-colors border border-white/10 uppercase text-xs tracking-widest"
+                        className={buttonClass('secondary', 'md', 'flex-1')}
                     >
                         Ir al Inicio
                     </Link>

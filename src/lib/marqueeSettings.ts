@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin';
+import { formatLeadTime } from '@/lib/config/site';
 
 export interface MarqueeItem {
     id: string;
@@ -22,7 +23,7 @@ export const DEFAULT_MARQUEE_SETTINGS: MarqueeBarSettings = {
         {
             id: 'cutoff',
             highlight: 'Cierre de Pedidos',
-            text: 'Pedidos los 5, 15 y 25 de cada mes (Próximo: {proximo_cierre}) · Llegada en ~1 mes (3-4 semanas)',
+            text: `Pedidos los 5, 15 y 25 de cada mes (Próximo: {proximo_cierre}) · Llegada en ${formatLeadTime()}`,
             active: true,
         },
         {
@@ -39,8 +40,8 @@ export const DEFAULT_MARQUEE_SETTINGS: MarqueeBarSettings = {
         },
         {
             id: 'quality',
-            highlight: '100% Calidad',
-            text: 'Calidad Premium Garantizada · Versión Jugador y Versión Aficionado',
+            highlight: 'Dos versiones',
+            text: 'Jugador (corte ajustado) y Aficionado (corte recto)',
             active: true,
         },
         {

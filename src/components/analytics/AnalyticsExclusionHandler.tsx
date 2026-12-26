@@ -32,7 +32,7 @@ export default function AnalyticsExclusionHandler() {
 
             if (shouldExclude) {
                 setAnalyticsExcluded(true);
-                toast.success('🛡️ Modo Admin: Este dispositivo ha sido excluido de las analíticas.', {
+                toast.success('Modo Admin: Este dispositivo ha sido excluido de las analíticas.', {
                     id: 'analytics-exclusion-toggle',
                     duration: 5000,
                     style: {
@@ -43,7 +43,7 @@ export default function AnalyticsExclusionHandler() {
                 });
             } else {
                 setAnalyticsExcluded(false);
-                toast.success('📊 Analíticas reactivadas para este dispositivo.', {
+                toast.success('Analíticas reactivadas para este dispositivo.', {
                     id: 'analytics-exclusion-toggle',
                     duration: 5000,
                     style: {

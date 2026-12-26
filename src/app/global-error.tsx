@@ -2,6 +2,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
+import { buttonClass } from "@/lib/ui/button";
 
 export default function GlobalError({
     error,
@@ -21,7 +22,7 @@ export default function GlobalError({
                     <h2 className="text-2xl font-bold mb-4">Algo salió mal</h2>
                     <button
                         onClick={reset}
-                        className="px-6 py-2 bg-white text-black rounded-full font-semibold hover:bg-gray-200 transition-colors"
+                        className={buttonClass('primary')}
                     >
                         Intentar de nuevo
                     </button>

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { motion, AnimatePresence } from '@/lib/motion';
 import { ChevronUp, ChevronRight, X } from 'lucide-react';
 import { CartItem } from '@/context/CartContext';
+import { buttonClass } from '@/lib/ui/button';
 
 interface MobileCheckoutBarProps {
     total: number;
@@ -198,11 +199,7 @@ export default function MobileCheckoutBar({
                         type="button"
                         onClick={onSubmit}
                         disabled={isSubmitting}
-                        className={`flex-1 py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 ${
-                            isReady
-                                ? 'bg-white hover:bg-neutral-200 text-black shadow-sm'
-                                : 'bg-white/[0.12] text-white/75'
-                        }`}
+                        className={buttonClass(isReady ? 'primary' : 'secondary', 'md', 'flex-1')}
                     >
                         <span>{buttonLabel}</span>
                         <ChevronRight className="w-4 h-4 stroke-[2.5]" />

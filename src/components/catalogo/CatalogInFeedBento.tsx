@@ -2,6 +2,7 @@
 
 import { Sparkles, MessageCircle, ArrowRight, Footprints, Ruler } from "lucide-react";
 import { BUSINESS_LOGIC } from "@/lib/constants";
+import { buttonClass } from "@/lib/ui/button";
 
 interface InFeedCardProps {
     type: "versions_guide" | "shoe_sizes_guide" | "whatsapp_concierge";
@@ -123,7 +124,7 @@ export default function CatalogInFeedBento({ type, isShoeCategory = false }: InF
                         onClick={handleWhatsAppClick}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500 text-white text-xs font-bold transition-all active:scale-95 shadow-sm shrink-0"
+                        className={buttonClass('primary', 'sm', 'shrink-0')}
                     >
                         <span>Cotizar por WhatsApp</span>
                         <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

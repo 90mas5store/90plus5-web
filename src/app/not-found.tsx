@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AlertCircle, Home } from "lucide-react";
+import { buttonClass } from "@/lib/ui/button";
 
 export default function NotFound() {
     return (
@@ -30,7 +31,7 @@ export default function NotFound() {
                 <div className="pt-8">
                     <Link
                         href="/"
-                        className="inline-flex items-center gap-3 px-8 py-4 bg-primary hover:bg-primary-dark text-white font-black rounded-2xl transition-all shadow-[0_10px_30px_rgba(229,9,20,0.2)] hover:shadow-[0_15px_40px_rgba(229,9,20,0.4)] hover:-translate-y-1 uppercase tracking-widest text-sm"
+                        className={buttonClass('primary')}
                     >
                         <Home className="w-5 h-5" />
                         Volver al Inicio

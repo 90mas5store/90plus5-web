@@ -22,10 +22,10 @@ export default function HomeNewArrivalsGrid({ products = [] }: HomeNewArrivalsGr
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-7">
                 <div>
                     <h2 className="text-xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">
-                        Recién Llegados al Catálogo
+                        Recién agregados al catálogo
                     </h2>
                     <p className="text-white/80 text-xs sm:text-sm font-medium mt-1">
-                        Las últimas incorporaciones de la temporada listas para personalizar.
+                        Los últimos modelos que puedes encargar, con nombre, número y parches si los quieres.
                     </p>
                 </div>
 

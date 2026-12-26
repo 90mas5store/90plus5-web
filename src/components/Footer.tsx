@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { TikTokIcon } from "@/components/icons/TikTokIcon";
 import { getWhatsappLink } from "@/lib/whatsapp";
-import { CONTACT, SOCIAL_LINKS, SITE_CONFIG } from "@/lib/config/site";
+import { CONTACT, SOCIAL_LINKS, SITE_CONFIG, VALUE_PROPOSITION } from "@/lib/config/site";
+import { buttonClass } from "@/lib/ui/button";
 
 export default function Footer() {
   const router = useRouter();
@@ -58,18 +59,15 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-5 md:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
         {/* 🏷️ Branding */}
         <div className="md:col-span-1 space-y-4">
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-3xl md:text-4xl font-extrabold text-[#E50914] drop-shadow-[0_0_15px_rgba(229,9,20,0.4)]"
+          <p
+            className="animate-enter text-3xl md:text-4xl font-extrabold text-[#E50914] drop-shadow-[0_0_15px_rgba(229,9,20,0.4)]"
           >
             90<span className="text-white">+</span>5
-          </motion.p>
+          </p>
           <p className="text-sm text-gray-400 max-w-xs leading-relaxed">
-            La tienda deportiva online #1 en Honduras.
+            {VALUE_PROPOSITION}
             <br />
-            Sede en {SITE_CONFIG.location} · Pedidos por encargo con envíos a todo el país.
+            Sede en {SITE_CONFIG.location}.
           </p>
         </div>
 
@@ -160,7 +158,7 @@ export default function Footer() {
                 href={getWhatsappLink({ message: "¡Hola! Quisiera más información." })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 rounded-full bg-[#E50914]/10 border border-[#E50914]/30 hover:bg-[#E50914]/30 transition-all text-sm group"
+                className={buttonClass('secondary', 'md', 'mt-2')}
               >
                 <MessageCircle size={16} className="group-hover:text-white transition-colors" />
                 <span className="font-medium text-white">Enviar WhatsApp</span>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { MailX, CheckCircle2, RotateCcw, ArrowLeft, Loader2 } from 'lucide-react';
 import { SITE_CONFIG } from '@/lib/config/site';
+import { buttonClass } from '@/lib/ui/button';
 
 interface UnsubscribeClientProps {
     email: string;
@@ -93,7 +94,7 @@ export default function UnsubscribeClient({
                             type="button"
                             onClick={() => submitAction('resubscribe')}
                             disabled={loading}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/10 text-xs font-semibold text-neutral-300 hover:text-white transition-all cursor-pointer disabled:opacity-50"
+                            className={buttonClass('secondary', 'sm')}
                         >
                             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
                             <span>Fue un error, volver a suscribirme</span>
@@ -122,7 +123,7 @@ export default function UnsubscribeClient({
                     </div>
                     <Link
                         href="/"
-                        className="block w-full bg-white text-black font-extrabold hover:bg-neutral-200 active:scale-[0.98] rounded-xl px-4 py-3 text-sm transition-all text-center"
+                        className={buttonClass('primary', 'md', 'w-full')}
                     >
                         Volver a la tienda
                     </Link>
@@ -172,7 +173,7 @@ export default function UnsubscribeClient({
                         type="button"
                         onClick={() => submitAction('unsubscribe')}
                         disabled={loading}
-                        className="w-full flex items-center justify-center gap-2 bg-white text-black font-extrabold hover:bg-neutral-200 active:scale-[0.98] rounded-xl px-4 py-3 text-sm transition-all cursor-pointer disabled:opacity-50"
+                        className={buttonClass('primary', 'md', 'w-full')}
                     >
                         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                         <span>Confirmar baja de promociones</span>

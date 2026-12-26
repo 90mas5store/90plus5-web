@@ -2,12 +2,15 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { X, Activity, Award, Share2 } from "lucide-react";
+import { X, Activity, Award } from "lucide-react";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import type { LiveMatchData } from "@/hooks/useLiveMatches";
 import type { StandingRow } from "@/app/api/standings/route";
 import { resolveMatchColors } from "@/lib/teamColors";
 import { translateTeamNameToSpanish, translateTeamShortName } from "@/lib/teamNames";
+import ShareMorphButton from "@/components/ui/ShareMorphButton";
+import { SITE_URL } from "@/lib/config/site";
+import { buildMatchShareData } from "@/lib/share";
 
 import { getResolvedLeagueSlug, projectMomentum } from "./matchUtils";
 import { MatchScoreboard } from "./MatchScoreboard";
@@ -210,27 +213,24 @@ export default function MatchCenterModal({
 
   const leagueData = currentLeagueSlug ? standingsByLeague[teamCacheKey] : undefined;
 
-  const handleShareWhatsApp = useCallback(() => {
-    if (!activeMatch) return;
-    const timeStatus = activeMatch.isFinished
+  const getShareData = useCallback(() => {
+    const status = activeMatch?.isFinished
       ? "Finalizado"
-      : activeMatch.isHalftime
+      : activeMatch?.isHalftime
         ? "Entretiempo"
-        : activeMatch.isUpcoming
+        : activeMatch?.isUpcoming
           ? `Inicia ${activeMatch.startTime || "hoy"}`
-          : activeMatch.displayClock || `${activeMatch.minute || ""}' EN VIVO`;
+          : activeMatch?.displayClock || `${activeMatch?.minute || ""}' EN VIVO`;
 
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://90mas5.com";
-    const storeUrl = `${origin}/catalogo?match=${encodeURIComponent(homeName)}`;
-
-    const text = `🔥 ¡Sigue el partido en vivo en 90+5 Store!
-⚽ *${homeName} ${activeMatch.homeScore} - ${activeMatch.awayScore} ${awayName}* (${timeStatus})
-🏆 ${activeMatch.leagueName || "Matchday"}
-
-👕 Mira las camisetas oficiales con 10% OFF usando el código *MATCHDAY* aquí:
-👉 ${storeUrl}`;
-
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
+    return buildMatchShareData({
+      origin: typeof window !== "undefined" ? window.location.origin : SITE_URL,
+      homeName,
+      awayName,
+      homeScore: activeMatch?.homeScore ?? 0,
+      awayScore: activeMatch?.awayScore ?? 0,
+      status,
+      leagueName: activeMatch?.leagueName,
+    });
   }, [activeMatch, homeName, awayName]);
 
   const portalTarget = typeof document !== "undefined" ? document.body : null;
@@ -299,7 +299,7 @@ export default function MatchCenterModal({
 
           {/* Barra superior móvil con botón compartir y cerrar */}
           <div
-            className="sm:hidden flex items-center justify-between px-4 pb-2.5 pt-1 border-b border-white/[0.08] shrink-0 bg-white/[0.02] touch-none select-none"
+            className="sm:hidden relative z-30 flex items-center justify-between px-4 pb-2.5 pt-1 border-b border-white/[0.08] shrink-0 bg-white/[0.02] touch-none select-none"
             onPointerDown={(e) => {
               const target = e.target as HTMLElement;
               if (
@@ -319,15 +319,7 @@ export default function MatchCenterModal({
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleShareWhatsApp}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[10px] font-semibold active:scale-95 transition-transform"
-                title="Compartir en WhatsApp"
-              >
-                <Share2 className="w-3 h-3 text-emerald-400" />
-                <span>Compartir</span>
-              </button>
+              <ShareMorphButton getShareData={getShareData} align="end" />
               <button
                 type="button"
                 onClick={onClose}
@@ -361,7 +353,7 @@ export default function MatchCenterModal({
                 awayColor={colors.awayColor}
                 isHomeWhite={colors.isHomeWhite}
                 isAwayWhite={colors.isAwayWhite}
-                onShareWhatsApp={handleShareWhatsApp}
+                getShareData={getShareData}
               />
             </div>
 
@@ -452,7 +444,7 @@ export default function MatchCenterModal({
                     awayColor={colors.awayColor}
                     isHomeWhite={colors.isHomeWhite}
                     isAwayWhite={colors.isAwayWhite}
-                    onShareWhatsApp={handleShareWhatsApp}
+                    getShareData={getShareData}
                   />
                 </div>
 
