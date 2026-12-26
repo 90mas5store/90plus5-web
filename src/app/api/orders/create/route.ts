@@ -5,34 +5,8 @@ import { BUSINESS_LOGIC, calcShippingCost } from '@/lib/constants';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import type { SupabaseRawOrderItem } from '@/lib/types';
 import { SITE_URL } from '@/lib/config/site';
-
-// 📝 Payload esperado del frontend
-interface CreateOrderPayload {
-    customer_name: string;
-    customer_email: string;
-    customer_phone: string;
-    shipping_department: string;
-    shipping_municipality: string;
-    shipping_address: string;
-    payment_method: string;
-    items: Array<{
-        product_id: string;
-        variant_id?: string | null;
-        size_id?: string | null;
-        patch_id?: string | null;
-        quantity: number;
-        unit_price: number; // Ignored for calculation, used for ref only if needed
-        personalization_type: 'none' | 'player' | 'custom';
-        player_id?: string | null;
-        custom_number?: number | null;
-        custom_name?: string | null;
-    }>;
-    discount_code?: string;
-    _honey?: string; // Honeypot
-    idempotency_key?: string;
-}
-
-import { createOrderSchema } from '@/lib/validations';
+import { parseOrderPayload } from '@/lib/orders/parseOrderPayload';
+import { OrderItemsError, priceOrderItems } from '@/lib/orders/priceOrderItems';
 
 export async function POST(request: NextRequest) {
     try {
@@ -110,20 +84,11 @@ export async function POST(request: NextRequest) {
         }
 
         // 🛡️ VALIDACIÓN DE DATOS CON ZOD SCHEMA (BACKEND VALIDATION)
-        // Normalizar número de teléfono si viene como 8 dígitos sin prefijo
-        if (rawBody.customer_phone && typeof rawBody.customer_phone === 'string') {
-            const stripped = rawBody.customer_phone.replace(/[\s\-\(\)]/g, '');
-            if (/^[0-9]{8}$/.test(stripped)) {
-                rawBody.customer_phone = `+504${stripped}`;
-            }
-        }
-
-        const parseResult = createOrderSchema.safeParse(rawBody);
-        if (!parseResult.success) {
-            const errorMessages = parseResult.error.issues.map(issue => issue.message).join(' | ');
-            console.warn('⚠️ Order payload validation failed:', errorMessages);
+        const parseResult = parseOrderPayload(rawBody);
+        if (parseResult.success === false) {
+            console.warn('⚠️ Order payload validation failed:', parseResult.details);
             return NextResponse.json(
-                { success: false, error: 'Datos de pedido inválidos', details: errorMessages },
+                { success: false, error: 'Datos de pedido inválidos', details: parseResult.details },
                 { status: 400 }
             );
         }
@@ -149,82 +114,10 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        // 🛡️ SECURITY: FETCH REAL PRICES
-        // Extraer IDs únicos para batch fetching
-        const productIds = [...new Set(payload.items.map(i => i.product_id))];
-        const variantIds = [...new Set(payload.items.map(i => i.variant_id).filter(Boolean))] as string[];
-        const sizeIds = [...new Set(payload.items.map(i => i.size_id).filter(Boolean))] as string[];
-
-        // Fetch basic product info (category/team for discount scope evaluation)
-        const { data: dbProducts, error: prodError } = await supabase
-            .from('products')
-            .select('id, category_id, team_id')
-            .in('id', productIds);
-
-        if (prodError || !dbProducts) {
-            throw new Error('Error validando productos: ' + (prodError?.message || 'No data'));
-        }
-
-        // Fetch variants prices (CRITICAL: Price comes from here)
-        let dbVariants: { id: string; price: number }[] = [];
-        const allVariantIdsToCheck = [...variantIds];
-
-        const itemsMissingVariant = payload.items.filter(i => !i.variant_id);
-        if (itemsMissingVariant.length > 0) {
-            throw new Error("Error de validación: Se detectaron productos sin variante (versión) seleccionada.");
-        }
-
-        if (allVariantIdsToCheck.length > 0) {
-            const { data: variants, error: varError } = await supabase
-                .from('product_variants')
-                .select('id, price')
-                .in('id', allVariantIdsToCheck);
-
-            if (varError) throw new Error('Error validando variantes: ' + varError.message);
-            dbVariants = variants || [];
-        }
-
-        // Fetch size surcharges (additional_cost for sizes like 3XL, 4XL)
-        let sizeMap = new Map<string, number>();
-        if (sizeIds.length > 0) {
-            const { data: dbSizes, error: sizeError } = await supabase
-                .from('sizes')
-                .select('id, additional_cost')
-                .in('id', sizeIds);
-
-            if (!sizeError && dbSizes) {
-                sizeMap = new Map(dbSizes.map(s => [s.id, Number(s.additional_cost || 0)]));
-            }
-        }
-
-        // Create Maps for O(1) lookup
-        const variantMap = new Map(dbVariants.map(v => [v.id, v]));
-
-        // 2️⃣ CALCULAR TOTALES (SERVER SIDE)
-        let calculatedSubtotal = 0;
-
-        // Re-map items with REAL prices (Variant price + Size surcharge)
-        const secureItems = payload.items.map(item => {
-            let basePrice = 0;
-
-            if (item.variant_id) {
-                const variant = variantMap.get(item.variant_id);
-                if (!variant) throw new Error(`Variante no encontrada o no válida: ${item.variant_id}`);
-                basePrice = variant.price as number;
-            } else {
-                throw new Error(`Producto sin variante definida: ${item.product_id}`);
-            }
-
-            const sizeSurcharge = item.size_id ? (sizeMap.get(item.size_id) || 0) : 0;
-            const finalUnitPrice = basePrice + sizeSurcharge;
-
-            calculatedSubtotal += (finalUnitPrice * item.quantity);
-
-            return {
-                ...item,
-                unit_price: finalUnitPrice // Overwrite with secure price including size surcharge
-            };
-        });
+        // 🛡️ SECURITY: precios reales y pertenencia/actividad de producto y variante desde la BD
+        const { items: secureItems, products: dbProducts, subtotal: calculatedSubtotal } =
+            await priceOrderItems(supabase, payload.items);
+        const productIds = dbProducts.map((p) => p.id);
 
         // 💰 DISCOUNT CODE VALIDATION (re-validate server-side)
         let discountAmount = 0;
@@ -270,7 +163,7 @@ export async function POST(request: NextRequest) {
                             productLeaguesMap.get(pl.product_id)!.add(pl.league_id);
                         }
 
-                        const productInfoMap = new Map((dbProducts ?? []).map(p => [p.id, p]));
+                        const productInfoMap = new Map(dbProducts.map(p => [p.id, p]));
                         const categoryScope: string[] = dc.category_ids ?? [];
                         const leagueScope: string[] = dc.league_ids ?? [];
                         const teamScope: string[] = dc.team_ids ?? [];
@@ -466,6 +359,9 @@ export async function POST(request: NextRequest) {
         });
 
     } catch (error: unknown) {
+        if (error instanceof OrderItemsError) {
+            return NextResponse.json({ success: false, error: error.message }, { status: error.status });
+        }
         console.error('💥 Unexpected error in create order:', error);
         return NextResponse.json(
             {

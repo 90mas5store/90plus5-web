@@ -1,5 +1,5 @@
 import { createHmac, createHash, timingSafeEqual } from 'crypto';
-import { PIXELPAY_CONFIG } from './config';
+import { PIXELPAY_CONFIG, getPixelPayCredentials } from './config';
 import { SITE_URL } from '@/lib/config/site';
 
 export interface PixelPayCustomer {
@@ -56,6 +56,9 @@ export function getPixelPayAppUrl(): string {
  * requeridos y la firma criptográfica.
  */
 export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): string {
+    const credentials = getPixelPayCredentials();
+    if (!credentials) throw new Error('PixelPay no está configurado');
+
     const baseUrl = getPixelPayHostedEndpoint();
     const siteUrl = SITE_URL;
 
@@ -66,10 +69,10 @@ export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): strin
 
     // Generar firma de seguridad (app_key|order_id|app_url)
     const signature = generatePixelPaySignature(
-        PIXELPAY_CONFIG.key,
+        credentials.key,
         params.orderId,
         getPixelPayAppUrl(),
-        PIXELPAY_CONFIG.secret
+        credentials.secret
     );
 
     const formattedAmount = params.amount.toFixed(2);
@@ -80,7 +83,7 @@ export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): strin
     const callbackUrl = params.callbackUrl || `${siteUrl}/api/checkout/pixelpay/webhook`;
 
     const queryParams = new URLSearchParams({
-        _key: PIXELPAY_CONFIG.key,
+        _key: credentials.key,
         _client_signature: signature,
         _order_id: params.orderId,
         _amount: formattedAmount,
@@ -122,7 +125,9 @@ export function buildPixelPayHostedUrl(params: PixelPayHostedOrderParams): strin
  */
 export function verifyPixelPayPaymentHash(hash: string, orderId: string): boolean {
     if (typeof hash !== 'string' || typeof orderId !== 'string' || !hash || !orderId) return false;
-    const chain = [orderId, PIXELPAY_CONFIG.key, PIXELPAY_CONFIG.secret].join('|');
+    const credentials = getPixelPayCredentials();
+    if (!credentials) return false;
+    const chain = [orderId, credentials.key, credentials.secret].join('|');
     const expected = Buffer.from(createHash('md5').update(chain).digest('hex'));
     const received = Buffer.from(hash.toLowerCase());
     // Comparación en tiempo constante para evitar ataques de timing
@@ -135,6 +140,7 @@ export interface PixelPayCallbackData {
     status: string | null;
     paymentUuid: string | null;
     amount: number | null;
+    currency: string | null;
     cardIssuer?: string | null;
     authorizationId?: string | null;
     cardBrand?: string | null;
@@ -147,7 +153,7 @@ export interface PixelPayCallbackData {
 export function parsePixelPayCallback(payload: Record<string, unknown>): PixelPayCallbackData {
     const str = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : typeof v === 'number' ? String(v) : null);
     const amountRaw = payload.amount;
-    const amount = typeof amountRaw === 'number' ? amountRaw : typeof amountRaw === 'string' ? Number(amountRaw) : NaN;
+    const amount = typeof amountRaw === 'number' ? amountRaw : typeof amountRaw === 'string' && amountRaw.trim() !== '' ? Number(amountRaw) : NaN;
 
     return {
         orderId: str(payload.order) ?? str(payload.ref) ?? str(payload._order_id) ?? str(payload.order_id),
@@ -155,6 +161,7 @@ export function parsePixelPayCallback(payload: Record<string, unknown>): PixelPa
         status: str(payload.status)?.toLowerCase() ?? null,
         paymentUuid: str(payload.uuid),
         amount: Number.isFinite(amount) ? amount : null,
+        currency: str(payload.currency)?.toUpperCase() ?? null,
         cardIssuer: str(payload.card_issuer),
         authorizationId: str(payload.authorization_id) ?? str(payload.auth_code) ?? str(payload.transaction_id),
         cardBrand: str(payload.card_brand),

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { parsePixelPayCallback, verifyPixelPayPaymentHash } from '@/lib/pixelpay/client';
+import { isPixelPayConfigured } from '@/lib/pixelpay/config';
+import { ORDER_CURRENCY } from '@/lib/config/payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,9 +38,15 @@ async function readPayload(req: NextRequest): Promise<Record<string, unknown>> {
  * Si no recibe 200, reintenta cada 5 minutos (máx. 3 intentos).
  */
 export async function POST(req: NextRequest) {
+    // Sin credenciales propias no se puede autenticar a nadie: fallar cerrado
+    if (!isPixelPayConfigured()) {
+        console.error('❌ [PixelPay Webhook] PixelPay no está configurado; notificación rechazada');
+        return NextResponse.json({ success: false, error: 'PixelPay is not configured' }, { status: 503 });
+    }
+
     try {
         const payload = await readPayload(req);
-        const { orderId, paymentHash, status, paymentUuid, amount, cardIssuer, authorizationId, cardBrand } =
+        const { orderId, paymentHash, status, paymentUuid, amount, currency, cardIssuer, authorizationId, cardBrand } =
             parsePixelPayCallback(payload);
 
         console.info('🔔 [PixelPay Webhook] Notificación recibida:', {
@@ -46,6 +54,7 @@ export async function POST(req: NextRequest) {
             status,
             paymentUuid,
             amount,
+            currency,
             cardIssuer,
             authorizationId,
             cardBrand,
@@ -65,6 +74,11 @@ export async function POST(req: NextRequest) {
         if (status !== 'paid') {
             console.warn(`⚠️ [PixelPay Webhook] Estado no pagado (${status}) para orden ${orderId}. Se ignora.`);
             return NextResponse.json({ success: true, message: 'Ignored: status is not paid' });
+        }
+
+        if (amount === null) {
+            console.error('❌ [PixelPay Webhook] Notificación sin monto para orden:', orderId);
+            return NextResponse.json({ success: false, error: 'Missing or invalid amount' }, { status: 400 });
         }
 
         const supabase = createAdminClient();
@@ -115,14 +129,37 @@ export async function POST(req: NextRequest) {
         }
 
         // Validar que el monto pagado coincida con el cobro pendiente registrado
-        const { data: payment } = await supabase
+        const { data: payment, error: paymentErr } = await supabase
             .from('payments')
-            .select('id, amount')
+            .select('id, amount, status')
             .eq('order_id', order.id)
             .eq('provider', 'pixelpay')
             .maybeSingle();
 
-        if (payment && amount !== null && Math.abs(Number(payment.amount) - amount) > 0.01) {
+        if (paymentErr) {
+            console.error('❌ [PixelPay Webhook] Error consultando el cobro registrado:', paymentErr);
+            // 500 para que PixelPay reintente
+            return NextResponse.json({ success: false, error: 'Payment lookup failed' }, { status: 500 });
+        }
+
+        if (!payment) {
+            console.error(`❌ [PixelPay Webhook] La orden #${orderNumber} no tiene un cobro de PixelPay registrado.`);
+            return NextResponse.json({ success: true, warning: 'No PixelPay payment registered, requires manual review' });
+        }
+
+        if (payment.status !== 'pending' && payment.status !== 'verified') {
+            console.error(`❌ [PixelPay Webhook] Cobro de la orden #${orderNumber} en estado ${payment.status}.`);
+            return NextResponse.json({ success: true, warning: 'Payment is not pending, requires manual review' });
+        }
+
+        // La moneda viaja sin firmar en la URL de cobro: un mismo número en otra moneda no es el mismo pago
+        if (currency !== null && currency !== ORDER_CURRENCY) {
+            console.error(`❌ [PixelPay Webhook] Moneda inesperada (${currency}) para orden #${orderNumber}.`);
+            return NextResponse.json({ success: true, warning: 'Currency mismatch, requires manual review' });
+        }
+
+        // Comparación en positivo: un monto registrado no numérico (NaN) también se rechaza
+        if (!(Math.abs(Number(payment.amount) - amount) <= 0.01)) {
             console.error(
                 `❌ [PixelPay Webhook] Monto no coincide para orden #${orderNumber}: esperado ${payment.amount}, recibido ${amount}`
             );
@@ -137,6 +174,29 @@ export async function POST(req: NextRequest) {
         const paymentNotes = cardDetails
             ? `Pago en línea con Tarjeta vía PixelPay (${cardDetails} | Auth: ${reference})`
             : `Pago en línea completado y verificado con PixelPay (Referencia: ${reference})`;
+
+        // Primero el pago y después la orden: si algo falla a medias nunca queda una orden avanzada sin pago
+        // verificado, y el reintento de PixelPay retoma desde aquí (el pago ya estará `verified`).
+        if (payment.status === 'pending') {
+            const { data: verifiedRows, error: updatePaymentErr } = await supabase
+                .from('payments')
+                .update({
+                    status: 'verified',
+                    notes: paymentNotes,
+                    provider_payment_intent_id: reference,
+                    verified_at: new Date().toISOString(),
+                    verified_by: 'PixelPay Webhook',
+                })
+                .eq('id', payment.id)
+                .eq('status', 'pending')
+                .select('id');
+
+            if (updatePaymentErr || !verifiedRows || verifiedRows.length === 0) {
+                console.error('❌ [PixelPay Webhook] No se pudo verificar el pago:', updatePaymentErr ?? 'cambió en paralelo');
+                // 500 para que PixelPay reintente; la orden todavía no se ha tocado
+                return NextResponse.json({ success: false, error: 'Payment update failed' }, { status: 500 });
+            }
+        }
 
         // Actualización condicional: solo si sigue en el estado inicial (evita carreras con reintentos/admin)
         const { data: updatedRows, error: updateOrderErr } = await supabase
@@ -157,22 +217,6 @@ export async function POST(req: NextRequest) {
         if (!updatedRows || updatedRows.length === 0) {
             console.info(`🔁 [PixelPay Webhook] Orden #${orderNumber} cambió de estado en paralelo; sin cambios.`);
             return NextResponse.json({ success: true, message: 'Already processed' });
-        }
-
-        const { error: updatePaymentErr } = await supabase
-            .from('payments')
-            .update({
-                status: 'verified',
-                notes: paymentNotes,
-                provider_payment_intent_id: reference,
-                verified_at: new Date().toISOString(),
-                verified_by: 'PixelPay Webhook',
-            })
-            .eq('order_id', order.id)
-            .eq('provider', 'pixelpay');
-
-        if (updatePaymentErr) {
-            console.warn('⚠️ [PixelPay Webhook] Aviso actualizando registro de pago:', updatePaymentErr);
         }
 
         // 📧 Notificar al cliente igual que la verificación manual desde el admin (no crítico)

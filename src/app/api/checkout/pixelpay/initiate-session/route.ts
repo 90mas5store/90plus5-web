@@ -1,101 +1,55 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { checkRateLimit } from '@/lib/rateLimit';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { BUSINESS_LOGIC, calcShippingCost } from '@/lib/constants';
 import { SITE_URL } from '@/lib/config/site';
 import { buildPixelPayHostedUrl } from '@/lib/pixelpay/client';
 import { resolveDbPaymentType } from '@/lib/payments/paymentType';
+import { isPixelPayPaymentAvailable } from '@/lib/config/banks.server';
+import { ORDER_CURRENCY } from '@/lib/config/payments';
+import { parseOrderPayload } from '@/lib/orders/parseOrderPayload';
+import { OrderItemsError, priceOrderItems } from '@/lib/orders/priceOrderItems';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
     try {
-        const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+        if (!(await isPixelPayPaymentAvailable())) {
+            return NextResponse.json(
+                { error: 'El pago con tarjeta no está disponible en este momento.' },
+                { status: 503 }
+            );
+        }
+
+        const ip = getClientIp(req);
         const { allowed } = await checkRateLimit(`pixelpay-init:${ip}`, 15, 60_000);
         if (!allowed) {
             return NextResponse.json({ error: 'Demasiadas solicitudes. Intenta en un momento.' }, { status: 429 });
         }
 
-        const body = await req.json();
-        const { orderPayload, paymentType = 'deposit' } = body;
-
-        if (!orderPayload || !orderPayload.items || orderPayload.items.length === 0) {
-            return NextResponse.json({ error: 'El carrito está vacío' }, { status: 400 });
+        const body = await req.json().catch(() => null);
+        if (!body || typeof body !== 'object') {
+            return NextResponse.json({ error: 'Solicitud inválida.' }, { status: 400 });
         }
+        const paymentType: 'deposit' | 'full' = body.paymentType === 'full' ? 'full' : 'deposit';
+
+        const parsedOrder = parseOrderPayload(body.orderPayload);
+        if (parsedOrder.success === false) {
+            return NextResponse.json(
+                { error: `Datos de pedido inválidos: ${parsedOrder.details}` },
+                { status: 400 }
+            );
+        }
+        const orderPayload = parsedOrder.data;
 
         const supabase = createAdminClient();
 
-        // 1. Obtener y validar información de productos en BD
-        const productIds = [...new Set(orderPayload.items.map((i: any) => i.product_id))] as string[];
-        const variantIds = [...new Set(orderPayload.items.map((i: any) => i.variant_id).filter(Boolean))] as string[];
-        const sizeIds = [...new Set(orderPayload.items.map((i: any) => i.size_id).filter(Boolean))] as string[];
+        // 1. Precios reales y pertenencia/actividad de producto y variante desde la BD (nunca del cliente)
+        const { items: secureItems, products: dbProducts, subtotal: calculatedSubtotal } =
+            await priceOrderItems(supabase, orderPayload.items);
+        const productIds = dbProducts.map((p) => p.id);
 
-        const { data: dbProducts, error: prodError } = await supabase
-            .from('products')
-            .select('id, category_id, team_id')
-            .in('id', productIds);
-
-        if (prodError || !dbProducts) {
-            console.error('❌ [PixelPay initiate] Error en BD al consultar products:', prodError);
-            return NextResponse.json({ error: 'Error al verificar productos en la base de datos' }, { status: 500 });
-        }
-
-        const productMap = new Map(dbProducts.map((p: any) => [p.id, p]));
-
-        // 2. Obtener precios de variantes (en el catálogo el precio base vive en product_variants)
-        let dbVariants: { id: string; price: number }[] = [];
-        if (variantIds.length > 0) {
-            const { data: variants, error: varError } = await supabase
-                .from('product_variants')
-                .select('id, price')
-                .in('id', variantIds);
-
-            if (varError) {
-                console.error('❌ [PixelPay initiate] Error en BD al consultar product_variants:', varError);
-                return NextResponse.json({ error: 'Error al verificar variantes de productos' }, { status: 500 });
-            }
-            dbVariants = variants || [];
-        }
-        const variantMap = new Map(dbVariants.map((v: any) => [v.id, v]));
-
-        // Obtener recargos por talla si aplican
-        let sizeMap = new Map<string, number>();
-        if (sizeIds.length > 0) {
-            const { data: dbSizes, error: sizeError } = await supabase
-                .from('sizes')
-                .select('id, additional_cost')
-                .in('id', sizeIds);
-
-            if (!sizeError && dbSizes) {
-                sizeMap = new Map(dbSizes.map((s: any) => [s.id, Number(s.additional_cost || 0)]));
-            }
-        }
-
-        let calculatedSubtotal = 0;
-        const secureItems = orderPayload.items.map((item: any) => {
-            const product = productMap.get(item.product_id);
-            if (!product) throw new Error(`Producto no encontrado: ${item.product_id}`);
-
-            if (!item.variant_id) {
-                throw new Error(`Producto sin variante definida: ${item.product_id}`);
-            }
-
-            const variant = variantMap.get(item.variant_id);
-            if (!variant) throw new Error(`Variante no encontrada: ${item.variant_id}`);
-
-            const basePrice = Number(variant.price || 0);
-            const sizeSurcharge = item.size_id ? (sizeMap.get(item.size_id) || 0) : 0;
-            const unitPrice = basePrice + sizeSurcharge;
-
-            calculatedSubtotal += unitPrice * item.quantity;
-
-            return {
-                ...item,
-                unit_price: unitPrice,
-            };
-        });
-
-        // 3. Validar descuento si se proporcionó código
+        // 2. Validar descuento si se proporcionó código
         let discountAmount = 0;
         let discountCodeId: string | null = null;
         if (orderPayload.discount_code) {
@@ -136,7 +90,7 @@ export async function POST(req: NextRequest) {
                             productLeaguesMap.get(pl.product_id)!.add(pl.league_id);
                         }
 
-                        const productInfoMap = new Map(dbProducts.map((p: any) => [p.id, p]));
+                        const productInfoMap = new Map(dbProducts.map((p) => [p.id, p]));
                         const categoryScope: string[] = dc.category_ids ?? [];
                         const leagueScope: string[] = dc.league_ids ?? [];
                         const teamScope: string[] = dc.team_ids ?? [];
@@ -168,17 +122,17 @@ export async function POST(req: NextRequest) {
             orderPayload.shipping_municipality ?? ''
         );
         const effectiveSubtotal = calculatedSubtotal - discountAmount;
-        const total_amount = effectiveSubtotal + shippingCost;
+        let total_amount = effectiveSubtotal + shippingCost;
         const deposit_amount = total_amount * BUSINESS_LOGIC.ORDER.DEPOSIT_PERCENTAGE;
 
         // Monto a cobrar en PixelPay hoy
-        const chargeAmount = paymentType === 'full' ? total_amount : deposit_amount;
+        let chargeAmount = paymentType === 'full' ? total_amount : deposit_amount;
 
         if (chargeAmount <= 0) {
             return NextResponse.json({ error: 'Monto de orden inválido' }, { status: 400 });
         }
 
-        // 4. Crear orden atómicamente en Supabase
+        // 3. Crear orden atómicamente en Supabase
         const cleanUUID = (id: string | null | undefined) => (!id || id.trim() === '') ? null : id;
 
         const rpcOrderData = {
@@ -186,7 +140,8 @@ export async function POST(req: NextRequest) {
             deposit_amount,
             total_amount,
             discount_amount: discountAmount,
-            idempotency_key: orderPayload.idempotency_key || `pixelpay_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+            // Separada por pasarela y modalidad: no debe reutilizar un pedido por transferencia ni otro monto
+            idempotency_key: `pixelpay_${paymentType}_${orderPayload.idempotency_key}`,
             customer_name: orderPayload.customer_name,
             customer_email: orderPayload.customer_email,
             customer_phone: orderPayload.customer_phone,
@@ -195,7 +150,7 @@ export async function POST(req: NextRequest) {
             shipping_address: orderPayload.shipping_address,
         };
 
-        const rpcItems = secureItems.map((item: any) => ({
+        const rpcItems = secureItems.map((item) => ({
             product_id: cleanUUID(item.product_id),
             variant_id: cleanUUID(item.variant_id),
             size_id: cleanUUID(item.size_id),
@@ -238,16 +193,36 @@ export async function POST(req: NextRequest) {
         const orderNumber: string = rpcResult.order_number || orderId.slice(0, 8).toUpperCase();
         const siteUrl = SITE_URL.replace(/\/$/, '');
 
-        // 5. Construir URLs de retorno
-        const returnUrl = `${siteUrl}/checkout/done?orderId=${encodeURIComponent(orderNumber)}&fullOrderId=${encodeURIComponent(orderId)}&nombre=${encodeURIComponent(orderPayload.customer_name)}&total=${total_amount.toFixed(2)}&anticipo=${chargeAmount.toFixed(2)}&envio=${shippingCost.toFixed(2)}&metodo=tarjeta&status=success`;
+        // Pedido repetido (el cliente volvió atrás): se cobra lo que ya quedó registrado, no el nuevo cálculo
+        if (rpcResult.duplicate === true) {
+            const { data: registered, error: registeredErr } = await supabase
+                .from('payments')
+                .select('amount, status')
+                .eq('order_id', orderId)
+                .eq('provider', 'pixelpay')
+                .maybeSingle();
+
+            if (registeredErr) throw new Error(`Error consultando el cobro registrado: ${registeredErr.message}`);
+            if (!registered || registered.status !== 'pending') {
+                return NextResponse.json(
+                    { error: `El pedido #${orderNumber} ya fue registrado. Consulta su estado en Rastreo.` },
+                    { status: 409 }
+                );
+            }
+            chargeAmount = Number(registered.amount);
+            total_amount = Number(rpcResult.total);
+        }
+
+        // 4. Construir URLs de retorno (viajan a un tercero: sin datos personales del cliente)
+        const returnUrl = `${siteUrl}/checkout/done?orderId=${encodeURIComponent(orderNumber)}&fullOrderId=${encodeURIComponent(orderId)}&total=${total_amount.toFixed(2)}&anticipo=${chargeAmount.toFixed(2)}&envio=${shippingCost.toFixed(2)}&metodo=tarjeta&status=success`;
         const cancelUrl = `${siteUrl}/checkout?cancelled=1&orderId=${encodeURIComponent(orderNumber)}`;
         const callbackUrl = `${siteUrl}/api/checkout/pixelpay/webhook`;
 
-        // 6. Generar URL de Hosted Checkout PixelPay
+        // 5. Generar URL de Hosted Checkout PixelPay
         const redirectUrl = buildPixelPayHostedUrl({
             orderId: orderNumber,
             amount: chargeAmount,
-            currency: 'HNL',
+            currency: ORDER_CURRENCY,
             customer: {
                 name: orderPayload.customer_name,
                 email: orderPayload.customer_email,
@@ -274,10 +249,13 @@ export async function POST(req: NextRequest) {
             redirect_url: redirectUrl,
         });
 
-    } catch (err: any) {
+    } catch (err: unknown) {
+        if (err instanceof OrderItemsError) {
+            return NextResponse.json({ error: err.message }, { status: err.status });
+        }
         console.error('❌ [PixelPay initiate] Error inesperado:', err);
         return NextResponse.json(
-            { error: err.message || 'Error al iniciar sesión de pago con PixelPay' },
+            { error: 'Error al iniciar sesión de pago con PixelPay' },
             { status: 500 }
         );
     }

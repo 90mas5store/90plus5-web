@@ -2,20 +2,17 @@ import Link from 'next/link';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fetchBankAccounts, isCardPaymentAvailable } from '@/lib/config/banks.server';
 import OrderPaymentCenter from '@/components/pagar/OrderPaymentCenter';
+import { parseOrderCode } from '@/lib/orders/orderCode';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const FULL_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HEX_PREFIX_REGEX = /^[0-9a-f]{4,8}$/i;
 const VERIFIED_STATUSES = new Set(['verified', 'succeeded', 'completed']);
 
 export default async function PagarPedidoPage({ params }: { params: { orderId: string } }) {
-    const rawId = decodeURIComponent(params.orderId || '').trim().replace(/^#/, '');
-    const isFullUuid = FULL_UUID_REGEX.test(rawId);
-    const cleanPrefix = rawId.toLowerCase().replace(/-/g, '').slice(0, 8);
+    const orderCode = parseOrderCode(decodeURIComponent(params.orderId || ''));
 
-    if (!isFullUuid && !HEX_PREFIX_REGEX.test(cleanPrefix)) {
+    if (!orderCode) {
         return (
             <div className="min-h-dvh bg-[#07080a] text-white flex items-center justify-center px-4 pt-24 pb-20">
                 <div className="max-w-md w-full text-center space-y-4 p-6 rounded-3xl bg-[#0a0c10]/85 border border-white/[0.08]">
@@ -56,14 +53,10 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
             )
         `);
 
-    if (isFullUuid) {
-        query = query.eq('id', rawId.toLowerCase());
+    if (orderCode.kind === 'uuid') {
+        query = query.eq('id', orderCode.id);
     } else {
-        const paddedMin = cleanPrefix.padEnd(8, '0');
-        const paddedMax = cleanPrefix.padEnd(8, 'f');
-        query = query
-            .gte('id', `${paddedMin}-0000-0000-0000-000000000000`)
-            .lte('id', `${paddedMax}-ffff-ffff-ffff-ffffffffffff`);
+        query = query.gte('id', orderCode.minId).lte('id', orderCode.maxId);
     }
 
     const [{ data: orders }, bankAccounts, cardPaymentEnabled] = await Promise.all([
