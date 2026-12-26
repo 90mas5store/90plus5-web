@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { checkRateLimit } from '@/lib/rateLimit'
 import { registerPaymentSchema, updateOrderItemPriceSchema, updateOrderShippingCostSchema } from '@/lib/validations'
 import { resolveDbPaymentType } from '@/lib/payments/paymentType'
+import { getVariantCost, VARIANT_COST_SELECT } from '@/lib/catalog/variantCost'
 
 // Estados válidos en el sistema (incluyendo legacy para compatibilidad)
 const ALLOWED_STATUSES = [
@@ -573,7 +574,7 @@ export async function updateOrderItemPriceAction(input: {
                     unit_price,
                     unit_cost,
                     item_label,
-                    product_variants (cost),
+                    product_variants (${VARIANT_COST_SELECT}),
                     products (name, teams (name))
                 )
             `)
@@ -593,7 +594,7 @@ export async function updateOrderItemPriceAction(input: {
                         id,
                         quantity,
                         unit_price,
-                        product_variants (cost),
+                        product_variants (${VARIANT_COST_SELECT}),
                         products (name, teams (name))
                     )
                 `)
@@ -629,7 +630,7 @@ export async function updateOrderItemPriceAction(input: {
             ? targetItem.product_variants[0]
             : targetItem.product_variants;
         const oldStoredCost = targetItem.unit_cost == null ? null : Number(targetItem.unit_cost);
-        const oldEffectiveCost = oldStoredCost ?? (rawVariant?.cost == null ? null : Number(rawVariant.cost));
+        const oldEffectiveCost = oldStoredCost ?? getVariantCost(rawVariant);
         const normalizedNewCost = unitCost == null ? null : Math.round(unitCost * 100) / 100;
 
         const costChanged =

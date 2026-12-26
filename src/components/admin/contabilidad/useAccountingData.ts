@@ -16,6 +16,7 @@ import {
     parseBankFromNotes,
     VERIFIED,
 } from './accountingUtils';
+import { getVariantCost } from '@/lib/catalog/variantCost';
 
 export function useAccountingData() {
     const [preset, setPreset] = useState<PresetKey>('30d');
@@ -138,7 +139,7 @@ export function useAccountingData() {
                 const key = team ? `${team} — ${pname}` : pname;
                 if (!map[key]) map[key] = { units: 0, revenue: 0, cost: 0, profit: 0 };
                 const rev = (item.unit_price ?? 0) * item.quantity;
-                const unitCost = item.unit_cost ?? item.product_variants?.cost ?? 0;
+                const unitCost = item.unit_cost ?? getVariantCost(item.product_variants) ?? 0;
                 const cost = Number(unitCost) * item.quantity;
                 map[key].units += item.quantity;
                 map[key].revenue += rev;

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { VARIANT_COST_SELECT } from '@/lib/catalog/variantCost';
 import { notFound } from 'next/navigation';
 import OrderDetailWorkspace from '@/components/admin/orders/detail/OrderDetailWorkspace';
 import type {
@@ -21,7 +22,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                 order_items (
                     *,
                     products (name, image_url, teams(name)),
-                    product_variants(version, cost),
+                    product_variants(version, ${VARIANT_COST_SELECT}),
                     sizes(label),
                     patches(name),
                     players(name, number)

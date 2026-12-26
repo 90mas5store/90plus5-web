@@ -7,6 +7,12 @@ import {
 } from '@/app/admin/actions';
 import { generateUniqueSlug } from '@/lib/utils/slug';
 import {
+    getVariantCost,
+    saveVariantCost,
+    VARIANT_COST_SELECT,
+    type WithVariantCost,
+} from '@/lib/catalog/variantCost';
+import {
     AdminVariant,
     AdminPlayer,
     AdminProductFormData,
@@ -174,7 +180,7 @@ export async function fetchProductForEdit(supabase: SupabaseClient, id: string):
         .from('products')
         .select(`
             *,
-            product_variants(*),
+            product_variants(*, ${VARIANT_COST_SELECT}),
             product_leagues(league_id),
             product_images(id, image_url, sort_order)
         `)
@@ -251,16 +257,15 @@ export async function fetchProductForEdit(supabase: SupabaseClient, id: string):
             id: string;
             version: string;
             price: number;
-            cost?: number;
             active: boolean;
             original_price?: number;
             active_original_price?: boolean;
-        }) => ({
+        } & WithVariantCost) => ({
             id: v.id,
             tempId: v.id,
             version: v.version,
             price: v.price,
-            cost: v.cost || 0,
+            cost: getVariantCost(v) ?? 0,
             active: v.active,
             original_price: v.original_price || 0,
             active_original_price: v.active_original_price || false,
@@ -419,7 +424,6 @@ export async function saveProductChanges(
                 .update({
                     version: v.version,
                     price: v.price,
-                    cost: v.cost,
                     active: v.active,
                     original_price: v.original_price,
                     active_original_price: v.active_original_price,
@@ -432,7 +436,6 @@ export async function saveProductChanges(
                     product_id: id,
                     version: v.version,
                     price: v.price,
-                    cost: v.cost,
                     active: v.active,
                     original_price: v.original_price,
                     active_original_price: v.active_original_price,
@@ -445,6 +448,7 @@ export async function saveProductChanges(
         }
 
         if (variantId) {
+            await saveVariantCost(supabase, variantId, v.cost);
             await supabase.from('variant_sizes').delete().eq('variant_id', variantId);
             if (v.sizeIds.size > 0) {
                 const sizesPayload = Array.from(v.sizeIds).map((sid) => ({
@@ -595,7 +599,6 @@ export async function createProduct(
                 product_id: createdId,
                 version: v.version,
                 price: v.price,
-                cost: v.cost,
                 active: v.active,
                 original_price: v.original_price,
                 active_original_price: v.active_original_price,
@@ -604,6 +607,8 @@ export async function createProduct(
             .single();
 
         if (inError) throw inError;
+
+        await saveVariantCost(supabase, newV.id, v.cost);
 
         if (newV && newV.id && v.sizeIds.size > 0) {
             const sizesPayload = Array.from(v.sizeIds).map((sid) => ({

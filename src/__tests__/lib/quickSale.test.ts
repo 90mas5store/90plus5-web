@@ -56,7 +56,7 @@ describe('Venta rápida (entrega inmediata)', () => {
         expect(resolveSaleTimestamp('2026-12-10', now)).toBe('2026-12-10T18:00:00.000Z');
     });
 
-    it('prioriza unit_cost congelado sobre product_variants.cost en Contabilidad', () => {
+    it('prioriza unit_cost congelado sobre el costo de catálogo en Contabilidad', () => {
         const metrics = computeMetrics({
             id: '11111111-1111-4111-8111-111111111111',
             created_at: '2026-12-17T18:00:00.000Z',

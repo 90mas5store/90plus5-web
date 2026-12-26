@@ -5,6 +5,12 @@ import { getAdminUser } from '@/lib/auth/getAdminUser';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { quickSaleSchema, type QuickSaleInput } from '@/lib/validations';
 import { resolveDbPaymentType } from '@/lib/payments/paymentType';
+import {
+    fetchVariantCosts,
+    getVariantCost,
+    VARIANT_COST_SELECT,
+    type WithVariantCost,
+} from '@/lib/catalog/variantCost';
 import { computeQuickSaleTotals, resolveSaleTimestamp } from '@/lib/sales/quickSale';
 import { getSalesChannelLabel, QUICK_SALE_DELIVERY_STATUSES } from '@/lib/config/salesChannels';
 
@@ -38,10 +44,9 @@ type RawVariant = {
     id: string;
     version: string | null;
     price: number | null;
-    cost: number | null;
     active: boolean | null;
     variant_sizes: RawVariantSize[] | null;
-};
+} & WithVariantCost;
 type RawProduct = {
     id: string;
     name: string;
@@ -73,7 +78,7 @@ export async function searchQuickSaleCatalogAction(term: string): Promise<{
                 id, name, image_url,
                 teams (name),
                 product_variants (
-                    id, version, price, cost, active,
+                    id, version, price, active, ${VARIANT_COST_SELECT},
                     variant_sizes ( active, sizes ( id, label, sort_order, additional_cost ) )
                 )
             `)
@@ -95,7 +100,7 @@ export async function searchQuickSaleCatalogAction(term: string): Promise<{
                     id: v.id,
                     version: v.version || 'Estándar',
                     price: Number(v.price) || 0,
-                    cost: v.cost == null ? null : Number(v.cost),
+                    cost: getVariantCost(v),
                     sizes: (v.variant_sizes || [])
                         .filter((vs) => vs.active !== false)
                         .map((vs) => one(vs.sizes))
@@ -133,15 +138,9 @@ export async function createQuickSaleAction(input: QuickSaleInput): Promise<{
 
         // 1. Validar productos del catálogo y completar costos faltantes desde la variante
         const variantIds = [...new Set(sale.items.map((i) => i.variant_id).filter(Boolean))] as string[];
-        const variantCostMap = new Map<string, number | null>();
-        if (variantIds.length > 0) {
-            const { data: variants, error: vErr } = await supabase
-                .from('product_variants')
-                .select('id, cost')
-                .in('id', variantIds);
-            if (vErr) return { success: false, error: 'Error validando productos: ' + vErr.message };
-            for (const v of variants || []) variantCostMap.set(v.id, v.cost == null ? null : Number(v.cost));
-        }
+        const variantCostMap = variantIds.length > 0
+            ? await fetchVariantCosts(supabase, variantIds)
+            : new Map<string, number | null>();
 
         const items = sale.items.map((i) => ({
             ...i,

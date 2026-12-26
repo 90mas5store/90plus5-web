@@ -1,6 +1,7 @@
 'use client';
 
 import { Pencil } from 'lucide-react';
+import { getVariantCost } from '@/lib/catalog/variantCost';
 import { OrderDetailItem, getItemDisplayName, isCancelledOrder } from './types';
 
 export interface OrderProductsCardProps {
@@ -53,7 +54,7 @@ export default function OrderProductsCard({
                     const dorsalName =
                         (item.personalization_type === 'player' ? item.players?.name : item.custom_name) || 'SIN NOMBRE';
 
-                    const effectiveCost = item.unit_cost ?? item.product_variants?.cost ?? null;
+                    const effectiveCost = item.unit_cost ?? getVariantCost(item.product_variants);
                     const specs = [
                         item.sizes?.label ? `Talla ${item.sizes.label}` : null,
                         item.product_variants?.version ? `Versión ${item.product_variants.version}` : null,
