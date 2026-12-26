@@ -639,6 +639,42 @@ export async function createProduct(
 }
 
 /**
+ * Crea una copia inactiva del producto con todo lo que se ve en el editor: versiones con costo y tallas,
+ * galería, ligas, parches y jugadores. No hereda el destacado, para no mover el orden de la portada.
+ */
+export async function duplicateProduct(
+    supabase: SupabaseClient,
+    id: string
+): Promise<{ id: string; slug: string }> {
+    const [source, playersRes] = await Promise.all([
+        fetchProductForEdit(supabase, id),
+        supabase.from('product_players').select('player_id, sort_order').eq('product_id', id),
+    ]);
+    if (playersRes.error) throw playersRes.error;
+
+    // createProduct ordena a los jugadores por su número: se conserva el orden del original
+    const teamPlayers: AdminPlayer[] = (playersRes.data ?? []).map((p) => ({
+        id: p.player_id,
+        name: '',
+        number: p.sort_order,
+        active: true,
+    }));
+
+    return createProduct(supabase, {
+        ...source,
+        teamPlayers,
+        formData: {
+            ...source.formData,
+            name: `${source.formData.name} (Copia)`,
+            slug: `${source.formData.slug || source.formData.name}-copia`,
+            active: false,
+            featured: false,
+            sort_order: 0,
+        },
+    });
+}
+
+/**
  * Elimina definitivamente un producto y sus dependencias (o lo mueve a Papelera si tiene pedidos históricos)
  */
 export async function deleteProductById(

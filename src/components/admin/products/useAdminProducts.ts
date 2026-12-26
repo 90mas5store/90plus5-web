@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import useToastMessage from '@/hooks/useToastMessage'
 import { useAdminRole } from '@/hooks/useAdminRole'
 import { setProductTrending, syncFeaturedOrderAction } from '@/app/admin/actions'
+import { duplicateProduct } from '@/components/admin/products/productAdminService'
 
 export type ProductView = {
     id: string
@@ -217,65 +218,7 @@ export function useAdminProducts() {
     const handleDuplicate = async (product: ProductView) => {
         setDuplicating(product.id)
         try {
-            const { data: fullProduct, error: fetchErr } = await supabase
-                .from('products')
-                .select('*, product_variants(*), product_audience(*), product_patches(*), product_players(*)')
-                .eq('id', product.id)
-                .single()
-            if (fetchErr || !fullProduct) throw fetchErr || new Error('No se encontró el producto')
-
-            const newSlug = `${fullProduct.slug || 'producto'}-copia-${Date.now().toString().slice(-4)}`
-            const { data: newProd, error: insertErr } = await supabase
-                .from('products')
-                .insert({
-                    name: `${fullProduct.name} (Copia)`,
-                    slug: newSlug,
-                    description: fullProduct.description,
-                    team_id: fullProduct.team_id,
-                    brand_id: fullProduct.brand_id,
-                    league_id: fullProduct.league_id,
-                    category_id: fullProduct.category_id,
-                    season: fullProduct.season,
-                    gender: fullProduct.gender,
-                    image_url: fullProduct.image_url,
-                    gallery_urls: fullProduct.gallery_urls,
-                    size_guide_type: fullProduct.size_guide_type,
-                    active: false,
-                })
-                .select('id')
-                .single()
-            if (insertErr || !newProd) throw insertErr
-
-            if (fullProduct.product_variants?.length) {
-                const variantsToInsert = fullProduct.product_variants.map((v: any) => ({
-                    product_id: newProd.id, version: v.version, price: v.price, cost_price: v.cost_price, size_list: v.size_list, active: v.active,
-                }))
-                await supabase.from('product_variants').insert(variantsToInsert)
-            }
-
-            if (fullProduct.product_audience?.length) {
-                const audienceToInsert = fullProduct.product_audience.map((a: any) => ({
-                    product_id: newProd.id, target: a.target,
-                }))
-                await supabase.from('product_audience').insert(audienceToInsert)
-            }
-
-            if (fullProduct.product_patches?.length) {
-                const patchesToInsert = fullProduct.product_patches.map((p: any) => ({
-                    product_id: newProd.id, patch_id: p.patch_id,
-                }))
-                await supabase.from('product_patches').insert(patchesToInsert)
-            }
-
-            if (fullProduct.product_players?.length) {
-                const playersToInsert = fullProduct.product_players.map((pp: any) => ({
-                    product_id: newProd.id,
-                    player_id: pp.player_id,
-                    sort_order: pp.sort_order ?? 0,
-                }))
-                await supabase.from('product_players').insert(playersToInsert)
-            }
-
+            await duplicateProduct(supabase, product.id)
             toast.success('Producto duplicado exitosamente (creado como inactivo)')
             fetchProducts()
         } catch (err: unknown) {
