@@ -96,12 +96,18 @@ export default function AdminUsersPage() {
         setIsDeleting(true);
 
         try {
-            const { error } = await supabase
+            // RLS solo deja borrar a un super_admin: sin permiso no hay error, solo 0 filas
+            const { data: removed, error } = await supabase
                 .from("admin_whitelist")
                 .delete()
-                .eq("id", deleteTarget);
+                .eq("id", deleteTarget)
+                .select("id");
 
             if (error) throw error;
+            if (!removed?.length) {
+                toast.error("Solo un Super Admin puede eliminar administradores");
+                return;
+            }
 
             toast.success("Administrador eliminado");
             setAdmins(admins.filter(a => a.id !== deleteTarget));

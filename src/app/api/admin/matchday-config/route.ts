@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { requireAdminApi } from '@/lib/auth/requireAdminApi';
 import type { ManualMatchdayStore } from '@/lib/matchdayStore';
 
 export async function POST(req: Request) {
+  const unauthorized = await requireAdminApi();
+  if (unauthorized) return unauthorized;
+
   try {
     const body = await req.json();
     const { teamId, is_matchday_active, matchday_opponent, matchday_score, matchday_period } = body;

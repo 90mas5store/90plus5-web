@@ -20,6 +20,8 @@ import {
 } from '@/lib/n1co/confirmOrder';
 import { isCardPaymentAvailable } from '@/lib/config/banks.server';
 import { resolveDbPaymentType } from '@/lib/payments/paymentType';
+import { parseOrderPayload } from '@/lib/orders/parseOrderPayload';
+import { OrderItemsError, priceOrderItems } from '@/lib/orders/priceOrderItems';
 
 export const dynamic = 'force-dynamic';
 
@@ -91,19 +93,17 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ success: false, error: 'Solicitud inválida.' }, { status: 400 });
         }
 
-        const { orderPayload, card, paymentType = 'deposit' } = body;
+        const { card, paymentType = 'deposit' } = body;
         const normalizedPaymentType: 'deposit' | 'full' = paymentType === 'full' ? 'full' : 'deposit';
 
-        if (!orderPayload || !Array.isArray(orderPayload.items) || orderPayload.items.length === 0) {
-            return NextResponse.json({ success: false, error: 'El carrito está vacío.' }, { status: 400 });
-        }
-
-        if (!orderPayload.customer_name || !orderPayload.customer_email || !orderPayload.customer_phone) {
+        const parsedOrder = parseOrderPayload(body.orderPayload);
+        if (parsedOrder.success === false) {
             return NextResponse.json(
-                { success: false, error: 'Completa tus datos de contacto antes de pagar.' },
+                { success: false, error: `Datos de pedido inválidos: ${parsedOrder.details}` },
                 { status: 400 }
             );
         }
+        const orderPayload = parsedOrder.data;
 
         const cardValidation = validateCardInput(card);
         if (cardValidation.valid === false) {
@@ -112,85 +112,11 @@ export async function POST(req: NextRequest) {
 
         const supabase = createAdminClient();
 
-        // 1. Verificar productos, variantes y tallas en base de datos (nunca confiar en precios del cliente)
-        const productIds = [...new Set(orderPayload.items.map((i: { product_id: string }) => i.product_id))] as string[];
-        const variantIds = [...new Set(orderPayload.items.map((i: { variant_id?: string }) => i.variant_id).filter(Boolean))] as string[];
-        const sizeIds = [...new Set(orderPayload.items.map((i: { size_id?: string }) => i.size_id).filter(Boolean))] as string[];
-
-        const { data: dbProducts, error: prodError } = await supabase
-            .from('products')
-            .select('id, category_id, team_id')
-            .in('id', productIds);
-
-        if (prodError || !dbProducts) {
-            console.error('❌ [n1co charge] Error consultando products:', prodError);
-            return NextResponse.json(
-                { success: false, error: 'Error al verificar productos en la base de datos.' },
-                { status: 500 }
-            );
-        }
+        // 1. Precios reales y pertenencia/actividad de producto y variante desde la BD (nunca del cliente)
+        const { items: secureItems, products: dbProducts, subtotal: calculatedSubtotal } =
+            await priceOrderItems(supabase, orderPayload.items);
+        const productIds = dbProducts.map((p) => p.id);
         const productMap = new Map(dbProducts.map((p) => [p.id, p]));
-
-        let dbVariants: { id: string; price: number }[] = [];
-        if (variantIds.length > 0) {
-            const { data: variants, error: varError } = await supabase
-                .from('product_variants')
-                .select('id, price')
-                .in('id', variantIds);
-
-            if (varError) {
-                console.error('❌ [n1co charge] Error consultando product_variants:', varError);
-                return NextResponse.json(
-                    { success: false, error: 'Error al verificar variantes de productos.' },
-                    { status: 500 }
-                );
-            }
-            dbVariants = variants || [];
-        }
-        const variantMap = new Map(dbVariants.map((v) => [v.id, v]));
-
-        let sizeMap = new Map<string, number>();
-        if (sizeIds.length > 0) {
-            const { data: dbSizes, error: sizeError } = await supabase
-                .from('sizes')
-                .select('id, additional_cost')
-                .in('id', sizeIds);
-            if (!sizeError && dbSizes) {
-                sizeMap = new Map(dbSizes.map((s) => [s.id, Number(s.additional_cost || 0)]));
-            }
-        }
-
-        let calculatedSubtotal = 0;
-        const secureItems = orderPayload.items.map((item: {
-            product_id: string;
-            variant_id?: string | null;
-            size_id?: string | null;
-            patch_id?: string | null;
-            quantity: number;
-            personalization_type?: string;
-            player_id?: string | null;
-            custom_number?: number | string | null;
-            custom_name?: string | null;
-        }) => {
-            const product = productMap.get(item.product_id);
-            if (!product) throw new Error(`Producto no encontrado: ${item.product_id}`);
-            if (!item.variant_id) throw new Error(`Producto sin variante definida: ${item.product_id}`);
-
-            const variant = variantMap.get(item.variant_id);
-            if (!variant) throw new Error(`Variante no encontrada: ${item.variant_id}`);
-
-            const quantity = Math.max(1, Number(item.quantity) || 1);
-            const basePrice = Number(variant.price || 0);
-            const sizeSurcharge = item.size_id ? (sizeMap.get(item.size_id) || 0) : 0;
-            const unitPrice = basePrice + sizeSurcharge;
-
-            calculatedSubtotal += unitPrice * quantity;
-            return {
-                ...item,
-                quantity,
-                unit_price: unitPrice,
-            };
-        });
 
         // 2. Validar cupón de descuento si aplica
         let discountAmount = 0;
@@ -313,18 +239,7 @@ export async function POST(req: NextRequest) {
             shipping_address: orderPayload.shipping_address,
         };
 
-        const rpcItems = secureItems.map((item: {
-            product_id: string;
-            variant_id?: string | null;
-            size_id?: string | null;
-            patch_id?: string | null;
-            quantity: number;
-            unit_price: number;
-            personalization_type?: string;
-            player_id?: string | null;
-            custom_number?: number | string | null;
-            custom_name?: string | null;
-        }) => ({
+        const rpcItems = secureItems.map((item) => ({
             product_id: cleanUUID(item.product_id),
             variant_id: cleanUUID(item.variant_id),
             size_id: cleanUUID(item.size_id),
@@ -454,6 +369,10 @@ export async function POST(req: NextRequest) {
             { status: 402 }
         );
     } catch (err: unknown) {
+        if (err instanceof OrderItemsError) {
+            return NextResponse.json({ success: false, error: err.message }, { status: err.status });
+        }
+
         if (err instanceof N1coApiError) {
             console.warn('⚠️ [n1co charge] Error de pasarela:', { status: err.status, code: err.code, message: err.message });
             return NextResponse.json(

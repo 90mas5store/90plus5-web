@@ -32,6 +32,7 @@ import {
 } from '@/components/checkout/N1coCardForm';
 import { trackPurchaseOnce } from '@/components/analytics/AnalyticsTracker';
 import { buttonClass } from '@/lib/ui/button';
+import { rememberCheckoutCustomerName } from '@/lib/checkout/customerName';
 
 interface N1co3DSState {
     challengeToken: string;
@@ -460,6 +461,7 @@ export default function CheckoutPage() {
                     throw new Error(result.error || 'No se pudo iniciar el cobro con tarjeta vía PixelPay');
                 }
 
+                rememberCheckoutCustomerName(formData.nombre);
                 setOrderSuccess(true);
                 clearCart();
                 toastMsg.celebrate('¡Conectando con PixelPay!');

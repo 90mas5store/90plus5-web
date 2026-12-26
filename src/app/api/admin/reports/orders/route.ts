@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { requireAdminApi } from '@/lib/auth/requireAdminApi'
 
 // 🛡️ A6 FIX: Sanitizar valores para prevenir inyección CSV/Excel
 // Valores que empiezan con =, +, -, @ pueden ejecutar fórmulas en Excel/Sheets
@@ -34,14 +35,11 @@ function sanitizeOrderForExport(order: Record<string, unknown>): Record<string, 
 }
 
 export async function GET(request: NextRequest) {
+    const unauthorized = await requireAdminApi()
+    if (unauthorized) return unauthorized
+
     try {
         const supabase = await createClient()
-
-        // 🔐 Verificar autenticación
-        const { data: { user }, error: authError } = await supabase.auth.getUser()
-        if (authError || !user) {
-            return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
-        }
 
         // Obtener parámetros de la URL
         const searchParams = request.nextUrl.searchParams

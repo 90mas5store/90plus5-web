@@ -1,17 +1,28 @@
 /**
  * PixelPay Configuration
- * 
- * Default sandbox credentials from PixelPay official documentation:
- * Key: 1234567890
- * Secret: @s4ndb0x-abcd-1234-n1l4-p1x3l
- * 
- * In production, configure PIXELPAY_KEY and PIXELPAY_SECRET in .env.local / Vercel.
+ *
+ * En producción son obligatorias PIXELPAY_KEY, PIXELPAY_SECRET y PIXELPAY_ENV=live.
+ * Las credenciales sandbox son públicas (documentación oficial de PixelPay): cualquiera puede
+ * firmar con ellas, por lo que solo se aceptan fuera de producción.
  */
 
+export interface PixelPayCredentials {
+    key: string;
+    secret: string;
+}
+
+export const PIXELPAY_SANDBOX_CREDENTIALS: Readonly<PixelPayCredentials> = {
+    key: '1234567890',
+    secret: '@s4ndb0x-abcd-1234-n1l4-p1x3l',
+};
+
+function isLiveEnv(): boolean {
+    const env = (process.env.PIXELPAY_ENV || '').trim().toLowerCase();
+    return env === 'live' || env === 'production';
+}
+
 export const PIXELPAY_CONFIG = {
-    key: process.env.PIXELPAY_KEY || '1234567890',
-    secret: process.env.PIXELPAY_SECRET || '@s4ndb0x-abcd-1234-n1l4-p1x3l',
-    env: (process.env.PIXELPAY_ENV || 'sandbox').toLowerCase() as 'sandbox' | 'live' | 'production',
+    env: (process.env.PIXELPAY_ENV || 'sandbox').trim().toLowerCase() as 'sandbox' | 'live' | 'production',
     
     // Hosted Checkout Endpoints
     sandboxEndpoint: 'https://pixelpay.app/api/v2/transaction/hosted/sandbox',
@@ -22,15 +33,30 @@ export const PIXELPAY_CONFIG = {
     appUrl: process.env.PIXELPAY_APP_URL || '',
 
     // Status / Direct API Endpoint
-    apiEndpoint: process.env.PIXELPAY_ENV === 'live' || process.env.PIXELPAY_ENV === 'production'
+    apiEndpoint: isLiveEnv()
         ? 'https://pixelpay.app'
         : 'https://pixelpay.dev',
 };
 
+/**
+ * Devuelve las credenciales utilizables o `null` si no las hay (falla cerrado).
+ * En producción rechaza las credenciales sandbox públicas y el ambiente sandbox,
+ * donde una tarjeta de prueba generaría un callback "paid" válido.
+ */
+export function getPixelPayCredentials(): PixelPayCredentials | null {
+    const key = (process.env.PIXELPAY_KEY || '').trim();
+    const secret = (process.env.PIXELPAY_SECRET || '').trim();
+
+    if (process.env.NODE_ENV === 'production') {
+        const usesSandbox =
+            key === PIXELPAY_SANDBOX_CREDENTIALS.key || secret === PIXELPAY_SANDBOX_CREDENTIALS.secret;
+        return key && secret && isLiveEnv() && !usesSandbox ? { key, secret } : null;
+    }
+
+    if (!key && !secret) return { ...PIXELPAY_SANDBOX_CREDENTIALS };
+    return key && secret ? { key, secret } : null;
+}
+
 export function isPixelPayConfigured(): boolean {
-    return Boolean(
-        process.env.PIXELPAY_KEY && 
-        process.env.PIXELPAY_SECRET && 
-        process.env.PIXELPAY_KEY !== '1234567890'
-    );
+    return getPixelPayCredentials() !== null;
 }

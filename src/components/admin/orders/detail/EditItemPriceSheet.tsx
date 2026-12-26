@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { motion, AnimatePresence, useReducedMotion } from '@/lib/motion';
 import Portal from '@/components/ui/Portal';
 import { updateOrderItemPriceAction } from '@/app/admin/actions';
+import { getVariantCost } from '@/lib/catalog/variantCost';
 import { OrderDetailItem, getItemDisplayName } from './types';
 
 export interface EditItemPriceSheetProps {
@@ -36,7 +37,7 @@ export default function EditItemPriceSheet({
     useEffect(() => {
         if (isOpen && item) {
             setUnitPriceInput(String(Number(item.unit_price) || 0));
-            const initialCost = item.unit_cost ?? item.product_variants?.cost ?? null;
+            const initialCost = item.unit_cost ?? getVariantCost(item.product_variants);
             setUnitCostInput(initialCost != null ? String(Number(initialCost)) : '');
             setReason('');
         }
@@ -55,7 +56,7 @@ export default function EditItemPriceSheet({
 
     const currentUnitPrice = Number(item.unit_price) || 0;
     const currentStoredCost = item.unit_cost == null ? null : Number(item.unit_cost);
-    const catalogVariantCost = item.product_variants?.cost == null ? null : Number(item.product_variants.cost);
+    const catalogVariantCost = getVariantCost(item.product_variants);
     const initialDisplayedCost = currentStoredCost ?? catalogVariantCost;
     const quantity = Number(item.quantity) || 1;
     const parsedNewPrice = unitPriceInput === '' ? NaN : parseFloat(unitPriceInput);

@@ -1,7 +1,7 @@
 'use server'
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
+import { getAdminUser } from '@/lib/auth/getAdminUser'
 import { revalidatePath } from 'next/cache'
 import { discountCodeAdminSchema } from '@/lib/validations'
 
@@ -17,10 +17,9 @@ interface DiscountCodeData {
     active?: boolean
 }
 
-async function getAuthUser() {
-    const supabase = await createClient()
-    const { data: { user }, error } = await supabase.auth.getUser()
-    if (error || !user) throw new Error('Unauthorized')
+async function requireAdminUser() {
+    const user = await getAdminUser()
+    if (!user) throw new Error('Unauthorized')
     return user
 }
 
@@ -31,7 +30,7 @@ export async function createDiscountCode(data: DiscountCodeData) {
     }
 
     const validData = parseResult.data;
-    const user = await getAuthUser()
+    const user = await requireAdminUser()
     const supabase = createAdminClient()
 
     const { error } = await supabase
@@ -55,7 +54,7 @@ export async function createDiscountCode(data: DiscountCodeData) {
 }
 
 export async function updateDiscountCode(id: string, data: Partial<DiscountCodeData>) {
-    await getAuthUser()
+    await requireAdminUser()
     const supabase = createAdminClient()
 
     const updatePayload: Record<string, unknown> = { updated_at: new Date().toISOString() }
@@ -80,7 +79,7 @@ export async function updateDiscountCode(id: string, data: Partial<DiscountCodeD
 }
 
 export async function toggleDiscountCode(id: string, active: boolean) {
-    await getAuthUser()
+    await requireAdminUser()
     const supabase = createAdminClient()
 
     const { error } = await supabase
@@ -94,7 +93,7 @@ export async function toggleDiscountCode(id: string, active: boolean) {
 }
 
 export async function deleteDiscountCode(id: string) {
-    await getAuthUser()
+    await requireAdminUser()
     const supabase = createAdminClient()
 
     const { error } = await supabase
@@ -114,7 +113,7 @@ export async function sendVipCouponEmail(data: {
     discountPct: number
     totalJerseys: number
 }) {
-    await getAuthUser()
+    await requireAdminUser()
     const { sendVipRewardEmail } = await import('@/lib/email')
     return await sendVipRewardEmail(data)
 }

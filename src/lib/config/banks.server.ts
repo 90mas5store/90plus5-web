@@ -6,6 +6,7 @@ import {
     BankAccountRecord,
     PaymentMethodRecord
 } from './banks';
+import { isPixelPayConfigured } from '@/lib/pixelpay/config';
 
 /**
  * Obtiene las cuentas bancarias activas desde Supabase (Server-side only).
@@ -87,16 +88,25 @@ export async function fetchPaymentMethods(): Promise<PaymentMethodRecord[]> {
     }
 }
 
-/**
- * Verifica si el pago con tarjeta está habilitado tanto por configuración de entorno
- * como en el panel Admin (Settings > Formas de Pago: activo y no en "Próximamente").
- */
-export async function isCardPaymentAvailable(): Promise<boolean> {
-    if (process.env.NEXT_PUBLIC_ENABLE_N1CO !== 'true') {
-        return false;
-    }
+/** Forma de pago "tarjeta" activa en el panel Admin y sin marcar como "Próximamente". */
+async function isCardMethodActive(): Promise<boolean> {
     const methods = await fetchPaymentMethods();
     const cardMethod = methods.find(m => m.code === 'tarjeta' || m.type === 'tarjeta');
     if (!cardMethod) return false;
     return Boolean(cardMethod.active && !cardMethod.is_coming_soon);
+}
+
+/**
+ * Verifica si el pago con tarjeta (n1co) está habilitado tanto por configuración de entorno
+ * como en el panel Admin (Settings > Formas de Pago: activo y no en "Próximamente").
+ */
+export async function isCardPaymentAvailable(): Promise<boolean> {
+    return process.env.NEXT_PUBLIC_ENABLE_N1CO === 'true' && isCardMethodActive();
+}
+
+/**
+ * Igual que `isCardPaymentAvailable`, para PixelPay: exige además credenciales propias configuradas.
+ */
+export async function isPixelPayPaymentAvailable(): Promise<boolean> {
+    return process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true' && isPixelPayConfigured() && isCardMethodActive();
 }
