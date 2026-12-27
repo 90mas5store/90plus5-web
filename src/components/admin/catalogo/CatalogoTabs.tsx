@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Shield, Trophy, Tag, Bookmark, Scissors, Search } from 'lucide-react';
+import { Shield, Trophy, Tag, Bookmark, Scissors, Search, FileText, ListOrdered } from 'lucide-react';
 import { CatalogoTab, CatalogoTabItem } from './types';
 
 export const CATALOGO_TABS: CatalogoTabItem[] = [
@@ -40,6 +40,18 @@ export const CATALOGO_TABS: CatalogoTabItem[] = [
         label: 'Búsqueda y Alias',
         description: 'Apodos de clubes y atajos del buscador',
         icon: Search,
+    },
+    {
+        key: 'textos',
+        label: 'Textos y Nombres',
+        description: 'Descripciones y detalles de la ficha',
+        icon: FileText,
+    },
+    {
+        key: 'orden',
+        label: 'Orden',
+        description: 'Equipos prioritarios y primeros lugares',
+        icon: ListOrdered,
     },
 ];
 

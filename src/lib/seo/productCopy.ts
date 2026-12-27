@@ -73,7 +73,7 @@ export function buildProductDescription(product: ProductCopyInput, policy: Order
             prices.length ? `, desde ${formatPrice(Math.min(...prices))}` : ''
         }.`,
         `Se encarga en línea y llega en ${formatLeadTime(policy)}, con envíos a todo ${SITE_CONFIG.country}.`,
-        product.allows_customization ? 'Puedes personalizarla con nombre y número.' : '',
+        product.allows_customization ? 'Podés personalizarla con nombre y número.' : '',
     ]
         .filter(Boolean)
         .join(' ');

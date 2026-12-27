@@ -12,6 +12,8 @@ import LeaguesPage from '@/app/admin/(dashboard)/ligas/page';
 import CategoriesPage from '@/app/admin/(dashboard)/categorias/page';
 import BrandsPage from '@/app/admin/(dashboard)/marcas/page';
 import EstilosPage from '@/app/admin/(dashboard)/estilos/page';
+import ProductTextsTab from '@/components/admin/catalogo/ProductTextsTab';
+import CatalogRankingTab from '@/components/admin/catalogo/CatalogRankingTab';
 import SearchAliasesManager from '@/components/admin/catalogo/SearchAliasesManager';
 
 function CatalogoContent() {
@@ -50,6 +52,8 @@ function CatalogoContent() {
                 {activeTab === 'marcas' && <BrandsPage />}
                 {activeTab === 'estilos' && <EstilosPage />}
                 {activeTab === 'busqueda' && <SearchAliasesManager />}
+                {activeTab === 'textos' && <ProductTextsTab />}
+                {activeTab === 'orden' && <CatalogRankingTab />}
             </div>
         </div>
     );

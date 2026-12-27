@@ -1,3 +1,4 @@
+import { kitSearchAliases } from '@/lib/products/kitNames';
 import { Product, Category, League } from '@/lib/types';
 import { QuickClub } from '@/types/search';
 import { SearchablePlayer } from '@/lib/api';
@@ -299,7 +300,10 @@ export function buildSearchIndex(input: BuildSearchIndexInput): SearchIndex {
             for (const t of f.tokens) attributeTokens.add(t);
             for (const st of f.stems) attributeStems.add(st);
         }
-        const matchedSynonyms = matchSynonymsForTokens(attributeTokens, attributeStems);
+        const matchedSynonyms = [
+            ...matchSynonymsForTokens(attributeTokens, attributeStems),
+            ...kitSearchAliases(p.modelo || ''),
+        ];
         const fields =
             matchedSynonyms.length > 0
                 ? [...baseFields, makeField('synonym', FIELD_WEIGHTS.synonym, matchedSynonyms)]

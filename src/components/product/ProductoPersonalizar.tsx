@@ -22,11 +22,13 @@ import ProductEditorialFooter from '@/components/product/ProductEditorialFooter'
 import StickyMobileBuyBar from '@/components/product/StickyMobileBuyBar';
 import RelatedProductsSection from '@/components/product/RelatedProductsSection';
 import { trackMetaViewContent } from '@/lib/analytics/metaPixel';
+import type { ProductDetail } from '@/lib/config/productDetails';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
 
 interface ProductoPersonalizarProps {
     product: CustomizerProduct;
     opciones: ProductOptionsState;
+    detalles: ProductDetail[];
     /** A dónde lleva "Volver" si el cliente entró directo a la ficha. */
     backHref: string;
     breadcrumb?: React.ReactNode;
@@ -36,6 +38,7 @@ interface ProductoPersonalizarProps {
 export default function ProductoPersonalizar({
     product,
     opciones,
+    detalles,
     backHref,
     breadcrumb,
     initialRelated = [],
@@ -204,6 +207,7 @@ export default function ProductoPersonalizar({
                         <div className="hidden lg:block">
                             <ProductEditorialFooter
                                 descripcion={producto.descripcion}
+                                detalles={detalles}
                                 isShoe={isShoe}
                             />
                         </div>
@@ -274,6 +278,7 @@ export default function ProductoPersonalizar({
                 <div className="mt-4 lg:hidden">
                     <ProductEditorialFooter
                         descripcion={producto.descripcion}
+                        detalles={detalles}
                         isShoe={isShoe}
                     />
                 </div>

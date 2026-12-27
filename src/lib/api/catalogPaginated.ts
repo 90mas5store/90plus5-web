@@ -106,6 +106,7 @@ export async function getCatalogPaginated(
         priceMin,
         priceMax,
         topSellerIds = [],
+        rankedIds = [],
         season,
         size,
         version,
@@ -119,7 +120,7 @@ export async function getCatalogPaginated(
 
     const isClient = typeof window !== 'undefined';
     const cacheKey =
-        JSON.stringify({ ...params, searchSettings: undefined }) + '_v16_unified_search';
+        JSON.stringify({ ...params, searchSettings: undefined, rankedIds: undefined }) + '_v16_unified_search';
     const now = Date.now();
 
     if (isClient) {
@@ -316,9 +317,16 @@ export async function getCatalogPaginated(
 
     const needsPostSort = ['price_asc', 'price_desc', 'newest', 'top_sellers'].includes(sortBy);
 
+    // "Relevancia" usa el orden del servidor; lo que no esté en él va al final, alfabético
+    const rank = new Map(sortBy === 'relevance' ? rankedIds.map((id, index) => [id, index]) : []);
+    const rankOf = (id: string) => rank.get(id) ?? rank.size;
+
     const sortedMetadata = needsPostSort
         ? filteredMetadata
         : filteredMetadata.sort((a, b) => {
+              const rankCompare = rankOf(a.id) - rankOf(b.id);
+              if (rankCompare !== 0) return rankCompare;
+
               const teamsA = Array.isArray(a.teams) ? a.teams[0] : a.teams;
               const teamsB = Array.isArray(b.teams) ? b.teams[0] : b.teams;
               const brandsA = Array.isArray(a.brands) ? a.brands[0] : a.brands;

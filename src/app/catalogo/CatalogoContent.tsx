@@ -39,6 +39,7 @@ interface CatalogoContentProps {
     initialTotal?: number;
     initialSearchMeta?: SearchExecutionMeta;
     topSellerIds?: string[];
+    rankedIds?: string[];
     /** Texto de la página limpia (solo en /camisetas, /ligas, /categorias, /marcas) */
     seoContent?: CatalogSeoContent | null;
     /** Nombre real del equipo de la ruta limpia (/camisetas/{slug}), resuelto en el servidor */
@@ -51,6 +52,7 @@ export default function CatalogoContent({
     initialTotal = 0,
     initialSearchMeta,
     topSellerIds = [],
+    rankedIds,
     seoContent = null,
     routeTeam = null,
 }: CatalogoContentProps) {
@@ -133,6 +135,7 @@ export default function CatalogoContent({
         initialTotal,
         initialSearchMeta,
         topSellerIds,
+        rankedIds,
         queryParam,
         selectedCategoryObj,
         selectedLeagueObj,

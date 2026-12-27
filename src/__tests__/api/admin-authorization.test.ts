@@ -10,7 +10,7 @@ vi.mock('@/lib/supabase/server', () => ({
     createClient: async () => ({ auth: { getUser: mockGetUser }, rpc: mockRpc, from: mockFrom }),
 }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => mockCreateAdminClient() }));
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn, revalidateTag: vi.fn(), revalidatePath: vi.fn() }));
 
 import * as actions from '@/app/admin/actions';
 import * as discounts from '@/app/admin/discount-actions';
@@ -24,6 +24,8 @@ import { GET as shares } from '@/app/api/admin/reports/shares/route';
 import { GET as getBanks, POST as postBanks } from '@/app/api/admin/settings/bancos/route';
 import { GET as getPolicy, POST as postPolicy } from '@/app/api/admin/settings/order-policy/route';
 import { GET as getSocial, POST as postSocial } from '@/app/api/admin/settings/social/route';
+import { GET as getTexts, PATCH as patchTexts, POST as postTexts } from '@/app/api/admin/catalog/texts/route';
+import { GET as getRanking, POST as postRanking } from '@/app/api/admin/catalog/ranking/route';
 import { POST as postMatchday } from '@/app/api/admin/matchday-config/route';
 import { GET as trackOrder } from '@/app/api/orders/track/route';
 
@@ -71,6 +73,11 @@ const routes: [string, () => Promise<Response>][] = [
     ['settings/order-policy POST', () => postPolicy(post())],
     ['settings/social GET', () => getSocial()],
     ['settings/social POST', () => postSocial(post())],
+    ['catalog/texts GET', () => getTexts()],
+    ['catalog/texts POST', () => postTexts(post())],
+    ['catalog/texts PATCH', () => patchTexts(post())],
+    ['catalog/ranking GET', () => getRanking()],
+    ['catalog/ranking POST', () => postRanking(post())],
     ['reports/top-buyers', () => topBuyers(new NextRequest(url))],
     ['reports/best-sellers', () => bestSellers(new NextRequest(url))],
     ['reports/orders', () => ordersReport(new NextRequest(url))],
