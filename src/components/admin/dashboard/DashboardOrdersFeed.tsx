@@ -37,11 +37,11 @@ export default function DashboardOrdersFeed({ orders }: DashboardOrdersFeedProps
 
         let msg = `Hola ${name || ''}! Te saludamos de 90+5 Store sobre tu orden #${ref}.`;
         if (status === 'pending_payment_50') {
-            msg = `Hola ${name || ''}! Te saludamos de 90+5 Store sobre tu orden #${ref}. Nos gustaría confirmar si ya realizaste tu comprobante de anticipo del 50%.`;
+            msg = `Hola ${name || ''}! Te saludamos de 90+5 Store sobre tu orden #${ref}. Nos gustaría confirmar si ya realizaste tu comprobante de anticipo.`;
         } else if (status === 'deposit_paid' || status === 'payment_verified') {
             msg = `Hola ${name || ''}! Tu anticipo para la orden #${ref} está confirmado. Ya estamos gestionando tu pedido con el proveedor. ¡Te avisamos en cuanto llegue a Honduras!`;
         } else if (status === 'ready_for_delivery' || status === 'pending_second_payment') {
-            msg = `¡Buenas noticias ${name || ''}! Tu camiseta de la orden #${ref} ya está lista en Honduras. Para proceder con el despacho a tu dirección, puedes realizar el 50% restante.`;
+            msg = `¡Buenas noticias ${name || ''}! Tu camiseta de la orden #${ref} ya está lista en Honduras. Para proceder con el despacho a tu dirección, puedes pagar el saldo restante.`;
         }
 
         return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`;

@@ -24,6 +24,7 @@ import { buildProductDescription, buildProductSeoName } from '@/lib/seo/productC
 import { SEO } from '@/lib/config/site';
 import { SiblingColorOption } from '@/types/productCustomizer';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
+import { getOrderPolicy } from '@/lib/orderPolicySettings';
 
 // ISR: revalidate every hour, unknown slugs served on-demand and cached
 export const revalidate = 3600;
@@ -280,7 +281,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     const seoName = buildProductSeoName(data);
     const title = `${seoName} ${SEO.geoSuffix}`;
-    const description = buildProductDescription(data);
+    const description = buildProductDescription(data, await getOrderPolicy());
 
     // La foto del producto es la imagen al compartir; si no hay, buildMetadata usa la OG por defecto
     return buildMetadata({
@@ -302,7 +303,8 @@ export default async function ProductoPage({ params }: Props) {
     }
 
     const found = result as SupabaseProduct;
-    const productData: SupabaseProduct = { ...found, description: buildProductDescription(found) };
+    const policy = await getOrderPolicy();
+    const productData: SupabaseProduct = { ...found, description: buildProductDescription(found, policy) };
     const siblingIds = (productData.sibling_colors || []).map((s) => s.id);
 
     // 🔄 Relacionados: mismo equipo → misma liga → temporada (sin los otros colores del mismo modelo)
@@ -323,7 +325,7 @@ export default async function ProductoPage({ params }: Props) {
     const breadcrumbItems = buildProductTrail(productData, league, isShoe);
 
     // 🧠 Structured Data (JSON-LD) for Google Rich Results
-    const productJsonLd = buildProductJsonLd(productData, params.slug);
+    const productJsonLd = buildProductJsonLd(productData, params.slug, policy);
     const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems, `/producto/${productData.slug || params.slug}`);
 
     return (

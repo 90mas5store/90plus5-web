@@ -18,10 +18,3 @@ describe("BUSINESS_LOGIC.CONTACT.PHONE_REGEX", () => {
         expect(regex.test("")).toBe(false);
     });
 });
-
-describe("BUSINESS_LOGIC.ORDER", () => {
-    it("el porcentaje de anticipo es un valor entre 0 y 1", () => {
-        expect(BUSINESS_LOGIC.ORDER.DEPOSIT_PERCENTAGE).toBeGreaterThan(0);
-        expect(BUSINESS_LOGIC.ORDER.DEPOSIT_PERCENTAGE).toBeLessThanOrEqual(1);
-    });
-});

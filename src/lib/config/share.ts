@@ -14,8 +14,7 @@ export const SHARE_COPY = {
 /** Mensaje al compartir un producto con un amigo. */
 export const PRODUCT_SHARE_MESSAGE = `Encontré esto en ${SITE_CONFIG.nameShort}, está brutal`;
 
-/** Promoción que acompaña al compartir un partido. */
-export const MATCH_SHARE_PROMO = {
-    code: 'MATCHDAY',
-    discountLabel: '10% OFF',
-} as const;
+/** Cupón de día de partido. El porcentaje y su vigencia salen de la base de datos. */
+export const MATCH_PROMO_CODE = 'MATCHDAY';
+
+export const formatDiscountLabel = (discountPct: number) => `${discountPct}% OFF`;

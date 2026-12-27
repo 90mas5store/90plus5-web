@@ -14,7 +14,6 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 import * as actions from '@/app/admin/actions';
 import * as discounts from '@/app/admin/discount-actions';
-import * as payments from '@/app/admin/payment-actions';
 import * as quickSale from '@/app/admin/quick-sale-actions';
 import { getAdminUser } from '@/lib/auth/getAdminUser';
 import { GET as topBuyers } from '@/app/api/admin/reports/top-buyers/route';
@@ -23,6 +22,7 @@ import { GET as ordersReport } from '@/app/api/admin/reports/orders/route';
 import { GET as accounting } from '@/app/api/admin/reports/accounting/route';
 import { GET as shares } from '@/app/api/admin/reports/shares/route';
 import { GET as getBanks, POST as postBanks } from '@/app/api/admin/settings/bancos/route';
+import { GET as getPolicy, POST as postPolicy } from '@/app/api/admin/settings/order-policy/route';
 import { POST as postMatchday } from '@/app/api/admin/matchday-config/route';
 import { GET as trackOrder } from '@/app/api/orders/track/route';
 
@@ -51,14 +51,6 @@ const serverActions: [string, () => Promise<unknown>][] = [
     ['toggleDiscountCode', () => discounts.toggleDiscountCode(ID, true)],
     ['deleteDiscountCode', () => discounts.deleteDiscountCode(ID)],
     ['sendVipCouponEmail', () => discounts.sendVipCouponEmail({ customerName: 'x', customerEmail: 'x@example.com', couponCode: 'X', discountPct: 1, totalJerseys: 1 })],
-    ['getPaymentMethodsAdmin', () => payments.getPaymentMethodsAdmin()],
-    ['savePaymentMethod', () => payments.savePaymentMethod({})],
-    ['togglePaymentMethodStatus', () => payments.togglePaymentMethodStatus(ID, true, false)],
-    ['deletePaymentMethod', () => payments.deletePaymentMethod(ID)],
-    ['getBankAccountsAdmin', () => payments.getBankAccountsAdmin()],
-    ['saveBankAccount', () => payments.saveBankAccount({})],
-    ['toggleBankAccountStatus', () => payments.toggleBankAccountStatus(ID, true)],
-    ['deleteBankAccount', () => payments.deleteBankAccount(ID)],
     ['searchQuickSaleCatalogAction', () => quickSale.searchQuickSaleCatalogAction('madrid')],
     ['createQuickSaleAction', () => quickSale.createQuickSaleAction({
         salesChannel: 'whatsapp',
@@ -74,6 +66,8 @@ const serverActions: [string, () => Promise<unknown>][] = [
 const url = 'http://localhost:3000/api/admin/x?startDate=2030-01-01&endDate=2030-01-31';
 const post = () => new Request(url, { method: 'POST', body: JSON.stringify({ type: 'bank', action: 'save', data: {}, teamId: ID }) });
 const routes: [string, () => Promise<Response>][] = [
+    ['settings/order-policy GET', () => getPolicy()],
+    ['settings/order-policy POST', () => postPolicy(post())],
     ['reports/top-buyers', () => topBuyers(new NextRequest(url))],
     ['reports/best-sellers', () => bestSellers(new NextRequest(url))],
     ['reports/orders', () => ordersReport(new NextRequest(url))],
@@ -109,7 +103,7 @@ describe('Autorización del admin: una sesión sin is_admin no basta', () => {
     // deleteProductPermanentlyAction exige super_admin consultando admin_whitelist
     it('toda action exportada está cubierta', () => {
         const covered = new Set([...serverActions.map(([name]) => name), 'deleteProductPermanentlyAction']);
-        const exported = [actions, discounts, payments, quickSale].flatMap((m) => Object.keys(m));
+        const exported = [actions, discounts, quickSale].flatMap((m) => Object.keys(m));
         expect(exported.filter((name) => !covered.has(name))).toEqual([]);
     });
 

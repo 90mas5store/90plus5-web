@@ -16,6 +16,8 @@ export interface TrackingStatus {
 }
 
 export interface TrackingBilling {
+    /** Anticipo acordado al crear el pedido. */
+    deposit_amount?: number | null;
     subtotal: number;
     total: number;
     deposit_paid: number;

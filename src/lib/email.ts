@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { NO_BANK_ACCOUNTS_MESSAGE } from "@/lib/config/paymentCopy";
 import { fetchBankAccounts } from "@/lib/config/banks.server";
 import { getWhatsappLink } from "@/lib/whatsapp";
 import { EMAIL_LOGO_URL, EMAIL_SITE_URL, SITE_CONFIG, CONTACT } from "@/lib/config/site";
@@ -56,7 +57,9 @@ export const sendOrderConfirmationEmail = async ({
 
   // 🏦 Cuentas bancarias — obtenidas dinámicamente desde Supabase
   const bankAccounts = await fetchBankAccounts();
-  const banksHtml = bankAccounts.map(
+  const banksHtml = bankAccounts.length === 0
+    ? `<p style="margin:0;color:#aaa;font-size:14px;">${NO_BANK_ACCOUNTS_MESSAGE}</p>`
+    : bankAccounts.map(
     (bank) => {
       // Convertir rutas relativas a URLs absolutas para emails
       const logoUrl = bank.logo?.startsWith('/')
@@ -165,7 +168,7 @@ export const sendOrderConfirmationEmail = async ({
                   L ${depositAmount.toLocaleString()}
                 </p>
                 <p style="margin:0;color:#999;font-size:14px;">
-                  Mete el gol del 50% de anticipo para que empiece el partido.
+                  Mete el gol del anticipo para que empiece el partido.
                 </p>
               </div>
 
@@ -316,7 +319,7 @@ export const sendOrderStatusUpdateEmail = async ({
       statusConfig = {
         subject: 'Falta poco: Segundo Pago Pendiente',
         title: 'Pendiente a Saldo',
-        message: '¡Tiempo extra! Ayudanos a cancelar el 50% de saldo pendiente para que tu pedido corra hacia vos y metamos el último gol.',
+        message: '¡Tiempo extra! Ayudanos a cancelar el saldo pendiente para que tu pedido corra hacia vos y metamos el último gol.',
       };
       break;
     case 'shipped_to_costumer':

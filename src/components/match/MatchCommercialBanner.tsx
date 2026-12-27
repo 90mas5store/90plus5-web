@@ -7,6 +7,7 @@ import type { LiveMatchData } from "@/hooks/useLiveMatches";
 import type { Product } from "@/lib/types";
 import ProductImage from "@/components/ProductImage";
 import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
+import { formatDiscountLabel } from "@/lib/config/share";
 import { buttonClass } from "@/lib/ui/button";
 
 interface MatchCommercialBannerProps {
@@ -32,6 +33,8 @@ function MatchCommercialBannerComponent({
 
   const currentTeamName = selectedTeam === "home" ? homeName : awayName;
   const currentTeamId = selectedTeam === "home" ? match.homeTeamId : match.awayTeamId;
+
+  const promo = currentTeamId && match.promo?.teamIds.includes(currentTeamId) ? match.promo : null;
 
   useEffect(() => {
     let isCancelled = false;
@@ -81,12 +84,12 @@ function MatchCommercialBannerComponent({
             <h5 className="text-xs sm:text-sm font-bold text-white tracking-tight truncate">
               {match.isUpcoming ? "Camisetas del partido" : "Camisetas de Fútbol"}
             </h5>
-            <p className="text-[10px] text-white/50 truncate hidden sm:block">
-              {match.isUpcoming
-                ? `10% OFF mientras se juega el partido, con el código `
-                : `10% OFF mientras se juega el partido, con el código `}
-              <span className="text-amber-300 font-mono font-bold">MATCHDAY</span>
-            </p>
+            {promo && (
+              <p className="text-[10px] text-white/50 truncate hidden sm:block">
+                {formatDiscountLabel(promo.discountPct)} con el código{" "}
+                <span className="text-amber-300 font-mono font-bold">{promo.code}</span>
+              </p>
+            )}
           </div>
         </div>
 
@@ -116,10 +119,10 @@ function MatchCommercialBannerComponent({
               {awayName.split(" ")[0]}
             </button>
           </div>
-        ) : (
+        ) : promo && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-300 text-[10px] font-mono font-bold shrink-0">
             <Tag className="w-2.5 h-2.5" />
-            10% OFF
+            {formatDiscountLabel(promo.discountPct)}
           </span>
         )}
       </div>
@@ -145,7 +148,7 @@ function MatchCommercialBannerComponent({
             /* Carrusel horizontal en móviles (touch natural) / Grid en desktop */
             <div className="flex sm:grid sm:grid-cols-4 gap-2.5 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 scrollbar-none snap-x snap-mandatory sm:snap-none">
               {products.map((p) => {
-                const discountedPrice = Math.round(p.precio * 0.9);
+                const finalPrice = promo ? Math.round(p.precio * (1 - promo.discountPct / 100)) : p.precio;
                 return (
                   <Link
                     key={p.id}
@@ -153,10 +156,10 @@ function MatchCommercialBannerComponent({
                     onClick={onClose}
                     className="w-[135px] sm:w-auto shrink-0 snap-start group flex flex-col justify-between p-2 rounded-2xl bg-white/[0.03] border border-white/[0.06] hover:border-white/20 active:scale-[0.98] transition-all cursor-pointer relative"
                   >
-                    {/* Badge 10% OFF */}
-                    <span className="absolute top-3 right-3 z-10 px-1.5 py-0.2 rounded-full bg-amber-500/25 border border-amber-500/35 text-amber-300 font-mono font-bold text-[9px]">
-                      -10%
-                    </span>
+                    {/* Descuento vigente */}
+                    {promo && <span className="absolute top-3 right-3 z-10 px-1.5 py-0.2 rounded-full bg-amber-500/25 border border-amber-500/35 text-amber-300 font-mono font-bold text-[9px]">
+                      -{promo.discountPct}%
+                    </span>}
 
                     {/* Imagen de la Camiseta con marco limpio */}
                     <div className="relative w-full aspect-[4/5] rounded-xl bg-black/40 overflow-hidden flex items-center justify-center p-2 border border-white/[0.04]">
@@ -179,12 +182,12 @@ function MatchCommercialBannerComponent({
                       </p>
 
                       <div className="flex items-baseline gap-1.5 mt-1">
-                        <span className="text-xs font-black font-mono text-emerald-400 tabular-nums">
-                          L {discountedPrice.toLocaleString()}
+                        <span className={`text-xs font-black font-mono tabular-nums ${promo ? 'text-emerald-400' : 'text-white'}`}>
+                          L {finalPrice.toLocaleString()}
                         </span>
-                        <span className="text-[10px] text-white/40 line-through font-mono tabular-nums">
+                        {promo && <span className="text-[10px] text-white/40 line-through font-mono tabular-nums">
                           L {p.precio.toLocaleString()}
-                        </span>
+                        </span>}
                       </div>
                     </div>
                   </Link>
@@ -201,10 +204,10 @@ function MatchCommercialBannerComponent({
 
           {/* Pie: Enlace directo con flecha */}
           <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between">
-            <span className="text-[10px] sm:text-xs text-white/50 flex items-center gap-1">
+            {promo && <span className="text-[10px] sm:text-xs text-white/50 flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-              <span>Cupón <strong className="text-amber-300 font-mono">MATCHDAY</strong></span>
-            </span>
+              <span>Cupón <strong className="text-amber-300 font-mono">{promo.code}</strong></span>
+            </span>}
 
             <Link
               href={
@@ -213,7 +216,7 @@ function MatchCommercialBannerComponent({
                   : `/catalogo?query=${encodeURIComponent(currentTeamName)}`
               }
               onClick={onClose}
-              className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-red-400 hover:text-red-300 transition-colors"
+              className="ml-auto inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-red-400 hover:text-red-300 transition-colors"
             >
               <span>Ver todo de {currentTeamName.split(" ")[0]}</span>
               <ChevronRight className="w-3.5 h-3.5" />

@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { motion, AnimatePresence, useReducedMotion } from '@/lib/motion';
 import Portal from '@/components/ui/Portal';
 import { updateOrderShippingCostAction } from '@/app/admin/actions';
-import { BUSINESS_LOGIC } from '@/lib/constants';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 export interface EditShippingSheetProps {
     isOpen: boolean;
@@ -19,8 +19,6 @@ export interface EditShippingSheetProps {
     destinationLabel: string;
 }
 
-const STANDARD_SHIPPING = BUSINESS_LOGIC.FEES.SHIPPING_COST;
-
 export default function EditShippingSheet({
     isOpen,
     onClose,
@@ -31,6 +29,7 @@ export default function EditShippingSheet({
     verifiedPaidSum,
     destinationLabel,
 }: EditShippingSheetProps) {
+    const policy = useOrderPolicy();
     const prefersReducedMotion = useReducedMotion();
     const [shippingInput, setShippingInput] = useState('');
     const [reason, setReason] = useState('');
@@ -65,7 +64,7 @@ export default function EditShippingSheet({
     const quickPresets = [
         { label: 'Gratis (L 0)', value: 0, reasonHint: 'Envío gratis / Cortesía' },
         { label: 'L 100', value: 100, reasonHint: 'Tarifa especial de envío' },
-        { label: `L ${STANDARD_SHIPPING} (Estándar)`, value: STANDARD_SHIPPING, reasonHint: 'Tarifa estándar de envío' },
+        { label: `L ${policy.shippingCost} (Estándar)`, value: policy.shippingCost, reasonHint: 'Tarifa estándar de envío' },
         { label: 'L 180', value: 180, reasonHint: 'Envío zona extendida' },
         { label: 'L 200', value: 200, reasonHint: 'Envío especial / express' },
     ];

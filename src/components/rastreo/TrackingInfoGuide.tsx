@@ -13,8 +13,12 @@ import {
 } from "lucide-react";
 import { BUSINESS_LOGIC } from "@/lib/constants";
 import { buttonClass } from "@/lib/ui/button";
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { formatFreeZones, formatLeadTime } from '@/lib/config/orderPolicy';
 
 export default function TrackingInfoGuide() {
+    const policy = useOrderPolicy();
+    const freeZones = formatFreeZones(policy);
     const [openFaq, setOpenFaq] = useState<number | null>(null);
     const whatsappNumber = BUSINESS_LOGIC.CONTACT.WHATSAPP_NUMBER;
 
@@ -23,7 +27,7 @@ export default function TrackingInfoGuide() {
             step: "01",
             icon: ShieldCheck,
             title: "Fichaje & Anticipo",
-            desc: "Validamos tu comprobante de anticipo vía transferencia o tarjeta para poner tu pedido en marcha.",
+            desc: "Validamos tu comprobante de anticipo para poner tu pedido en marcha.",
         },
         {
             step: "02",
@@ -52,7 +56,7 @@ export default function TrackingInfoGuide() {
         },
         {
             q: "¿Cuánto tiempo tarda en llegar mi camiseta?",
-            a: "Al tratarse de prendas importadas y personalizadas bajo pedido, el tiempo habitual es de 3 a 5 semanas desde la confirmación del anticipo. Te avisamos por correo en cada etapa.",
+            a: `Al tratarse de prendas importadas y personalizadas bajo pedido, el tiempo habitual es de ${formatLeadTime(policy)} desde la confirmación del anticipo. Te avisamos por correo en cada etapa.`,
         },
         {
             q: "¿Puedo abonar o cancelar el saldo antes de que llegue?",
@@ -60,7 +64,7 @@ export default function TrackingInfoGuide() {
         },
         {
             q: "¿Realizan envíos a todo Honduras?",
-            a: "¡Sí! En Tegucigalpa coordinamos entregas locales (envío gratis en zonas seleccionadas) y para el resto de los 18 departamentos enviamos por mensajería nacional.",
+            a: `¡Sí! ${freeZones ? `En ${freeZones} coordinamos entregas locales con envío gratis y al resto de` : "Enviamos a"} los 18 departamentos ${freeZones ? "enviamos " : ""}por mensajería nacional.`,
         },
     ];
 

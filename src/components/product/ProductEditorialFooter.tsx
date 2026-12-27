@@ -1,6 +1,7 @@
 'use client';
 
 import { Truck, ShieldCheck, Lock } from 'lucide-react';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 interface ProductEditorialFooterProps {
     descripcion?: string | null;
@@ -11,6 +12,7 @@ export default function ProductEditorialFooter({
     descripcion,
     isShoe = false,
 }: ProductEditorialFooterProps) {
+    const policy = useOrderPolicy();
     return (
         <section className="relative rounded-2xl bg-[#0a0c10]/80 backdrop-blur-xl border border-white/[0.08] p-4 sm:p-5 overflow-hidden">
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none" />
@@ -57,7 +59,7 @@ export default function ProductEditorialFooter({
                             Pago Seguro
                         </span>
                         <span className="block text-[10px] text-white/45 mt-0.5 leading-tight">
-                            Banca y tarjeta
+                            {`${policy.depositPercent}% hoy, resto al llegar`}
                         </span>
                     </div>
                 </div>

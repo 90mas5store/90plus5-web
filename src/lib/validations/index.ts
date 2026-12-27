@@ -108,6 +108,7 @@ export const discountValidateSchema = z.object({
     items: z.array(z.object({
         product_id: z.string().uuid('ID de producto inválido'),
         variant_id: z.string().uuid('ID de variante inválido'),
+        size_id: z.string().uuid('ID de talla inválido').nullable().optional(),
         quantity: z.number().int().min(1).max(99),
     })).min(1, 'Carrito vacío'),
 });

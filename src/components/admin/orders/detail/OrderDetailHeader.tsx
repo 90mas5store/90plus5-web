@@ -30,6 +30,8 @@ import {
     normalizeOrderStatus,
 } from './types';
 import { getSalesChannelLabel, isImmediateFulfillment } from '@/lib/config/salesChannels';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { calcDeposit } from '@/lib/config/orderPolicy';
 
 export interface OrderDetailHeaderProps {
     order: OrderDetailData;
@@ -48,6 +50,7 @@ export default function OrderDetailHeader({
     onOpenPaymentSheet,
     onOrderUpdated,
 }: OrderDetailHeaderProps) {
+    const policy = useOrderPolicy();
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [confirmCancel, setConfirmCancel] = useState(false);
@@ -58,7 +61,7 @@ export default function OrderDetailHeader({
     const isImmediate = isImmediateFulfillment(order.fulfillment_type);
     const lifecycleSteps = isImmediate ? IMMEDIATE_LIFECYCLE_STEPS : ORDER_LIFECYCLE_STEPS;
     const isFullyPaid = remainingBalance <= 0.01 && order.total_amount > 0;
-    const deposit50 = Math.round((order.total_amount / 2) * 100) / 100;
+    const depositDue = order.deposit_amount || calcDeposit(order.total_amount, policy);
     const nextStep = getNextLogicalStatus(order.status, isFullyPaid, order.fulfillment_type);
     const currentStepIdx = lifecycleSteps.findIndex((s) => s.key === normalized);
     const shortId = order.id.slice(0, 8).toUpperCase();
@@ -87,7 +90,7 @@ export default function OrderDetailHeader({
     const executeStatusTransition = async (targetStatus: string) => {
         if (targetStatus === order.status || updatingStatus) return;
 
-        if (targetStatus === 'deposit_paid' && !isFullyPaid && verifiedPaidSum < deposit50 - 1) {
+        if (targetStatus === 'deposit_paid' && !isFullyPaid && verifiedPaidSum < depositDue - 1) {
             setMenuOpen(false);
             onOpenPaymentSheet({ forcedTargetStatus: 'deposit_paid' });
             return;

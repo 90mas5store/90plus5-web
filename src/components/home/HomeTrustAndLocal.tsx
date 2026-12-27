@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { BUSINESS_LOGIC } from "@/lib/constants";
+import { paymentPillarText, type PublicPaymentInfo } from "@/lib/config/paymentCopy";
 import { buttonClass } from "@/lib/ui/button";
 
-const PILLARS = [
+const buildPillars = (payment: PublicPaymentInfo) => [
     {
         title: "Tegucigalpa y los 18 departamentos",
         desc: "Entrega en la capital y envío al resto del país.",
     },
     {
         title: "Pagos locales",
-        desc: "Transferencia bancaria (BAC, Atlántida, Ficohsa, Banpaís) o tarjeta.",
+        desc: paymentPillarText(payment),
     },
     {
         title: "Dorsal personalizado",
@@ -23,14 +24,14 @@ const PILLARS = [
     },
 ];
 
-export default function HomeTrustAndLocal() {
+export default function HomeTrustAndLocal({ payment }: { payment: PublicPaymentInfo }) {
     return (
         <section aria-label="Por qué comprar en 90+5 Store" className="py-8 sm:py-14 border-t border-white/[0.08] bg-[#08090d]">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
 
                 {/* Pilares como lista tipográfica: sin íconos ni tarjetas */}
                 <dl className="grid sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-white/[0.08] border-y border-white/[0.08] mb-10 sm:mb-14">
-                    {PILLARS.map((item) => (
+                    {buildPillars(payment).map((item) => (
                         <div key={item.title} className="py-4 sm:py-6 sm:pr-6">
                             <dt className="text-sm sm:text-base font-extrabold text-white">
                                 {item.title}

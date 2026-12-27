@@ -1,5 +1,6 @@
-import { SEO, SITE_CONFIG, formatLeadTime } from '@/lib/config/site';
+import { SEO, SITE_CONFIG } from '@/lib/config/site';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
+import { formatLeadTime, type OrderPolicy } from '@/lib/config/orderPolicy';
 
 /** Datos mínimos de un producto para redactar su título y descripción. */
 export interface ProductCopyInput {
@@ -59,7 +60,7 @@ export function buildProductSeoName(product: ProductCopyInput): string {
 }
 
 /** La descripción que escribió el admin o, si no hay, una redactada con datos reales del producto. */
-export function buildProductDescription(product: ProductCopyInput): string {
+export function buildProductDescription(product: ProductCopyInput, policy: OrderPolicy): string {
     const written = product.description?.trim();
     if (written) return written;
 
@@ -71,7 +72,7 @@ export function buildProductDescription(product: ProductCopyInput): string {
         `${buildProductSeoName(product)}${versions ? ` en ${versions}` : ''}${
             prices.length ? `, desde ${formatPrice(Math.min(...prices))}` : ''
         }.`,
-        `Se encarga en línea y llega en ${formatLeadTime()}, con envíos a todo ${SITE_CONFIG.country}.`,
+        `Se encarga en línea y llega en ${formatLeadTime(policy)}, con envíos a todo ${SITE_CONFIG.country}.`,
         product.allows_customization ? 'Puedes personalizarla con nombre y número.' : '',
     ]
         .filter(Boolean)

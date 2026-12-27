@@ -6,10 +6,14 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import GeoFAQSection from "@/components/GeoFAQSection";
 import { CONTACT, SITE_CONFIG } from "@/lib/config/site";
+import type { FaqItem } from "@/lib/config/faqs";
 import { getWhatsappLink } from "@/lib/whatsapp";
 import { buttonClass } from "@/lib/ui/button";
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { formatLeadTime } from '@/lib/config/orderPolicy';
 
-export default function ContactoPage() {
+export default function ContactoPage({ faqs }: { faqs: FaqItem[] }) {
+  const policy = useOrderPolicy();
   const searchParams = useSearchParams();
 
   // 🔦 Efecto de highlight al llegar con hash (#faq, #privacidad, etc.)
@@ -48,7 +52,7 @@ export default function ContactoPage() {
         <p
           className="animate-enter text-gray-300 max-w-xl leading-relaxed"
         >
-          Traemos camisetas de fútbol por encargo para quien no encuentra su equipo, versión o talla en Honduras. Operamos <strong>100% online bajo pedido</strong> (llegada estimada en <strong>3 a 5 semanas</strong>). No contamos con tienda física ni manejamos stock para venta inmediata, así que buscamos el modelo y la talla que nos pidas. Sede operativa en <span className="text-[#E50914] font-semibold">{SITE_CONFIG.location}</span> con entregas locales y envíos a todo Honduras.
+          Traemos camisetas de fútbol por encargo para quien no encuentra su equipo, versión o talla en Honduras. Operamos <strong>100% online bajo pedido</strong> (llegada estimada en <strong>{formatLeadTime(policy)}</strong>). No contamos con tienda física ni manejamos stock para venta inmediata, así que buscamos el modelo y la talla que nos pidas. Sede operativa en <span className="text-[#E50914] font-semibold">{SITE_CONFIG.location}</span> con entregas locales y envíos a todo Honduras.
           <br />
           ¿Querés encargar tu camiseta favorita o tenés dudas de tallas? Escribinos por WhatsApp y te respondemos antes de que pagues nada.
         </p>
@@ -112,7 +116,7 @@ export default function ContactoPage() {
                 Términos y Pedidos
               </h3>
               <p className="text-gray-400 text-xs leading-relaxed">
-                Pedidos bajo encargo (3 a 5 semanas), sin stock inmediato, anticipo 50% y garantías.
+                Pedidos bajo encargo ({formatLeadTime(policy)}), sin stock inmediato, anticipo {policy.depositPercent}% y garantías.
               </p>
             </Link>
 
@@ -137,7 +141,7 @@ export default function ContactoPage() {
         id="faq"
         className="relative z-10 border-t border-white/10 bg-black/60 backdrop-blur-sm"
       >
-        <GeoFAQSection />
+        <GeoFAQSection faqs={faqs} />
       </div>
 
       {/* FOOTER SIMPLE */}

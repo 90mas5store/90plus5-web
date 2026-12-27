@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { ShoppingBag, ArrowLeft, RotateCcw } from "lucide-react";
 import type { SpecialBanner, Product } from "@/lib/types";
+import type { PublicPaymentInfo } from "@/lib/config/paymentCopy";
 import CollectionHero from "@/components/collection/CollectionHero";
 import CollectionToolbar from "@/components/collection/CollectionToolbar";
 import ProductCard from "@/components/ui/ProductCard";
@@ -14,9 +15,10 @@ import { buttonClass } from "@/lib/ui/button";
 interface CollectionClientProps {
     banner: SpecialBanner;
     products: Product[];
+    payment: PublicPaymentInfo;
 }
 
-export default function CollectionClient({ banner, products }: CollectionClientProps) {
+export default function CollectionClient({ banner, products, payment }: CollectionClientProps) {
     const [selectedTeam, setSelectedTeam] = useState<string>("all");
     const [searchQuery, setSearchQuery] = useState("");
     const [sortBy, setSortBy] = useState<"default" | "price-asc" | "price-desc">("default");
@@ -193,7 +195,7 @@ export default function CollectionClient({ banner, products }: CollectionClientP
             </div>
 
             {/* 4. SECCIÓN DE CONFIANZA Y CONTACTO WHATSAPP (Estilo Home) */}
-            <CollectionTrustFooter />
+            <CollectionTrustFooter payment={payment} />
         </div>
     );
 }

@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { CreditCard, Building2 } from 'lucide-react'
+import { CreditCard, Building2, ClipboardList } from 'lucide-react'
+import OrderPolicyTab from '@/components/admin/bancos/OrderPolicyTab'
 import { usePaymentSettingsManager } from '@/components/admin/bancos/usePaymentSettingsManager'
 import PaymentMethodsTab from '@/components/admin/bancos/PaymentMethodsTab'
 import BankAccountsTab from '@/components/admin/bancos/BankAccountsTab'
@@ -52,20 +53,20 @@ export default function PaymentSettingsPage() {
                 <div>
                     <h1 className="text-xl md:text-3xl font-black text-white tracking-tight flex items-center gap-2 md:gap-3">
                         <CreditCard className="w-5 h-5 md:w-8 md:h-8 text-primary" />
-                        Formas de Pago y Cuentas Bancarias
+                        Pagos, Cuentas y Pedidos
                     </h1>
                     <p className="text-gray-400 mt-1 md:mt-2 text-xs md:text-sm">
-                        Administra las opciones de pago en el checkout, configura cuentas de transferencia o activa el aviso de &quot;Próximamente&quot;.
+                        Administra las opciones de pago en el checkout, tus cuentas de transferencia y las reglas de anticipo, plazo y envío.
                     </p>
                 </div>
             </div>
 
             {/* PESTAÑAS DE NAVEGACIÓN */}
-            <div className="flex border-b border-white/10">
+            <div className="flex border-b border-white/10 overflow-x-auto">
                 <button
                     type="button"
                     onClick={() => setActiveTab('methods')}
-                    className={`px-5 py-3 font-bold text-xs sm:text-sm flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+                    className={`px-4 sm:px-5 py-3 font-bold text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap border-b-2 transition-all cursor-pointer ${
                         activeTab === 'methods'
                             ? 'border-primary text-primary bg-primary/5'
                             : 'border-transparent text-gray-400 hover:text-white'
@@ -76,13 +77,24 @@ export default function PaymentSettingsPage() {
                 <button
                     type="button"
                     onClick={() => setActiveTab('banks')}
-                    className={`px-5 py-3 font-bold text-xs sm:text-sm flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+                    className={`px-4 sm:px-5 py-3 font-bold text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap border-b-2 transition-all cursor-pointer ${
                         activeTab === 'banks'
                             ? 'border-primary text-primary bg-primary/5'
                             : 'border-transparent text-gray-400 hover:text-white'
                     }`}
                 >
                     <Building2 className="w-4 h-4" /> Cuentas Bancarias ({banks.length})
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('policy')}
+                    className={`px-4 sm:px-5 py-3 font-bold text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap border-b-2 transition-all cursor-pointer ${
+                        activeTab === 'policy'
+                            ? 'border-primary text-primary bg-primary/5'
+                            : 'border-transparent text-gray-400 hover:text-white'
+                    }`}
+                >
+                    <ClipboardList className="w-4 h-4" /> Pedidos y Envíos
                 </button>
             </div>
 
@@ -113,6 +125,9 @@ export default function PaymentSettingsPage() {
                     onMoveBank={handleMoveBank}
                 />
             )}
+
+            {/* 📦 TAB 3: REGLAS DEL PEDIDO */}
+            {activeTab === 'policy' && <OrderPolicyTab />}
 
             {/* 📝 MODAL EDITAR MÉTODO DE PAGO */}
             <PaymentMethodModal

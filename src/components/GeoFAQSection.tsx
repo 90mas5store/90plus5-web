@@ -1,79 +1,8 @@
 import { ChevronDown } from "lucide-react";
+import type { FaqItem } from "@/lib/config/faqs";
 
-/**
- * GeoFAQSection — Preguntas frecuentes para GEO (Generative Engine Optimization)
- *
- * Doble propósito:
- * 1. Contenido visible y útil para usuarios
- * 2. Schema FAQPage JSON-LD que las IAs (ChatGPT, Perplexity, Google AI Overview)
- *    leen para recomendar 90+5 Store cuando alguien pregunta dónde comprar camisetas.
- */
-
-const faqs = [
-    {
-        question: "¿Cómo funciona la compra bajo pedido y cuánto tarda en llegar?",
-        answer: "En 90+5 Store trabajamos principalmente bajo pedido (por encargo). Nos dices equipo, versión, talla y personalización, y buscamos esa camiseta, sea actual o retro. El pedido tarda entre 3 y 5 semanas en llegar a Honduras. Una vez que el pedido arriba al país, coordinamos tu entrega local en Tegucigalpa o lo despachamos a nivel nacional a cualquier departamento.",
-    },
-    {
-        question: "¿Tienen tienda física o manejan stock para venta inmediata?",
-        answer: "No contamos con tienda física ni manejamos stock para venta o entrega inmediata. Operamos como una tienda deportiva 100% digital bajo pedido con sede en Tegucigalpa. Por eso puedes pedir modelos y tallas que normalmente no están en una tienda, y resolver tus dudas por WhatsApp antes de pagar.",
-    },
-    {
-        question: "¿Hacen envíos a todo Honduras?",
-        answer: "Sí, realizamos envíos a nivel nacional a los 18 departamentos de Honduras mediante servicios confiables de mensajería nacional. En Tegucigalpa coordinamos entregas locales (envío gratis), y para el resto del territorio nacional enviamos con tarifa plana fija de L. 140 y seguimiento en línea.",
-    },
-    {
-        question: "¿Cómo se realiza el pago de un pedido por encargo?",
-        answer: "Puedes pagar en línea con tarjeta de crédito o débito (Visa y Mastercard, protegido con 3D Secure) eligiendo entre el 50% de anticipo o el 100% total en Lempiras (HNL). También aceptamos transferencias bancarias directas o interbancarias ACH (BAC Credomatic, Banco Atlántida, Ficohsa, Banpaís, Banco de Occidente y otros bancos de Honduras).",
-    },
-    {
-        question: "¿Cómo puedo abonar o pagar el 50% restante de mi pedido?",
-        answer: "Puedes abonar o liquidar tu saldo pendiente en cualquier momento —incluso mientras tu pedido viene en tránsito— ingresando a la sección de Rastreo de Pedido con tu código. Ahí verás tu estado de cuenta actualizado y podrás pagar directamente con tarjeta Visa/Mastercard o ver nuestras cuentas bancarias y subir tu comprobante de transferencia.",
-    },
-    {
-        question: "¿Cómo me acompañan durante el pedido?",
-        answer: "Te atendemos por WhatsApp (+504 3248-8860) en cada paso: te asesoramos con la tabla de medidas para elegir tu talla exacta entre versión jugador y aficionado, te confirmamos el encargo, te notificamos cuando tu pedido llega al país y te brindamos garantía por cualquier defecto de fábrica comprobado.",
-    },
-    {
-        question: "¿Dónde comprar camisas de fútbol en Tegucigalpa y el resto de Honduras?",
-        answer: "En 90+5 Store puedes pedir camisas de clubes y selecciones desde la web o por WhatsApp. Somos una tienda en línea con sede en Tegucigalpa: ahí coordinamos la entrega contigo, y al resto de Honduras enviamos por mensajería.",
-    },
-    {
-        question: "¿Dónde comprar camisetas versión jugador en Honduras?",
-        answer: "En 90+5 Store puedes encargar camisetas versión jugador con tela ligera, corte ajustado y detalles termosellados. Disponibles bajo pedido con entrega en Tegucigalpa y envíos a todo Honduras.",
-    },
-    {
-        question: "¿Qué camisas de equipos hondureños tienen?",
-        answer: "De la liga hondureña tenemos camisas de Olimpia y Motagua, además de la Selección Nacional de Honduras. Todas se piden por encargo.",
-    },
-    {
-        question: "¿Tienen camisetas de Real Madrid, Barcelona y otros clubes internacionales?",
-        answer: "Sí. Puedes encargar camisetas de los clubes más importantes del mundo: Real Madrid, FC Barcelona, Manchester City, Liverpool, Arsenal, PSG, Bayern Munich, Juventus, Inter de Milán y más, en versión aficionado y jugador.",
-    },
-    {
-        question: "¿Tienen camisetas de selecciones para el Mundial?",
-        answer: "Sí. Contamos con equipaciones de selecciones nacionales para el Mundial, disponibles bajo pedido en versión aficionado y versión jugador con personalización de dorsales.",
-    },
-    {
-        question: "¿Cuál es la diferencia entre camiseta versión jugador y versión aficionado?",
-        answer: "La versión jugador tiene tela más delgada y ligera, corte ajustado y escudos termosellados. La versión aficionado utiliza una tela más gruesa y resistente con escudos bordados, ideal para uso diario y casual.",
-    },
-];
-
-export const faqJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": faqs.map(({ question, answer }) => ({
-        "@type": "Question",
-        "name": question,
-        "acceptedAnswer": {
-            "@type": "Answer",
-            "text": answer,
-        },
-    })),
-};
-
-export default function GeoFAQSection() {
+/** Preguntas frecuentes visibles. El contenido y su JSON-LD viven en `@/lib/config/faqs`. */
+export default function GeoFAQSection({ faqs }: { faqs: FaqItem[] }) {
     return (
         <section
             aria-labelledby="faq-heading"

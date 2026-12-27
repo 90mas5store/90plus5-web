@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { MessageCircle, ShieldCheck, MapPin, CreditCard, Sparkles, ArrowRight } from "lucide-react";
 import { SOCIAL_LINKS, SITE_CONFIG, SERVICE_TIMES } from "@/lib/config/site";
+import { paymentPillarText, type PublicPaymentInfo } from "@/lib/config/paymentCopy";
 import { buttonClass } from "@/lib/ui/button";
 
-export default function CollectionTrustFooter() {
+export default function CollectionTrustFooter({ payment }: { payment: PublicPaymentInfo }) {
     const pillars = [
         {
             icon: MapPin,
@@ -15,7 +16,7 @@ export default function CollectionTrustFooter() {
         {
             icon: CreditCard,
             title: "Pagos locales",
-            desc: "Transferencia bancaria directa (BAC, Atlántida, Ficohsa, Banpaís) y pago con tarjeta.",
+            desc: paymentPillarText(payment),
         },
         {
             icon: Sparkles,

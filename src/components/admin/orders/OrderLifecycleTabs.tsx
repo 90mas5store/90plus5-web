@@ -14,7 +14,7 @@ const LIFECYCLE_TABS: TabItem[] = [
     { id: 'pending', label: 'Por Verificar', statusValue: 'pending_payment_50' },
     { id: 'deposit_paid', label: 'Para Fábrica', statusValue: 'deposit_paid' },
     { id: 'in_transit', label: 'En Tránsito', statusValue: 'in_transit' },
-    { id: 'ready_for_delivery', label: 'Por Cobrar 50%', statusValue: 'ready_for_delivery' },
+    { id: 'ready_for_delivery', label: 'Por Cobrar Saldo', statusValue: 'ready_for_delivery' },
     { id: 'completed', label: 'Completados', statusValue: 'completed' },
 ];
 

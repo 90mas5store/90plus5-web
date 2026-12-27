@@ -230,6 +230,7 @@ export default function MatchCenterModal({
       awayScore: activeMatch?.awayScore ?? 0,
       status,
       leagueName: activeMatch?.leagueName,
+      promo: activeMatch?.promo,
     });
   }, [activeMatch, homeName, awayName]);
 

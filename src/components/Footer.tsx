@@ -14,10 +14,13 @@ import {
 } from "lucide-react";
 import { TikTokIcon } from "@/components/icons/TikTokIcon";
 import { getWhatsappLink } from "@/lib/whatsapp";
-import { CONTACT, SOCIAL_LINKS, SITE_CONFIG, VALUE_PROPOSITION } from "@/lib/config/site";
+import { CONTACT, SOCIAL_LINKS, SITE_CONFIG } from "@/lib/config/site";
 import { buttonClass } from "@/lib/ui/button";
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { buildValueProposition } from '@/lib/config/orderPolicy';
 
 export default function Footer() {
+  const valueProposition = buildValueProposition(useOrderPolicy());
   const router = useRouter();
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
 
@@ -65,7 +68,7 @@ export default function Footer() {
             90<span className="text-white">+</span>5
           </p>
           <p className="text-sm text-gray-400 max-w-xs leading-relaxed">
-            {VALUE_PROPOSITION}
+            {valueProposition}
             <br />
             Sede en {SITE_CONFIG.location}.
           </p>

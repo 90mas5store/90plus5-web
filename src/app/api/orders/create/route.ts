@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendOrderConfirmationEmail, sendAdminNewOrderEmail } from '@/lib/email';
-import { BUSINESS_LOGIC, calcShippingCost } from '@/lib/constants';
+import { calcDeposit, calcShippingCost } from '@/lib/config/orderPolicy';
+import { requireOrderPolicy } from '@/lib/orderPolicySettings';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import type { SupabaseRawOrderItem } from '@/lib/types';
 import { SITE_URL } from '@/lib/config/site';
 import { parseOrderPayload } from '@/lib/orders/parseOrderPayload';
 import { OrderItemsError, priceOrderItems } from '@/lib/orders/priceOrderItems';
+import { resolveDiscount } from '@/lib/orders/resolveDiscount';
 
 export async function POST(request: NextRequest) {
     try {
@@ -62,12 +64,6 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        // 0️⃣ DEBUG CHECK
-        if (!BUSINESS_LOGIC || !BUSINESS_LOGIC.ORDER) {
-            console.error("❌ CRITICAL: BUSINESS_LOGIC is undefined");
-            throw new Error("Configuration Error: BUSINESS_LOGIC not loaded");
-        }
-
         // 🔐 Crear cliente de Supabase con Service Role (Admin)
         const supabase = createAdminClient();
         if (!supabase) throw new Error("Failed to initialize Supabase Admin Client");
@@ -117,87 +113,25 @@ export async function POST(request: NextRequest) {
         // 🛡️ SECURITY: precios reales y pertenencia/actividad de producto y variante desde la BD
         const { items: secureItems, products: dbProducts, subtotal: calculatedSubtotal } =
             await priceOrderItems(supabase, payload.items);
-        const productIds = dbProducts.map((p) => p.id);
 
         // 💰 DISCOUNT CODE VALIDATION (re-validate server-side)
-        let discountAmount = 0;
-        let discountCodeId: string | null = null;
+        const { amount: discountAmount, codeId: discountCodeId } = await resolveDiscount(supabase, {
+            code: payload.discount_code,
+            email: payload.customer_email,
+            items: secureItems,
+            products: dbProducts,
+            forOrder: true,
+        });
 
-        if (payload.discount_code) {
-            try {
-                const discountCode = payload.discount_code.toUpperCase().trim();
-                const customerEmail = payload.customer_email.toLowerCase().trim();
-
-                const { data: dc } = await supabase
-                    .from('discount_codes')
-                    .select('*')
-                    .eq('code', discountCode)
-                    .eq('active', true)
-                    .maybeSingle();
-
-                const isValidCode = dc &&
-                    (!dc.expires_at || new Date(dc.expires_at) >= new Date()) &&
-                    (dc.max_uses === null || dc.used_count < dc.max_uses);
-
-                if (isValidCode) {
-                    // Check email hasn't used it
-                    const { data: existingUsage } = await supabase
-                        .from('discount_code_usage')
-                        .select('id')
-                        .eq('code_id', dc.id)
-                        .eq('customer_email', customerEmail)
-                        .maybeSingle();
-
-                    if (!existingUsage) {
-                        // Fetch product leagues for scope check
-                        const { data: productLeaguesData } = await supabase
-                            .from('product_leagues')
-                            .select('product_id, league_id')
-                            .in('product_id', productIds);
-
-                        const productLeaguesMap = new Map<string, Set<string>>();
-                        for (const pl of (productLeaguesData ?? [])) {
-                            if (!productLeaguesMap.has(pl.product_id)) {
-                                productLeaguesMap.set(pl.product_id, new Set());
-                            }
-                            productLeaguesMap.get(pl.product_id)!.add(pl.league_id);
-                        }
-
-                        const productInfoMap = new Map(dbProducts.map(p => [p.id, p]));
-                        const categoryScope: string[] = dc.category_ids ?? [];
-                        const leagueScope: string[] = dc.league_ids ?? [];
-                        const teamScope: string[] = dc.team_ids ?? [];
-
-                        let eligibleSubtotal = 0;
-                        for (const item of secureItems) {
-                            const product = productInfoMap.get(item.product_id);
-                            if (!product) continue;
-                            const productLeagues = productLeaguesMap.get(item.product_id) ?? new Set();
-                            const matchesCategory = categoryScope.length === 0 || categoryScope.includes(product.category_id);
-                            const matchesLeague = leagueScope.length === 0 || leagueScope.some((lid: string) => productLeagues.has(lid));
-                            const matchesTeam = teamScope.length === 0 || teamScope.includes(product.team_id);
-                            if (matchesCategory && matchesLeague && matchesTeam) {
-                                eligibleSubtotal += item.unit_price * item.quantity;
-                            }
-                        }
-
-                        discountAmount = Math.round((eligibleSubtotal * dc.discount_pct / 100) * 100) / 100;
-                        discountCodeId = dc.id;
-                    }
-                }
-            } catch (discountErr) {
-                // Silent fail — don't break order if discount validation fails
-                console.warn('⚠️ Discount code validation failed silently:', discountErr);
-            }
-        }
-
+        const policy = await requireOrderPolicy();
         const shippingCost = calcShippingCost(
             payload.shipping_department ?? '',
-            payload.shipping_municipality ?? ''
+            payload.shipping_municipality ?? '',
+            policy
         );
         const effectiveSubtotal = calculatedSubtotal - discountAmount;
         const total_amount = effectiveSubtotal + shippingCost;
-        const deposit_amount = total_amount * BUSINESS_LOGIC.ORDER.DEPOSIT_PERCENTAGE;
+        const deposit_amount = calcDeposit(total_amount, policy);
 
         // 3️⃣ CREAR ORDEN — transacción atómica via RPC PostgreSQL
         const cleanUUID = (id: string | null | undefined) => (!id || id.trim() === '') ? null : id;
@@ -235,7 +169,7 @@ export async function POST(request: NextRequest) {
             status: 'pending',
             provider: 'manual',
             method: payload.payment_method,
-            notes: `Anticipo del ${BUSINESS_LOGIC.ORDER.DEPOSIT_PERCENTAGE * 100}% - Método: ${payload.payment_method}`,
+            notes: `Anticipo del ${policy.depositPercent}% - Método: ${payload.payment_method}`,
         };
 
         const { data: rpcResult, error: rpcError } = await supabase.rpc('create_order_atomic', {

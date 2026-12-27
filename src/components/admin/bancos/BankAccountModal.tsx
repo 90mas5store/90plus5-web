@@ -66,7 +66,7 @@ export default function BankAccountModal({
                                 required
                                 value={editingBank.numero}
                                 onChange={(e) => setEditingBank({ ...editingBank, numero: e.target.value })}
-                                placeholder="Ej. 759045731"
+                                placeholder="Número sin espacios ni guiones"
                                 className="w-full bg-black/50 border border-white/10 rounded-xl p-3 font-mono text-xs sm:text-sm text-white focus:border-primary outline-none"
                             />
                         </div>
@@ -80,7 +80,7 @@ export default function BankAccountModal({
                                 required
                                 value={editingBank.titular}
                                 onChange={(e) => setEditingBank({ ...editingBank, titular: e.target.value })}
-                                placeholder="Ej. Daniel Alejandro Urbizo"
+                                placeholder="Nombre como aparece en el banco"
                                 className="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-xs sm:text-sm text-white focus:border-primary outline-none"
                             />
                         </div>

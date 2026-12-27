@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildProductDescription, buildProductSeoName, type ProductCopyInput } from '@/lib/seo/productCopy';
+import { INITIAL_ORDER_POLICY as policy } from '@/lib/config/orderPolicy';
 
 const base: ProductCopyInput = {
     name: 'Local',
@@ -28,9 +29,9 @@ describe('textos de producto para buscadores', () => {
     });
 
     it('describe con versiones y precios activos, y respeta el texto del admin', () => {
-        const text = buildProductDescription(base);
+        const text = buildProductDescription(base, policy);
         expect(text).toContain('en versión jugador, desde L 1,199.');
         expect(text).not.toContain('aficionado');
-        expect(buildProductDescription({ ...base, description: 'Texto propio' })).toBe('Texto propio');
+        expect(buildProductDescription({ ...base, description: 'Texto propio' }, policy)).toBe('Texto propio');
     });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildProductJsonLd, type JsonLdProductInput } from '@/lib/seo/productJsonLd';
+import { INITIAL_ORDER_POLICY as policy } from '@/lib/config/orderPolicy';
 
 const variants = [
     { version: 'Jugador', price: 1200, original_price: null, active_original_price: null, active: true },
@@ -21,7 +22,7 @@ const product: JsonLdProductInput = {
 
 describe('buildProductJsonLd', () => {
     it('no declara fabricante y conserva nombre y precio', () => {
-        const jsonLd = buildProductJsonLd(product, product.slug);
+        const jsonLd = buildProductJsonLd(product, product.slug, policy);
         expect(jsonLd).not.toHaveProperty('brand');
         expect(jsonLd.name).toBe('Camisa Motagua Local');
         expect(jsonLd.offers).toMatchObject({ price: 1200 });

@@ -14,6 +14,8 @@ import {
     CheckCircle2,
 } from 'lucide-react';
 import { PaymentMethodConfig, BankAccountRecord } from '@/lib/config/banks';
+import { fillPolicyVariables } from '@/lib/config/orderPolicy';
+import { NO_BANK_ACCOUNTS_MESSAGE } from '@/lib/config/paymentCopy';
 import PaymentTypeSelector from './PaymentTypeSelector';
 import N1coCardForm, {
     type N1coCardFormData,
@@ -21,11 +23,14 @@ import N1coCardForm, {
 } from './N1coCardForm';
 import { CardBrandLogos } from './CardBrandLogos';
 import { buttonClass } from '@/lib/ui/button';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 interface PaymentMethodSectionProps {
     metodoPago: string;
     setMetodoPago: (value: string) => void;
     paymentMethods: PaymentMethodConfig[];
+    /** Ya respondió el admin (aunque no haya métodos). */
+    paymentsLoaded: boolean;
     bankAccounts: BankAccountRecord[];
     paymentType?: 'deposit' | 'full';
     setPaymentType?: (type: 'deposit' | 'full') => void;
@@ -45,6 +50,7 @@ export default function PaymentMethodSection({
     metodoPago,
     setMetodoPago,
     paymentMethods,
+    paymentsLoaded,
     bankAccounts,
     paymentType = 'deposit',
     setPaymentType,
@@ -59,6 +65,7 @@ export default function PaymentMethodSection({
     isOpen,
     onToggle,
 }: PaymentMethodSectionProps) {
+    const policy = useOrderPolicy();
     const [copiedAccountId, setCopiedAccountId] = useState<string | null>(null);
     const optionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -133,7 +140,7 @@ export default function PaymentMethodSection({
                         {!isOpen && selectedMethod && (
                             <p className="text-xs text-zinc-400 truncate mt-0.5">
                                 {selectedMethod.name}
-                                {isCard && (paymentType === 'full' ? ' · Pago total (100%)' : ' · Anticipo 50%')}
+                                {isCard && (paymentType === 'full' ? ' · Pago total (100%)' : ` · Anticipo ${policy.depositPercent}%`)}
                             </p>
                         )}
                     </div>
@@ -158,12 +165,22 @@ export default function PaymentMethodSection({
                     >
                         {/* Lista unificada con divisores finos y expansión INLINE en cada método */}
                         <div className="divide-y divide-white/[0.06]">
+                            {visibleMethods.length === 0 && (
+                                <p role="status" className="px-4 sm:px-6 py-5 text-sm text-zinc-300">
+                                    {paymentsLoaded
+                                        ? 'No pudimos cargar las formas de pago. Recarga la página o escríbenos por WhatsApp.'
+                                        : 'Cargando formas de pago...'}
+                                </p>
+                            )}
                             {visibleMethods.map((opt) => {
                                 const optCode = opt.code || opt.id;
                                 const isSelected = metodoPago === optCode;
                                 const isDisabled = Boolean(opt.is_coming_soon);
+                                const description = fillPolicyVariables(opt.description || '', policy);
                                 const isCardOption = opt.type === 'tarjeta' || optCode === 'tarjeta';
                                 const isTransferOption = opt.type === 'transferencia' || optCode === 'transferencia';
+                                // En efectivo solo se paga el saldo: el anticipo también va por transferencia
+                                const isCashOption = opt.type === 'efectivo';
 
                                 let IconComponent = CreditCard;
                                 if (isTransferOption) IconComponent = Building2;
@@ -223,9 +240,9 @@ export default function PaymentMethodSection({
                                                             </span>
                                                         )}
                                                     </div>
-                                                    {opt.description && (
+                                                    {description && (
                                                         <p className="text-xs text-zinc-400 mt-0.5 leading-snug">
-                                                            {opt.description}
+                                                            {description}
                                                         </p>
                                                     )}
                                                 </div>
@@ -274,7 +291,7 @@ export default function PaymentMethodSection({
                                                 </motion.div>
                                             )}
 
-                                            {isSelected && isTransferOption && (
+                                            {isSelected && (isTransferOption || isCashOption) && (
                                                 <motion.div
                                                     key="inline-transfer"
                                                     initial={{ height: 0, opacity: 0 }}
@@ -285,7 +302,9 @@ export default function PaymentMethodSection({
                                                 >
                                                     <div className="px-4 sm:px-6 pb-5 pt-1 space-y-2.5">
                                                         <p className="text-xs text-zinc-400">
-                                                            Transfiere el 50% de anticipo a cualquiera de nuestras cuentas oficiales y sube tu comprobante al confirmar:
+                                                            {bankAccounts.length > 0
+                                                                ? `Transfiere el ${policy.depositPercent}% de anticipo a cualquiera de nuestras cuentas y sube tu comprobante al confirmar${isCashOption ? '. El saldo lo pagas en efectivo al recibir' : ''}:`
+                                                                : NO_BANK_ACCOUNTS_MESSAGE}
                                                         </p>
 
                                                         <div className="divide-y divide-white/[0.06] border-t border-white/[0.06]">

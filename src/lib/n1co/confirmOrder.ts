@@ -35,7 +35,7 @@ export async function confirmN1coOrderPayment({
         .filter(Boolean)
         .join(' · ');
 
-    const paymentScope = paymentType === 'full' ? '100% Total' : '50% Anticipo';
+    const paymentScope = paymentType === 'full' ? '100% Total' : 'Anticipo';
     const paymentNotes = cardDetails
         ? `Pago en línea con Tarjeta vía n1co (${paymentScope} · ${cardDetails} | Auth: ${authCode})`
         : `Pago en línea completado con n1co (${paymentScope} | Auth: ${authCode})`;

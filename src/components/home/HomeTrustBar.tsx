@@ -2,7 +2,10 @@
 
 import { useState, useEffect, useMemo } from "react";
 import type { LiveGoalAlert } from "@/hooks/useLiveMatches";
-import { MarqueeBarSettings, DEFAULT_MARQUEE_SETTINGS, calculateNextCutoffDate } from "@/lib/marqueeSettings";
+import { MarqueeBarSettings, DEFAULT_MARQUEE_SETTINGS } from "@/lib/marqueeSettings";
+import { formatCutoff, getNextCutoff } from "@/lib/config/orderCycle";
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { fillPolicyVariables } from '@/lib/config/orderPolicy';
 
 interface HomeTrustBarProps {
     settings?: MarqueeBarSettings;
@@ -13,6 +16,7 @@ interface HomeTrustBarProps {
  * o tocarla y queda quieta si el dispositivo pide reducir movimiento.
  */
 export default function HomeTrustBar({ settings = DEFAULT_MARQUEE_SETTINGS }: HomeTrustBarProps) {
+    const policy = useOrderPolicy();
     const [goalAlert, setGoalAlert] = useState<LiveGoalAlert | null>(null);
 
     // ⚽ Escuchar evento global de goles en vivo ('matchday:goal')
@@ -39,7 +43,7 @@ export default function HomeTrustBar({ settings = DEFAULT_MARQUEE_SETTINGS }: Ho
     }, []);
 
     // Calcular próximo día de cierre
-    const nextCutoffText = useMemo(() => calculateNextCutoffDate(), []);
+    const nextCutoffText = useMemo(() => formatCutoff(getNextCutoff(policy)), [policy]);
 
     // Alertas activas procesadas con reemplazo de variables si aplica
     const activeAlerts = useMemo(() => {
@@ -50,7 +54,7 @@ export default function HomeTrustBar({ settings = DEFAULT_MARQUEE_SETTINGS }: Ho
         return sourceItems
             .filter((item) => item.active !== false)
             .map((item) => {
-                let processedText = item.text || "";
+                let processedText = fillPolicyVariables(item.text || "", policy);
 
                 if (settings?.autoCalculateCutoff !== false) {
                     processedText = processedText.replace(/\{proximo_cierre\}|\{auto_cutoff\}/gi, nextCutoffText);
@@ -62,7 +66,7 @@ export default function HomeTrustBar({ settings = DEFAULT_MARQUEE_SETTINGS }: Ho
                     text: processedText,
                 };
             });
-    }, [settings, nextCutoffText]);
+    }, [settings, nextCutoffText, policy]);
 
     // Velocidad configurable desde el admin (segundos por vuelta)
     const durationSeconds = settings?.speedSeconds || 32;

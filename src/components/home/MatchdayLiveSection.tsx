@@ -14,7 +14,8 @@ import useToastMessage from "@/hooks/useToastMessage";
 import { motion, AnimatePresence } from "@/lib/motion";
 import { BUSINESS_LOGIC } from "@/lib/constants";
 import { buttonClass } from "@/lib/ui/button";
-import { formatLeadTime } from "@/lib/config/site";
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { formatLeadTime } from '@/lib/config/orderPolicy';
 
 const MatchCenterModal = dynamic(() => import("@/components/match/MatchCenterModal"), {
     ssr: false,
@@ -25,6 +26,7 @@ interface MatchdayLiveSectionProps {
 }
 
 export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSectionProps) {
+    const policy = useOrderPolicy();
     const liveMatches = useLiveMatches();
     const [selectedMatch, setSelectedMatch] = useState<LiveMatchData | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -492,7 +494,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                 ¿Buscas la camiseta de {homeName} o {awayName}?
                             </h4>
                             <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-                                Podemos traerte cualquier equipación de esta temporada o temporadas anteriores bajo pedido en {formatLeadTime()}.
+                                Podemos traerte cualquier equipación de esta temporada o temporadas anteriores bajo pedido en {formatLeadTime(policy)}.
                             </p>
                         </div>
                         <a

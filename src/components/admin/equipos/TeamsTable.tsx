@@ -162,7 +162,7 @@ export default function TeamsTable({
                                                     title={
                                                         team.is_matchday_active
                                                             ? 'Partido en Vivo activo (Clic para editar)'
-                                                            : 'Activar Partido en Vivo (Matchday)'
+                                                            : 'Activar un partido a mano (los de ESPN se activan solos)'
                                                     }
                                                     className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer active:scale-[0.98] ${
                                                         team.is_matchday_active

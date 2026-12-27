@@ -11,6 +11,7 @@ import {
 import { getHeroShowcaseSettings } from "@/lib/heroSettings";
 import { getMarqueeSettings } from "@/lib/marqueeSettings";
 import { getHomeStylesSettings } from "@/lib/homeStylesSettings";
+import { getPublicPaymentInfo } from "@/lib/config/banks.server";
 import { Metadata } from "next";
 import { SEO } from "@/lib/config/site";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
@@ -43,6 +44,7 @@ export default async function Home() {
         heroShowcaseData,
         marqueeSettingsData,
         homeStylesData,
+        payment,
     ] = await Promise.all([
         getFeaturedServer(),
         getBestSellersServer(),
@@ -54,6 +56,7 @@ export default async function Home() {
         getHeroShowcaseSettings(),
         getMarqueeSettings(),
         getHomeStylesSettings(),
+        getPublicPaymentInfo(),
     ]);
 
     return (
@@ -69,6 +72,7 @@ export default async function Home() {
             initialHeroSettings={heroShowcaseData}
             initialMarqueeSettings={marqueeSettingsData}
             initialStylesSettings={homeStylesData}
+            payment={payment}
         />
     );
 }

@@ -1,9 +1,4 @@
-import {
-    PaymentMethodRecord,
-    BankAccountRecord,
-    DEFAULT_PAYMENT_METHODS,
-    DEFAULT_BANK_ACCOUNTS,
-} from "@/lib/config/banks";
+import type { PaymentMethodRecord, BankAccountRecord } from "@/lib/config/banks";
 
 export const AVAILABLE_BANK_LOGOS = [
     { label: "BAC Credomatic", value: "/banks/bac.svg?v=2" },
@@ -16,4 +11,3 @@ export const AVAILABLE_BANK_LOGOS = [
 ];
 
 export type { PaymentMethodRecord, BankAccountRecord };
-export { DEFAULT_PAYMENT_METHODS, DEFAULT_BANK_ACCOUNTS };

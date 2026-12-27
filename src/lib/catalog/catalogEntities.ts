@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin';
-import { SEO, SITE_CONFIG, formatLeadTime } from '@/lib/config/site';
+import { SEO, SITE_CONFIG } from '@/lib/config/site';
 import {
     catalogPathFor,
     entityUrlValue,
@@ -11,6 +11,8 @@ import {
 } from '@/lib/seo/catalogRoutes';
 import { describeVersions, formatPrice } from '@/lib/seo/productCopy';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
+import { formatLeadTime, type OrderPolicy } from '@/lib/config/orderPolicy';
+import { getOrderPolicy } from '@/lib/orderPolicySettings';
 
 /** Equipo, liga, categoría o marca que tiene su propia página limpia. */
 export interface CatalogEntity {
@@ -296,7 +298,7 @@ export function entityTitle(entity: CatalogEntity): string {
 }
 
 /** Preguntas de compra respondidas con datos reales (mismo texto en pantalla y en FAQPage). */
-function buildEntityFaqs(entity: CatalogEntity, stats: EntityStats): CatalogFaq[] {
+function buildEntityFaqs(entity: CatalogEntity, stats: EntityStats, policy: OrderPolicy): CatalogFaq[] {
     if (!stats.productCount || !stats.minPrice || !stats.maxPrice) return [];
     const isJerseyPage = !entity.isShoe && (entity.key === 'equipo' || entity.key === 'liga');
     const subject = isJerseyPage ? `camisas de ${entity.name}` : `productos de ${entity.name}`;
@@ -316,7 +318,7 @@ function buildEntityFaqs(entity: CatalogEntity, stats: EntityStats): CatalogFaq[
         },
         {
             question: '¿Cuánto tarda en llegar mi pedido?',
-            answer: `Trabajamos bajo pedido: llega a ${SITE_CONFIG.country} en ${formatLeadTime()} desde que confirmas el anticipo.`,
+            answer: `Trabajamos bajo pedido: llega a ${SITE_CONFIG.country} en ${formatLeadTime(policy)} desde que confirmas el anticipo.`,
         },
     ];
     if (isJerseyPage && stats.allowsPersonalization) {
@@ -334,8 +336,8 @@ function buildEntityFaqs(entity: CatalogEntity, stats: EntityStats): CatalogFaq[
  */
 export async function getCatalogSeoContent(entity: CatalogEntity): Promise<CatalogSeoContent> {
     const heading = entityTitle(entity);
-    const stats = await getEntityStats(entity);
-    const faqs = buildEntityFaqs(entity, stats);
+    const [stats, policy] = await Promise.all([getEntityStats(entity), getOrderPolicy()]);
+    const faqs = buildEntityFaqs(entity, stats, policy);
 
     if (entity.seoDescription) {
         return {
@@ -365,7 +367,7 @@ export async function getCatalogSeoContent(entity: CatalogEntity): Promise<Catal
         ? ' Puedes personalizarla con nombre, número y parches.'
         : '';
     paragraphs.push(
-        `Trabajamos bajo pedido desde ${SITE_CONFIG.location}: haces tu pedido, lo confirmamos contigo y llega en ${formatLeadTime()}.${personalization}`
+        `Trabajamos bajo pedido desde ${SITE_CONFIG.location}: haces tu pedido, lo confirmamos contigo y llega en ${formatLeadTime(policy)}.${personalization}`
     );
 
     // 3. Tallas y envío

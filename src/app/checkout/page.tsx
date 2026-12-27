@@ -1,18 +1,14 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { BUSINESS_LOGIC } from '@/lib/constants';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ShieldCheck, ShoppingBag, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from '@/lib/motion';
 import { useCart } from '@/context/CartContext';
 import useToastMessage from '@/hooks/useToastMessage';
-import { calcShippingCost, BUSINESS_LOGIC } from '@/lib/constants';
-import {
-    PAYMENT_METHODS_FALLBACK,
-    PaymentMethodConfig,
-    DEFAULT_BANK_ACCOUNTS,
-    BankAccountRecord,
-} from '@/lib/config/banks';
+import { calcDeposit, calcShippingCost } from '@/lib/config/orderPolicy';
+import type { PaymentMethodConfig, BankAccountRecord } from '@/lib/config/banks';
 import { CreateOrderPayload, ToastHook } from '@/types/checkout';
 import { useCheckoutForm } from '@/hooks/useCheckoutForm';
 import { useDiscountCoupon } from '@/hooks/useDiscountCoupon';
@@ -33,6 +29,7 @@ import {
 import { trackPurchaseOnce } from '@/components/analytics/AnalyticsTracker';
 import { buttonClass } from '@/lib/ui/button';
 import { rememberCheckoutCustomerName } from '@/lib/checkout/customerName';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 interface N1co3DSState {
     challengeToken: string;
@@ -41,6 +38,7 @@ interface N1co3DSState {
 }
 
 export default function CheckoutPage() {
+    const policy = useOrderPolicy();
     const router = useRouter();
     const { items, total, clearCart } = useCart();
     const toastMsg = useToastMessage() as ToastHook;
@@ -70,8 +68,9 @@ export default function CheckoutPage() {
 
     const [metodoPago, setMetodoPago] = useState('');
     const [paymentType, setPaymentType] = useState<'deposit' | 'full'>('deposit');
-    const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(PAYMENT_METHODS_FALLBACK);
-    const [bankAccounts, setBankAccounts] = useState<BankAccountRecord[]>(DEFAULT_BANK_ACCOUNTS);
+    const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>([]);
+    const [bankAccounts, setBankAccounts] = useState<BankAccountRecord[]>([]);
+    const [paymentsLoaded, setPaymentsLoaded] = useState(false);
     const [aceptoTerminos, setAceptoTerminos] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [orderSuccess, setOrderSuccess] = useState(false);
@@ -140,7 +139,9 @@ export default function CheckoutPage() {
                     }
                 }
             } catch {
-                // fallback activo por defecto
+                // Sin datos del admin no se inventan opciones: la sección de pago lo avisa
+            } finally {
+                if (isMounted) setPaymentsLoaded(true);
             }
         }
         loadPaymentData();
@@ -187,11 +188,11 @@ export default function CheckoutPage() {
         idempotencyKey.current = `${Math.abs(hash).toString(36)}-${sessionId}`;
     }, [items]);
 
-    const shippingCost = calcShippingCost(formData.departamento, formData.municipio);
+    const shippingCost = calcShippingCost(formData.departamento, formData.municipio, policy);
     const discountAmount = discountState?.amount ?? 0;
     const discountedSubtotal = total - discountAmount;
     const orderTotal = discountedSubtotal + shippingCost;
-    const anticipo = orderTotal * BUSINESS_LOGIC.ORDER.DEPOSIT_PERCENTAGE;
+    const anticipo = calcDeposit(orderTotal, policy);
 
     const selectedMethod = paymentMethods.find((m) => (m.code || m.id) === metodoPago);
     const isCardPayment = isCardGatewayEnabled && (metodoPago === 'tarjeta' || selectedMethod?.type === 'tarjeta');
@@ -651,7 +652,7 @@ export default function CheckoutPage() {
                                                 </span>
                                             </div>
                                             <div className="flex justify-between font-bold text-white">
-                                                <span>{isCardPayment && paymentType === 'full' ? 'Total hoy' : 'Anticipo hoy (50%)'}</span>
+                                                <span>{isCardPayment && paymentType === 'full' ? 'Total hoy' : `Anticipo hoy (${policy.depositPercent}%)`}</span>
                                                 <span className="font-mono">
                                                     L {chargeAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                                                 </span>
@@ -698,6 +699,7 @@ export default function CheckoutPage() {
                             metodoPago={metodoPago}
                             setMetodoPago={setMetodoPago}
                             paymentMethods={paymentMethods}
+                            paymentsLoaded={paymentsLoaded}
                             bankAccounts={bankAccounts}
                             paymentType={paymentType}
                             setPaymentType={setPaymentType}

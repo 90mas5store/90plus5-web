@@ -55,7 +55,7 @@ export const getStatusLabel = (status: string) => {
         'shipped_to_hn': 'En tránsito',
         'in_customs': 'En aduana',
         'ready_for_delivery': 'Listo para entrega',
-        'pending_second_payment': 'Pendiente saldo 50%',
+        'pending_second_payment': 'Pendiente saldo',
         'shipped_to_costumer': 'Enviado al cliente',
         'completed': 'Entregado',
         'paid_full': 'Entregado',

@@ -1,4 +1,5 @@
-import { MATCH_SHARE_PROMO } from './config/share';
+import { formatDiscountLabel } from './config/share';
+import type { MatchPromo } from './matchdayPromo';
 import { SITE_CONFIG } from './config/site';
 
 export interface SharePayload {
@@ -30,6 +31,7 @@ export function buildMatchShareData({
     awayScore,
     status,
     leagueName,
+    promo,
 }: {
     origin: string;
     homeName: string;
@@ -38,6 +40,7 @@ export function buildMatchShareData({
     awayScore: number | string;
     status: string;
     leagueName?: string | null;
+    promo?: Pick<MatchPromo, 'code' | 'discountPct'> | null;
 }): SharePayload {
     return {
         title: `${homeName} vs ${awayName}`,
@@ -46,7 +49,9 @@ export function buildMatchShareData({
             `*${homeName} ${homeScore} - ${awayScore} ${awayName}* (${status})`,
             `${leagueName || 'Matchday'}`,
             '',
-            `Mira las camisetas con ${MATCH_SHARE_PROMO.discountLabel} usando el código *${MATCH_SHARE_PROMO.code}* aquí:`,
+            promo
+                ? `Mira las camisetas con ${formatDiscountLabel(promo.discountPct)} usando el código *${promo.code}* aquí:`
+                : 'Mira las camisetas aquí:',
         ].join('\n'),
         url: `${origin}/catalogo?match=${encodeURIComponent(homeName)}`,
     };

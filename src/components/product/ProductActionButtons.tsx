@@ -91,7 +91,7 @@ export default function ProductActionButtons({
 
                 {shareCount !== null && shareCount >= 5 && (
                     <span className="text-[11px] text-white/40 font-medium">
-                        {shareCount} aleros ya {isShoe ? 'los' : 'la'} vieron
+                        {shareCount} aleros ya {isShoe ? 'los' : 'la'} compartieron
                     </span>
                 )}
             </div>

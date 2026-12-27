@@ -30,6 +30,7 @@ import N1coCardForm, {
 import N1co3DSModal from '@/components/checkout/N1co3DSModal';
 import { buttonClass } from '@/lib/ui/button';
 import { SERVICE_TIMES } from "@/lib/config/site";
+import { NO_BANK_ACCOUNTS_MESSAGE } from '@/lib/config/paymentCopy';
 
 interface OrderSummaryItem {
     label: string;
@@ -601,7 +602,7 @@ export default function OrderPaymentCenter({
                                                 : 'text-neutral-300 hover:text-white hover:bg-white/5 font-semibold'
                                         }`}
                                     >
-                                        50% ({formatL(initialDeposit)})
+                                        Anticipo ({formatL(initialDeposit)})
                                     </button>
                                 )}
 
@@ -748,6 +749,9 @@ export default function OrderPaymentCenter({
                                         </div>
 
                                         <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
+                                            {bankAccounts.length === 0 && (
+                                                <p className="py-3.5 text-sm text-neutral-300">{NO_BANK_ACCOUNTS_MESSAGE}</p>
+                                            )}
                                             {bankAccounts.map((bank) => {
                                                 const isPicked = selectedBank === bank.banco;
                                                 return (

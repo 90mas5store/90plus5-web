@@ -6,6 +6,7 @@ import { usePrefetch, useProductPrefetch } from "@/hooks/usePrefetch";
 import { HeroShowcaseSettings } from "@/lib/heroSettings";
 import { MarqueeBarSettings } from "@/lib/marqueeSettings";
 import { HomeStylesSettings } from "@/lib/homeStylesSettings";
+import type { PublicPaymentInfo } from "@/lib/config/paymentCopy";
 import { SEO } from "@/lib/config/site";
 
 // Componentes modulares del nuevo Home
@@ -30,6 +31,7 @@ interface HomeClientProps {
     initialHeroSettings?: HeroShowcaseSettings;
     initialMarqueeSettings?: MarqueeBarSettings;
     initialStylesSettings?: HomeStylesSettings;
+    payment: PublicPaymentInfo;
 }
 
 export default function HomeClient({
@@ -44,6 +46,7 @@ export default function HomeClient({
     initialHeroSettings,
     initialMarqueeSettings,
     initialStylesSettings,
+    payment,
 }: HomeClientProps) {
     // Precarga de rutas críticas para navegación instantánea
     usePrefetch();
@@ -96,7 +99,7 @@ export default function HomeClient({
             />
 
             {/* 8. CONFIANZA LOCAL & WHATSAPP DIRECTO */}
-            <HomeTrustAndLocal />
+            <HomeTrustAndLocal payment={payment} />
         </div>
     );
 }

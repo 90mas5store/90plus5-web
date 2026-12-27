@@ -22,7 +22,7 @@ export default function PaymentItem({ payment }: { payment: Payment }) {
 
     const getPaymentTypeLabel = (type: string) => {
         if (type === 'full') return 'Pago Total (100%)';
-        if (type === 'deposit') return 'Anticipo 50%';
+        if (type === 'deposit') return 'Anticipo';
         if (type === 'final' || type === 'remaining') return 'Pago Final';
         return type;
     };

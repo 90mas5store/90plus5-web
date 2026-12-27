@@ -207,9 +207,9 @@ const nextConfig = {
           { type: 'header', key: 'purpose', value: 'prefetch' },
         ],
       },
-      // Páginas sensibles: no-store (checkout, pagar, perfil, admin, api)
+      // Páginas sensibles: no-store (checkout, pagar, admin, api)
       {
-        source: '/(checkout|pagar|perfil|admin|api)/:path*',
+        source: '/(checkout|pagar|admin|api)/:path*',
         headers: [
           {
             key: 'Cache-Control',

@@ -217,6 +217,7 @@ export async function GET(request: NextRequest) {
                 billing: {
                     subtotal: order.subtotal || 0,
                     total: order.total_amount || 0,
+                    deposit_amount: Number(order.deposit_amount) || null,
                     deposit_paid: verifiedPaidSum,
                     remaining: Math.max(0, (order.total_amount || 0) - verifiedPaidSum)
                 },

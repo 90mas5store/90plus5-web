@@ -47,7 +47,7 @@ export function TeamMatchdayModal({
                                 <h2 className="text-sm sm:text-base font-black text-white uppercase tracking-tight">
                                     Partido en Vivo · {team.name}
                                 </h2>
-                                <p className="text-[11px] text-neutral-400">Control de barra Matchday en la tienda</p>
+                                <p className="text-[11px] text-neutral-400">Los partidos y el cupón se activan solos</p>
                             </div>
                         </div>
                         <button
@@ -64,8 +64,8 @@ export function TeamMatchdayModal({
                         {/* Toggle Matchday */}
                         <label className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.06] cursor-pointer hover:bg-white/[0.05] transition-colors select-none">
                             <div>
-                                <span className="text-xs sm:text-sm font-bold text-white block">Estado del Partido</span>
-                                <span className="text-[11px] text-neutral-400">Mostrar barra de partido en vivo en el home</span>
+                                <span className="text-xs sm:text-sm font-bold text-white block">Activar a mano</span>
+                                <span className="text-[11px] text-neutral-400">Solo si el partido no aparece solo en la tienda. Muestra la barra y enciende el cupón hasta que lo apagues o pongas «Final».</span>
                             </div>
                             <input
                                 type="checkbox"

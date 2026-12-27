@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
                 id: challenge.orderNumber,
                 amount: challenge.amount,
                 name: `Pedido #${challenge.orderNumber} - 90+5 Store`,
-                description: `Compra en 90+5 Store (${challenge.paymentType === 'full' ? 'Pago Total' : 'Anticipo 50%'})`,
+                description: `Compra en 90+5 Store (${challenge.paymentType === 'full' ? 'Pago Total' : 'Anticipo'})`,
             },
             cardId: challenge.cardId,
             authenticationId: challenge.authenticationId,
