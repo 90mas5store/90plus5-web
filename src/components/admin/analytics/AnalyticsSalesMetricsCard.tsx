@@ -61,16 +61,16 @@ export default function AnalyticsSalesMetricsCard({ metrics, loading }: Analytic
                     <span className="text-[9px] sm:text-[10px] text-gray-500 mt-0.5 sm:mt-1 block truncate">Por aficionado</span>
                 </div>
 
-                {/* Modalidad de Anticipo (50%) */}
+                {/* Modalidad de Anticipo */}
                 <div className="p-2.5 sm:p-3.5 md:p-4 rounded-xl sm:rounded-2xl bg-white/[0.03] border border-white/5">
                     <span className="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-0.5 sm:mb-1 truncate">
-                        Anticipo (50%)
+                        Anticipo
                     </span>
                     <div className="text-base sm:text-xl md:text-2xl font-black text-amber-400 font-mono">
                         {metrics.depositPercentage}%
                     </div>
                     <span className="text-[9px] sm:text-[10px] text-gray-500 mt-0.5 sm:mt-1 block truncate">
-                        Abono inicial 50%
+                        Abono inicial
                     </span>
                 </div>
 

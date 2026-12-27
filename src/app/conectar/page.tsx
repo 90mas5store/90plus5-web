@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import ConectarContent from "./ConectarContent";
-import { faqJsonLd } from "@/components/GeoFAQSection";
+import { buildFaqJsonLd, buildStoreFaqs } from "@/lib/config/faqs";
+import { getOrderPolicy } from "@/lib/orderPolicySettings";
+import { getPublicPaymentInfo } from "@/lib/config/banks.server";
 import { Metadata } from "next";
 import { SITE_CONFIG, CONTACT } from "@/lib/config/site";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
@@ -14,13 +16,15 @@ export const metadata: Metadata = buildMetadata({
   path: "/conectar",
 });
 
-export default function ConectarPage() {
+export default async function ConectarPage() {
+  const faqs = buildStoreFaqs(...(await Promise.all([getPublicPaymentInfo(), getOrderPolicy()])));
+
   return (
     <>
       {/* 🤖 GEO: FAQPage JSON-LD para ChatGPT, Perplexity, Google AI Overview */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildFaqJsonLd(faqs)) }}
       />
       <Suspense
         fallback={
@@ -29,7 +33,7 @@ export default function ConectarPage() {
           </div>
         }
       >
-        <ConectarContent />
+        <ConectarContent faqs={faqs} />
       </Suspense>
     </>
   );

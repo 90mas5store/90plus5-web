@@ -19,6 +19,8 @@ import { getPaymentProofViewUrl } from '@/lib/payments/paymentProof';
 import { getStatusLabel } from '@/components/admin/OrderStatusBadge';
 import { QUICK_PAYMENT_METHODS as QUICK_METHODS, QUICK_BANKS } from '@/lib/config/paymentQuickPicks';
 import { OrderDetailPayment, normalizeOrderStatus } from './types';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { calcDeposit } from '@/lib/config/orderPolicy';
 
 export interface RecordPaymentSheetProps {
     isOpen: boolean;
@@ -27,6 +29,8 @@ export interface RecordPaymentSheetProps {
     orderId: string;
     currentStatus: string;
     totalAmount: number;
+    /** Anticipo acordado en este pedido. */
+    depositAmount?: number;
     verifiedPaidSum: number;
     forcedTargetStatus?: string | null;
     paymentToVerify?: OrderDetailPayment | null;
@@ -39,16 +43,18 @@ export default function RecordPaymentSheet({
     orderId,
     currentStatus,
     totalAmount,
+    depositAmount,
     verifiedPaidSum,
     forcedTargetStatus = null,
     paymentToVerify = null,
 }: RecordPaymentSheetProps) {
+    const policy = useOrderPolicy();
     const prefersReducedMotion = useReducedMotion();
     const [loading, setLoading] = useState(false);
 
     const normalizedStatus = normalizeOrderStatus(currentStatus);
     const remainingBalance = Math.max(0, Math.round((totalAmount - verifiedPaidSum) * 100) / 100);
-    const deposit50 = Math.round((totalAmount / 2) * 100) / 100;
+    const depositDue = depositAmount || calcDeposit(totalAmount, policy);
 
     const [method, setMethod] = useState<string>('Transferencia');
     const [bank, setBank] = useState<string>('');
@@ -92,7 +98,7 @@ export default function RecordPaymentSheet({
         if (paymentToVerify && paymentToVerify.amount > 0) {
             setAmount(Number(paymentToVerify.amount).toFixed(2));
         } else if (forcedTargetStatus === 'deposit_paid' || normalizedStatus === 'pending_payment_50') {
-            const suggested = remainingBalance > 0 ? Math.min(deposit50, remainingBalance) : deposit50;
+            const suggested = remainingBalance > 0 ? Math.min(depositDue, remainingBalance) : depositDue;
             setAmount(suggested > 0 ? suggested.toFixed(2) : '');
         } else if (remainingBalance > 0) {
             setAmount(remainingBalance.toFixed(2));
@@ -110,7 +116,7 @@ export default function RecordPaymentSheet({
             // por defecto NO altera la logística para evitar saltos accidentales
             setAdvanceStatus(false);
         }
-    }, [isOpen, paymentToVerify, forcedTargetStatus, normalizedStatus, deposit50, remainingBalance]);
+    }, [isOpen, paymentToVerify, forcedTargetStatus, normalizedStatus, depositDue, remainingBalance]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -269,13 +275,13 @@ export default function RecordPaymentSheet({
                                         Monto recibido (L)
                                     </label>
                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                        {deposit50 > 0 && remainingBalance > deposit50 + 1 && (
+                                        {depositDue > 0 && remainingBalance > depositDue + 1 && (
                                             <button
                                                 type="button"
-                                                onClick={() => setAmount(deposit50.toFixed(2))}
+                                                onClick={() => setAmount(depositDue.toFixed(2))}
                                                 className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-neutral-200 border border-white/[0.08] active:scale-95 transition-all"
                                             >
-                                                50% · L {deposit50.toLocaleString('es-HN')}
+                                                Anticipo · L {depositDue.toLocaleString('es-HN')}
                                             </button>
                                         )}
                                         {remainingBalance > 0.01 && (

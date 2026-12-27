@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import type { MatchPromo } from '@/lib/matchdayPromo';
 
 export type MatchEventType =
   | 'goal'
@@ -71,6 +72,8 @@ export interface LiveMatchData {
   leagueSlug?: string | null;
   events?: MatchEventDetail[];
   stats?: MatchStats;
+  /** Solo presente si el cupón de partido se aceptaría ahora mismo. */
+  promo?: MatchPromo;
 }
 
 // Alineado con el TTL de Redis en el servidor (30s)

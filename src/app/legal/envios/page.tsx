@@ -1,6 +1,8 @@
 import { Metadata } from "next";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
 import { formatLegalDate } from "@/lib/config/site";
+import { formatFreeZones, formatLeadTime } from "@/lib/config/orderPolicy";
+import { getOrderPolicy } from "@/lib/orderPolicySettings";
 
 export const metadata: Metadata = buildMetadata({
   title: "Envíos y devoluciones",
@@ -8,7 +10,10 @@ export const metadata: Metadata = buildMetadata({
   path: "/legal/envios",
 });
 
-export default function EnviosPage() {
+export default async function EnviosPage() {
+    const policy = await getOrderPolicy();
+    const freeZones = formatFreeZones(policy);
+
     return (
         <article>
             <h1>Envíos y Devoluciones</h1>
@@ -25,13 +30,13 @@ export default function EnviosPage() {
             </p>
             <ul>
                 <li>
-                    <strong>Tiempo de Importación / Llegada:</strong> Los pedidos bajo encargo tardan entre <strong>3 y 5 semanas</strong> en llegar a Honduras una vez confirmado el anticipo del 50%.
+                    <strong>Tiempo de Importación / Llegada:</strong> Los pedidos bajo encargo tardan de <strong>{formatLeadTime(policy)}</strong> en llegar a Honduras una vez confirmado el anticipo del {policy.depositPercent}%.
                 </li>
+                {freeZones && <li>
+                    <strong>{freeZones}:</strong> Una vez recibido el pedido en el país, la entrega es <strong>Gratis</strong> vía entregas locales coordinadas en puntos convenidos o a domicilio.
+                </li>}
                 <li>
-                    <strong>Tegucigalpa y Distrito Central:</strong> Una vez recibido el pedido en el país, la entrega es <strong>Gratis</strong> vía entregas locales coordinadas en puntos convenidos o a domicilio.
-                </li>
-                <li>
-                    <strong>Resto del país (Nacional):</strong> Envíos a San Pedro Sula, La Ceiba, Choluteca, Comayagua y los 18 departamentos mediante envío nacional con tarifa plana de <strong>L. 140</strong>. El tiempo de tránsito nacional es de 1 a 3 días hábiles una vez despachado.
+                    <strong>Resto del país (Nacional):</strong> Envíos a San Pedro Sula, La Ceiba, Choluteca, Comayagua y los 18 departamentos mediante envío nacional con tarifa plana de <strong>L. {policy.shippingCost}</strong>. El tiempo de tránsito nacional es de 1 a 3 días hábiles una vez despachado.
                 </li>
             </ul>
 
@@ -55,7 +60,7 @@ export default function EnviosPage() {
 
             <h2>5. Productos Defectuosos y Reembolsos</h2>
             <p>
-                Si recibes un producto con defecto de fábrica (roturas, manchas, estampado dañado), contáctanos inmediatamente (máximo 48 horas tras recibirlo) con fotos del problema. Si procede la garantía, cubriremos los costos de reposición y envío. En caso de no contar con reposición disponible, tramitaremos el reembolso al mismo método de pago utilizado (en pagos con tarjeta, el banco emisor refleja la acreditación en un plazo estimado de 5 a 15 días hábiles).
+                Si recibes un producto con defecto de fábrica (roturas, manchas, estampado dañado), contáctanos inmediatamente (máximo 48 horas tras recibirlo) con fotos del problema. Si procede la garantía, cubriremos los costos de reposición y envío. En caso de no contar con reposición disponible, tramitaremos el reembolso al mismo método de pago utilizado.
             </p>
         </article>
     );

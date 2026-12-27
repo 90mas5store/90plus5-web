@@ -109,23 +109,6 @@ export function formatLegalDate(isoDate: string = LEGAL.lastUpdated): string {
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
-/**
- * Política de pedidos (venta bajo pedido). Única fuente para textos que
- * mencionan el tiempo de llegada.
- */
-export const ORDER_POLICY = {
-  leadTimeWeeks: { min: 3, max: 5 },
-} as const;
-
-/** "3 a 5 semanas" */
-export function formatLeadTime(): string {
-  const { min, max } = ORDER_POLICY.leadTimeWeeks;
-  return `${min} a ${max} semanas`;
-}
-
-/** Qué hace la tienda, para quién y qué consigue el cliente. Única fuente de esta frase. */
-export const VALUE_PROPOSITION = `Camisetas de fútbol por encargo para todo ${SITE_CONFIG.country}: elige equipo, versión, talla y dorsal, y recíbela en ${formatLeadTime()}.`;
-
 /** Plazos y horario de atención al cliente. */
 export const SERVICE_TIMES = {
   /** Cuánto tarda el equipo en revisar un comprobante de transferencia. */

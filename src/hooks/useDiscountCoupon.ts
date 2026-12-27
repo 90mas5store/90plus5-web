@@ -24,6 +24,7 @@ export function useDiscountCoupon() {
             const itemsPayload = items.map((item) => ({
                 product_id: item.id,
                 variant_id: item.variant_id || '',
+                size_id: item.size_id || null,
                 quantity: item.cantidad,
             }));
 

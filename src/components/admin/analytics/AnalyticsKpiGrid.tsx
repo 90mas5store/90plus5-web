@@ -157,7 +157,7 @@ export default function AnalyticsKpiGrid({ data, loading }: AnalyticsKpiGridProp
                     </span>
                 </div>
                 <p className="text-[11px] text-neutral-500 mt-1 truncate">
-                    {depositPct}% anticipo 50% · {discountRate}% usó cupón
+                    {depositPct}% pagó anticipo · {discountRate}% usó cupón
                 </p>
             </div>
         </div>

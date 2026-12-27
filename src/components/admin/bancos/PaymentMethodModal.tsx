@@ -102,6 +102,9 @@ export default function PaymentMethodModal({
                                 placeholder="Ej. Pago seguro en línea con tarjetas Visa/Mastercard."
                                 className="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-xs sm:text-sm text-white focus:border-primary outline-none resize-none"
                             />
+                            <p className="text-xs text-gray-400 mt-1">
+                                Escribe {"{anticipo}"}, {"{saldo}"} o {"{plazo}"} y la tienda pone el valor vigente.
+                            </p>
                         </div>
 
                         {/* CASILLAS MARCADORAS DE ESTADO */}

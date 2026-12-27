@@ -1,4 +1,4 @@
-import { EMAIL_LOGO_URL, EMAIL_SITE_URL, SITE_CONFIG, formatLeadTime } from '@/lib/config/site';
+import { EMAIL_LOGO_URL, EMAIL_SITE_URL, SITE_CONFIG } from '@/lib/config/site';
 import { getWhatsappLink } from '@/lib/whatsapp';
 import type { CampaignType, TemplateKey } from './types';
 
@@ -27,7 +27,7 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
         body: [
             'Hola {{nombre}},',
             '',
-            `Te escribimos de parte de **${SITE_CONFIG.name}** para ofrecerte una disculpa formal por el retraso en la entrega de tu pedido {{pedido}}. Sabemos que normalmente manejamos un plazo de ${formatLeadTime()} y en esta ocasión el tránsito logístico se ha extendido más de lo previsto.`,
+            `Te escribimos de parte de **${SITE_CONFIG.name}** para ofrecerte una disculpa formal por el retraso en la entrega de tu pedido {{pedido}}. Sabemos que el tránsito logístico se ha extendido más del plazo que te ofrecimos.`,
             '',
             'Queremos darte total tranquilidad: **tu pedido sigue activo y en seguimiento prioritario** junto con nuestro proveedor y transporte. Te mantendremos informado por este mismo medio en cuanto tengamos el siguiente movimiento confirmado.',
             '',
@@ -71,7 +71,7 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
             '',
             `Ya puedes explorar las novedades de nuestra **Nueva Colección** en ${SITE_CONFIG.name}, con versiones Jugador y Aficionado y personalización completa con dorsal y parches.`,
             '',
-            'Aprovecha antes de que se agoten las tallas más buscadas y reserva con el 50% de anticipo desde cualquier punto de Honduras.',
+            'Aprovecha antes de que se agoten las tallas más buscadas y reserva con tu anticipo desde cualquier punto de Honduras.',
         ].join('\n'),
         ctaLabel: 'Explorar catálogo',
         ctaUrl: `${EMAIL_SITE_URL}/catalogo`,

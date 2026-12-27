@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from '@/lib/motion';
 import { ChevronUp, ChevronRight, X } from 'lucide-react';
 import { CartItem } from '@/context/CartContext';
 import { buttonClass } from '@/lib/ui/button';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 interface MobileCheckoutBarProps {
     total: number;
@@ -38,6 +39,7 @@ export default function MobileCheckoutBar({
     shippingCost,
     discountAmount = 0,
 }: MobileCheckoutBarProps) {
+    const policy = useOrderPolicy();
     const [sheetOpen, setSheetOpen] = useState(false);
 
     const displayAmount = isCard ? chargeAmount : anticipo;
@@ -158,7 +160,7 @@ export default function MobileCheckoutBar({
                                         </span>
                                     </div>
                                     <div className="flex justify-between text-sm font-black text-primary pt-1">
-                                        <span>Anticipo Requerido (50%)</span>
+                                        <span>Anticipo Requerido ({policy.depositPercent}%)</span>
                                         <span className="font-mono">
                                             L {anticipo.toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                                         </span>
@@ -190,7 +192,7 @@ export default function MobileCheckoutBar({
                             L {displayAmount.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                         <span className="text-[10px] text-primary font-bold uppercase tracking-wider">
-                            {isCard && paymentType === 'full' ? '100% Total' : '50% Requerido'}
+                            {isCard && paymentType === 'full' ? '100% Total' : `${policy.depositPercent}% Requerido`}
                         </span>
                     </button>
 

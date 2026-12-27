@@ -207,7 +207,7 @@ export default function FactoryExporterButton() {
                                 {[
                                     {
                                         id: 'deposit_paid',
-                                        title: 'Anticipo 50% Confirmado',
+                                        title: 'Anticipo Confirmado',
                                         desc: 'Listos para pedir a fábrica (Recomendado)',
                                     },
                                     {

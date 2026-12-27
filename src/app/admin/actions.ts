@@ -20,6 +20,8 @@ const ALLOWED_STATUSES = [
     // Mantener compatibilidad con el casing anterior por si hay datos existentes
     'Cancelled'
 ];
+import { recalcDeposit } from '@/lib/config/orderPolicy';
+import { getOrderPolicy } from '@/lib/orderPolicySettings';
 
 const SEQUENCE = [
     'pending_payment_50',
@@ -52,7 +54,7 @@ function getOrderStatusReadableLabel(status: string): string {
         shipped_to_hn: 'En tránsito',
         in_customs: 'En aduana',
         ready_for_delivery: 'Listo para entrega',
-        pending_second_payment: 'Pendiente saldo 50%',
+        pending_second_payment: 'Pendiente saldo',
         shipped_to_costumer: 'Enviado al cliente',
         completed: 'Entregado',
         paid_full: 'Entregado',
@@ -590,6 +592,7 @@ export async function updateOrderItemPriceAction(input: {
                     subtotal,
                     discount_amount,
                     total_amount,
+                    deposit_amount,
                     order_items (
                         id,
                         quantity,
@@ -690,7 +693,11 @@ export async function updateOrderItemPriceAction(input: {
 
             const effectiveDiscount = Math.min(oldDiscount, newSubtotal);
             newTotal = Math.round((Math.max(0, newSubtotal - effectiveDiscount) + preservedShipping) * 100) / 100;
-            const newDepositAmount = Math.round((newTotal / 2) * 100) / 100;
+            const newDepositAmount = recalcDeposit(
+                newTotal,
+                { total: oldTotal, deposit: Number(order.deposit_amount) || 0 },
+                await getOrderPolicy()
+            );
 
             const { error: orderUpdateError } = await supabase
                 .from('orders')
@@ -780,7 +787,7 @@ export async function updateOrderShippingCostAction(input: {
 
         const { data: order, error: orderError } = await supabase
             .from('orders')
-            .select('id, status, subtotal, discount_amount, total_amount')
+            .select('id, status, subtotal, discount_amount, total_amount, deposit_amount')
             .eq('id', orderId)
             .single();
 
@@ -803,7 +810,11 @@ export async function updateOrderShippingCostAction(input: {
         }
 
         const newTotal = Math.round((Math.max(0, subtotal - discountAmount) + newShipping) * 100) / 100;
-        const newDepositAmount = Math.round((newTotal / 2) * 100) / 100;
+        const newDepositAmount = recalcDeposit(
+                newTotal,
+                { total: oldTotal, deposit: Number(order.deposit_amount) || 0 },
+                await getOrderPolicy()
+            );
 
         const { error: updateError } = await supabase
             .from('orders')

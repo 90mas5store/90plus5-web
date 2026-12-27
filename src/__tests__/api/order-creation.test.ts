@@ -142,6 +142,14 @@ describe.each(routes)('Creación de pedido: %s', (_name, post) => {
         expect(args.p_items[0]).toMatchObject({ quantity: 2, unit_price: 1000 });
     });
 
+    it("no crea el pedido si el cupón ya no vale", async () => {
+        const res = await post({ ...order(), discount_code: "NOEXISTE" });
+        expect(res.status).toBe(400);
+        expect((await res.json()).error).toContain("Quita el cupón");
+        expect(db.rpc).not.toHaveBeenCalled();
+        expect(tokenize).not.toHaveBeenCalled();
+    });
+
     it.each([-1, 0, 0.5, 1.5, 100, '2'])('rechaza la cantidad %s', async (quantity) => {
         const res = await post(order([line(), line({ quantity })]));
         expect(res.status).toBe(400);

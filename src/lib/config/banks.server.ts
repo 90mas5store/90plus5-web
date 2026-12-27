@@ -1,97 +1,49 @@
 import { createAdminClient } from '@/lib/supabase/admin';
-import { createClient } from '@/lib/supabase/server';
-import {
-    DEFAULT_BANK_ACCOUNTS,
-    DEFAULT_PAYMENT_METHODS,
-    BankAccountRecord,
-    PaymentMethodRecord
-} from './banks';
+import type { BankAccountRecord, PaymentMethodRecord } from './banks';
+import type { PublicPaymentInfo } from './paymentCopy';
 import { isPixelPayConfigured } from '@/lib/pixelpay/config';
 
-/**
- * Obtiene las cuentas bancarias activas desde Supabase (Server-side only).
- */
+/** Cuentas activas del admin. Si no se pueden leer devuelve una lista vacía: nunca una cuenta de respaldo. */
 export async function fetchBankAccounts(): Promise<BankAccountRecord[]> {
     try {
-        let supabase: any;
-        try {
-            supabase = createAdminClient();
-        } catch {
-            supabase = await createClient();
-        }
-
-        const { data, error } = await supabase
+        const { data, error } = await createAdminClient()
             .from('bank_accounts')
             .select('*')
             .eq('activo', true)
             .order('orden', { ascending: true });
-
-        if (error || !data || data.length === 0) {
-            return DEFAULT_BANK_ACCOUNTS.filter(b => b.activo).sort((a, b) => (a.orden || 99) - (b.orden || 99));
-        }
-
-        return (data as BankAccountRecord[]).sort((a, b) => (a.orden || 99) - (b.orden || 99));
-    } catch {
-        return DEFAULT_BANK_ACCOUNTS.filter(b => b.activo).sort((a, b) => (a.orden || 99) - (b.orden || 99));
+        if (error) throw error;
+        return (data ?? []) as BankAccountRecord[];
+    } catch (error) {
+        console.error('[banks] No se pudieron leer las cuentas:', error);
+        return [];
     }
 }
 
-/**
- * Obtiene las formas de pago desde Supabase (Server-side only).
- */
-export async function fetchPaymentMethods(): Promise<PaymentMethodRecord[]> {
-    try {
-        let supabase: any;
-        try {
-            supabase = createAdminClient();
-        } catch {
-            supabase = await createClient();
-        }
+const isCardMethod = (method: PaymentMethodRecord) => method.code === 'tarjeta' || method.type === 'tarjeta';
 
-        const { data, error } = await supabase
+/** Formas de pago activas del admin. La tarjeta exige además una pasarela habilitada en el entorno. */
+export async function fetchPaymentMethods(): Promise<PaymentMethodRecord[]> {
+    const isCardGatewayEnabled =
+        process.env.NEXT_PUBLIC_ENABLE_N1CO === 'true' || process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true';
+    try {
+        const { data, error } = await createAdminClient()
             .from('payment_methods')
             .select('*')
             .order('sort_order', { ascending: true });
-
-        if (error || !data || data.length === 0) {
-            return DEFAULT_PAYMENT_METHODS.filter(p => p.active).sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99));
-        }
-
-        let methods = [...data] as PaymentMethodRecord[];
-        methods = methods.filter(m => m.code !== 'paypal' && m.type !== 'paypal');
-
-        const isN1coEnabled = process.env.NEXT_PUBLIC_ENABLE_N1CO === 'true';
-        const isPixelPayEnabled = process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true';
-        const isCardGatewayEnabled = isN1coEnabled || isPixelPayEnabled;
-
-        if (!isCardGatewayEnabled) {
-            methods = methods.filter(m => m.code !== 'tarjeta' && m.type !== 'tarjeta');
-        } else {
-            const cardIdx = methods.findIndex(p => p.code === 'tarjeta' || p.type === 'tarjeta');
-            if (cardIdx === -1) {
-                const defaultCard = DEFAULT_PAYMENT_METHODS.find(p => p.code === 'tarjeta');
-                if (defaultCard) methods.push(defaultCard);
-            } else {
-                const existing = methods[cardIdx];
-                methods[cardIdx] = {
-                    ...existing,
-                    name: existing.name.replace(/\s*\((?:PixelPay|n1co)\)/gi, '').trim() || 'Tarjeta de Crédito / Débito',
-                };
-            }
-        }
-
-        return methods
-            .filter(p => p.active)
-            .sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99));
-    } catch {
-        return DEFAULT_PAYMENT_METHODS.filter(p => p.active).sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99));
+        if (error) throw error;
+        return ((data ?? []) as PaymentMethodRecord[])
+            .filter((m) => m.active && m.code !== 'paypal' && m.type !== 'paypal')
+            .filter((m) => isCardGatewayEnabled || !isCardMethod(m));
+    } catch (error) {
+        console.error('[banks] No se pudieron leer las formas de pago:', error);
+        return [];
     }
 }
 
 /** Forma de pago "tarjeta" activa en el panel Admin y sin marcar como "Próximamente". */
 async function isCardMethodActive(): Promise<boolean> {
     const methods = await fetchPaymentMethods();
-    const cardMethod = methods.find(m => m.code === 'tarjeta' || m.type === 'tarjeta');
+    const cardMethod = methods.find(isCardMethod);
     if (!cardMethod) return false;
     return Boolean(cardMethod.active && !cardMethod.is_coming_soon);
 }
@@ -109,4 +61,17 @@ export async function isCardPaymentAvailable(): Promise<boolean> {
  */
 export async function isPixelPayPaymentAvailable(): Promise<boolean> {
     return process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true' && isPixelPayConfigured() && isCardMethodActive();
+}
+
+/** Pagos que se pueden anunciar al cliente: solo lo que está activo en el admin. */
+export async function getPublicPaymentInfo(): Promise<PublicPaymentInfo> {
+    const [accounts, n1co, pixelPay] = await Promise.all([
+        fetchBankAccounts(),
+        isCardPaymentAvailable(),
+        isPixelPayPaymentAvailable(),
+    ]);
+    return {
+        cardEnabled: n1co || pixelPay,
+        banks: Array.from(new Set(accounts.map((account) => account.banco))),
+    };
 }

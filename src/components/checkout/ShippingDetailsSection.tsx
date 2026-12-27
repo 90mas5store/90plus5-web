@@ -5,6 +5,8 @@ import { ChevronDown, AlertCircle, Navigation, Check, ArrowRight } from 'lucide-
 import { motion, AnimatePresence } from '@/lib/motion';
 import { CheckoutFormData, CheckoutFormErrors } from '@/types/checkout';
 import { buttonClass } from '@/lib/ui/button';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { isFreeShipping } from '@/lib/config/orderPolicy';
 
 interface ShippingDetailsSectionProps {
     formData: CheckoutFormData;
@@ -33,6 +35,7 @@ export default function ShippingDetailsSection({
     onToggle,
     onContinue,
 }: ShippingDetailsSectionProps) {
+    const policy = useOrderPolicy();
     const [isLocating, setIsLocating] = useState(false);
 
     const handleLocateClick = async (e: React.MouseEvent) => {
@@ -45,8 +48,7 @@ export default function ShippingDetailsSection({
         }
     };
 
-    const isTegucigalpa =
-        formData.departamento === 'Francisco Morazán' && formData.municipio === 'Distrito Central';
+    const isFree = isFreeShipping(formData.departamento, formData.municipio, policy);
     const isComplete = Boolean(
         formData.departamento && formData.municipio && formData.direccion.trim().length >= 5
     );
@@ -54,7 +56,7 @@ export default function ShippingDetailsSection({
     const summaryText = formData.municipio
         ? [
               `${formData.municipio}, ${formData.departamento}`,
-              isTegucigalpa ? 'Envío gratis' : 'Envío nacional',
+              isFree ? 'Envío gratis' : 'Envío nacional',
           ].join(' · ')
         : '';
 
@@ -113,8 +115,8 @@ export default function ShippingDetailsSection({
                             {/* Barra ligera GPS */}
                             <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
                                 <span>
-                                    {isTegucigalpa
-                                        ? 'Envío local en Tegucigalpa · Gratis'
+                                    {isFree
+                                        ? `Envío local en ${formData.municipio} · Gratis`
                                         : 'Envío nacional a todo Honduras'}
                                 </span>
                                 <button
@@ -170,7 +172,7 @@ export default function ShippingDetailsSection({
                                 <div className="space-y-1.5">
                                     <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
                                         <span>Municipio *</span>
-                                        {isTegucigalpa ? (
+                                        {isFree ? (
                                             <span className="text-emerald-400 text-[11px] font-bold normal-case tracking-normal">
                                                 Envío gratis
                                             </span>

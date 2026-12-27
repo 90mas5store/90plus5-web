@@ -12,10 +12,11 @@ import {
 } from 'lucide-react';
 import { CartItem } from '@/context/CartContext';
 import { DiscountState, CreateOrderPayload, CheckoutFormData } from '@/types/checkout';
-import { BUSINESS_LOGIC } from '@/lib/constants';
+import { balancePercent, calcDeposit } from '@/lib/config/orderPolicy';
 import { PaymentMethodConfig } from '@/lib/config/banks';
 import { convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
 import { buttonClass } from '@/lib/ui/button';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 interface OrderSummarySidebarProps {
     items: CartItem[];
@@ -63,16 +64,15 @@ export default function OrderSummarySidebar({
     paymentType = 'deposit',
     paymentMethods,
 }: OrderSummarySidebarProps) {
+    const policy = useOrderPolicy();
     const selectedMethod = paymentMethods?.find((m) => (m.code || m.id) === metodoPago);
     const isCard = metodoPago === 'tarjeta' || selectedMethod?.type === 'tarjeta';
 
     const discountAmount = discountState?.amount ?? 0;
     const discountedSubtotal = total - discountAmount;
     const orderTotal = discountedSubtotal + shippingCost;
-    const anticipo = orderTotal * BUSINESS_LOGIC.ORDER.DEPOSIT_PERCENTAGE;
+    const anticipo = calcDeposit(orderTotal, policy);
     const chargeAmount = isCard && paymentType === 'full' ? orderTotal : anticipo;
-
-    const isTegucigalpa = formData.departamento === 'Francisco Morazán' && formData.municipio === 'Distrito Central';
 
     return (
         <div className="relative space-y-4">
@@ -226,10 +226,10 @@ export default function OrderSummarySidebar({
                     <div className="pt-3 border-t border-white/[0.06] flex items-baseline justify-between gap-2">
                         <div>
                             <span className="text-xs sm:text-sm font-bold text-white block">
-                                {isCard && paymentType === 'full' ? 'Total a pagar hoy' : 'Anticipo hoy (50%)'}
+                                {isCard && paymentType === 'full' ? 'Total a pagar hoy' : `Anticipo hoy (${policy.depositPercent}%)`}
                             </span>
                             <span className="text-[11px] text-zinc-400">
-                                {isCard && paymentType === 'full' ? 'Liquidación completa' : 'Restante 50% al llegar tu pedido'}
+                                {isCard && paymentType === 'full' ? 'Liquidación completa' : `Restante ${balancePercent(policy)}% al llegar tu pedido`}
                             </span>
                         </div>
                         <span className="text-xl font-black font-mono text-white shrink-0">

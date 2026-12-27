@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getSpecialBannerCollectionServer } from "@/lib/api-server";
 import { SITE_CONFIG } from "@/lib/config/site";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
+import { getPublicPaymentInfo } from "@/lib/config/banks.server";
 import CollectionClient from "./CollectionClient";
 
 export const revalidate = 60; // ⚡ ISR: revalida cada 60s o vía on-demand revalidate
@@ -48,5 +49,5 @@ export default async function SpecialCollectionPage({ params }: PageProps) {
         notFound();
     }
 
-    return <CollectionClient banner={banner} products={products} />;
+    return <CollectionClient banner={banner} products={products} payment={await getPublicPaymentInfo()} />;
 }

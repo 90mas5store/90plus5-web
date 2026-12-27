@@ -13,7 +13,10 @@ import VercelAnalyticsWrapper from "@/components/analytics/VercelAnalyticsWrappe
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/lib/motion";
-import { SITE_URL, SITE_CONFIG, CONTACT, SOCIAL_LINKS, SEO, VALUE_PROPOSITION } from "@/lib/config/site";
+import { SITE_URL, SITE_CONFIG, CONTACT, SOCIAL_LINKS, SEO } from "@/lib/config/site";
+import { buildValueProposition } from "@/lib/config/orderPolicy";
+import { getOrderPolicy } from "@/lib/orderPolicySettings";
+import { OrderPolicyProvider } from "@/context/OrderPolicyContext";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
 import dynamic from "next/dynamic";
 
@@ -86,7 +89,10 @@ export const viewport: Viewport = {
 };
 
 // 🧱 Layout base (Server Component)
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+    const policy = await getOrderPolicy();
+    const valueProposition = buildValueProposition(policy);
+
     return (
         <html lang="es" className={`dark ${satoshi.variable} ${satoshi.className}`}>
             <head>
@@ -109,7 +115,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             "@id": `${SITE_URL}/#store`,
                             "name": SITE_CONFIG.name,
                             "alternateName": ["90mas5 Store", "90mas5", "90+5", "Noventa más Cinco Store"],
-                            "description": `${VALUE_PROPOSITION} Operación 100% digital desde ${SITE_CONFIG.location}, sin tienda física ni stock para venta inmediata. Anticipo del 50% y atención por WhatsApp.`,
+                            "description": `${valueProposition} Operación 100% digital desde ${SITE_CONFIG.location}, sin tienda física ni stock para venta inmediata. Anticipo del ${policy.depositPercent}% y atención por WhatsApp.`,
                             "url": SITE_URL,
                             "telephone": CONTACT.phone,
                             "email": CONTACT.email,
@@ -192,7 +198,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             "publisher": { "@id": `${SITE_URL}/#store` },
                             "url": SITE_URL,
                             "name": SITE_CONFIG.name,
-                            "description": VALUE_PROPOSITION,
+                            "description": valueProposition,
                             "potentialAction": {
                                 "@type": "SearchAction",
                                 "target": {
@@ -223,6 +229,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         </main>
                     }
                 >
+                    <OrderPolicyProvider policy={policy}>
                     <CartProvider>
                         <MotionProvider>
                             <ClientLayout>
@@ -232,6 +239,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             </ClientLayout>
                         </MotionProvider>
                     </CartProvider>
+                    </OrderPolicyProvider>
                 </Suspense>
 
                 {/* 🎉 Toaster global de notificaciones */}

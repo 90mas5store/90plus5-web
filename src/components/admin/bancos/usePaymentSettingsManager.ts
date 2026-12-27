@@ -1,15 +1,10 @@
 import { useState, useEffect } from "react";
 import useToastMessage from "@/hooks/useToastMessage";
-import {
-    PaymentMethodRecord,
-    BankAccountRecord,
-    DEFAULT_PAYMENT_METHODS,
-    DEFAULT_BANK_ACCOUNTS,
-} from "./types";
+import type { PaymentMethodRecord, BankAccountRecord } from "./types";
 
 export function usePaymentSettingsManager() {
     const toast = useToastMessage();
-    const [activeTab, setActiveTab] = useState<"methods" | "banks">("methods");
+    const [activeTab, setActiveTab] = useState<"methods" | "banks" | "policy">("methods");
 
     // ─── Estados Métodos de Pago ─────────────────────────────────────────────
     const [methods, setMethods] = useState<PaymentMethodRecord[]>([]);
@@ -34,26 +29,13 @@ export function usePaymentSettingsManager() {
         setLoadingBanks(true);
         try {
             const res = await fetch("/api/admin/settings/bancos");
-            if (res.ok) {
-                const data = await res.json();
-                const loadedMethods: PaymentMethodRecord[] = (data.methods || DEFAULT_PAYMENT_METHODS).sort(
-                    (a: PaymentMethodRecord, b: PaymentMethodRecord) => (a.sort_order || 99) - (b.sort_order || 99)
-                );
-                const loadedBanks: BankAccountRecord[] = (data.banks || DEFAULT_BANK_ACCOUNTS).sort(
-                    (a: BankAccountRecord, b: BankAccountRecord) => (a.orden || 99) - (b.orden || 99)
-                );
-                setMethods(loadedMethods);
-                setBanks(loadedBanks);
-                if (data.cardGateway) {
-                    setCardGateway(data.cardGateway);
-                }
-            } else {
-                setMethods(DEFAULT_PAYMENT_METHODS);
-                setBanks(DEFAULT_BANK_ACCOUNTS);
-            }
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            setMethods(data.methods);
+            setBanks(data.banks);
+            setCardGateway(data.cardGateway);
         } catch {
-            setMethods(DEFAULT_PAYMENT_METHODS);
-            setBanks(DEFAULT_BANK_ACCOUNTS);
+            toast.error("No se pudieron cargar los pagos y las cuentas. Recarga la página.");
         } finally {
             setLoadingMethods(false);
             setLoadingBanks(false);
@@ -64,16 +46,27 @@ export function usePaymentSettingsManager() {
         loadAllData();
     }, []);
 
-    const syncApi = (
+    /** Guarda el cambio y avisa solo cuando quedó guardado; si falla, vuelve a mostrar lo que hay en la base. */
+    const syncApi = async (
         type: "method" | "bank",
         action: "save" | "toggle" | "delete" | "reorder",
-        data: any
+        data: unknown,
+        successMessage: string
     ) => {
-        fetch("/api/admin/settings/bancos", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ type, action, data }),
-        }).catch((err) => console.warn("Background sync warning:", err));
+        try {
+            const res = await fetch("/api/admin/settings/bancos", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ type, action, data }),
+            });
+            if (!res.ok) throw new Error((await res.json().catch(() => null))?.error);
+            toast.success(successMessage);
+            // Una fila nueva recibe su id de la base
+            if (action === "save") await loadAllData();
+        } catch (error) {
+            toast.error((error instanceof Error && error.message) || "No se pudo guardar el cambio");
+            await loadAllData();
+        }
     };
 
     // ─── Handlers Métodos de Pago ────────────────────────────────────────────
@@ -88,26 +81,24 @@ export function usePaymentSettingsManager() {
 
         const updated = reordered.map((item, idx) => ({ ...item, sort_order: idx + 1 }));
         setMethods(updated);
-        toast.success(`Orden actualizado: ${updated[targetIndex].name} (#${targetIndex + 1})`);
         syncApi(
             "method",
             "reorder",
-            updated.map((m) => ({ id: m.id, code: m.code, sort_order: m.sort_order }))
+            updated.map((m) => ({ id: m.id, code: m.code, sort_order: m.sort_order })),
+            `Orden actualizado: ${updated[targetIndex].name} (#${targetIndex + 1})`
         );
     };
 
     const handleToggleMethodActive = async (m: PaymentMethodRecord) => {
         const nextActive = !m.active;
         setMethods((prev) => prev.map((item) => (item.id === m.id ? { ...item, active: nextActive } : item)));
-        toast.success(`Método "${m.name}" ${nextActive ? "activado" : "desactivado"}`);
-        syncApi("method", "toggle", { id: m.id, code: m.code, active: nextActive, is_coming_soon: m.is_coming_soon });
+        syncApi("method", "toggle", { id: m.id, code: m.code, active: nextActive, is_coming_soon: m.is_coming_soon }, `Método "${m.name}" ${nextActive ? "activado" : "desactivado"}`);
     };
 
     const handleToggleMethodComingSoon = async (m: PaymentMethodRecord) => {
         const nextSoon = !m.is_coming_soon;
         setMethods((prev) => prev.map((item) => (item.id === m.id ? { ...item, is_coming_soon: nextSoon } : item)));
-        toast.success(`"${m.name}" marcado como ${nextSoon ? "PRÓXIMAMENTE" : "DISPONIBLE"}`);
-        syncApi("method", "toggle", { id: m.id, code: m.code, active: m.active, is_coming_soon: nextSoon });
+        syncApi("method", "toggle", { id: m.id, code: m.code, active: m.active, is_coming_soon: nextSoon }, `"${m.name}" marcado como ${nextSoon ? "PRÓXIMAMENTE" : "DISPONIBLE"}`);
     };
 
     const handleSaveMethodSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -124,15 +115,13 @@ export function usePaymentSettingsManager() {
         });
         setIsMethodModalOpen(false);
         setEditingMethod(null);
-        toast.success("Forma de pago guardada");
-        syncApi("method", "save", target);
+        syncApi("method", "save", target, "Forma de pago guardada");
     };
 
     const handleDeleteMethodClick = async (id: string, code?: string) => {
         if (!confirm("¿Seguro que deseas eliminar esta forma de pago?")) return;
         setMethods((prev) => prev.filter((item) => item.id !== id));
-        toast.success("Forma de pago eliminada");
-        syncApi("method", "delete", { id, code });
+        syncApi("method", "delete", { id, code }, "Forma de pago eliminada");
     };
 
     const openNewMethodModal = () => {
@@ -166,19 +155,18 @@ export function usePaymentSettingsManager() {
 
         const updated = reordered.map((item, idx) => ({ ...item, orden: idx + 1 }));
         setBanks(updated);
-        toast.success(`Orden de banco actualizado (#${targetIndex + 1})`);
         syncApi(
             "bank",
             "reorder",
-            updated.map((b) => ({ id: b.id, slug: b.slug, orden: b.orden }))
+            updated.map((b) => ({ id: b.id, slug: b.slug, orden: b.orden })),
+            `Orden de banco actualizado (#${targetIndex + 1})`
         );
     };
 
     const handleToggleBankActive = async (b: BankAccountRecord) => {
         const nextActive = !b.activo;
         setBanks((prev) => prev.map((item) => (item.id === b.id ? { ...item, activo: nextActive } : item)));
-        toast.success(`Banco "${b.banco}" ${nextActive ? "activado" : "desactivado"}`);
-        syncApi("bank", "toggle", { id: b.id, slug: b.slug, activo: nextActive });
+        syncApi("bank", "toggle", { id: b.id, slug: b.slug, activo: nextActive }, `Banco "${b.banco}" ${nextActive ? "activado" : "desactivado"}`);
     };
 
     const handleSaveBankSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -195,15 +183,13 @@ export function usePaymentSettingsManager() {
         });
         setIsBankModalOpen(false);
         setEditingBank(null);
-        toast.success("Cuenta bancaria guardada");
-        syncApi("bank", "save", target);
+        syncApi("bank", "save", target, "Cuenta bancaria guardada");
     };
 
     const handleDeleteBankClick = async (id: string, slug?: string) => {
         if (!confirm("¿Seguro que deseas eliminar esta cuenta bancaria?")) return;
         setBanks((prev) => prev.filter((item) => item.id !== id));
-        toast.success("Cuenta bancaria eliminada");
-        syncApi("bank", "delete", { id, slug });
+        syncApi("bank", "delete", { id, slug }, "Cuenta bancaria eliminada");
     };
 
     const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -231,9 +217,9 @@ export function usePaymentSettingsManager() {
     const openNewBankModal = () => {
         setEditingBank({
             id: "",
-            slug: "banco",
+            slug: "",
             banco: "",
-            titular: "Daniel Alejandro Urbizo",
+            titular: banks[0]?.titular ?? "",
             numero: "",
             tipo: "Cuenta de Ahorros",
             logo: "/banks/bac.svg?v=2",

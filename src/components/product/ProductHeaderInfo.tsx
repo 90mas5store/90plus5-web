@@ -3,7 +3,9 @@
 import { Calendar } from 'lucide-react';
 import TeamLogo from '@/components/TeamLogo';
 import { CustomizerProduct, SelectedOption } from '@/types/productCustomizer';
+import { formatArrivalWindow } from '@/lib/config/orderCycle';
 import type { LiveMatchData } from '@/hooks/useLiveMatches';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 interface ProductHeaderInfoProps {
     producto: CustomizerProduct;
@@ -14,33 +16,6 @@ interface ProductHeaderInfoProps {
     showLiveBanner: boolean;
 }
 
-function getDeliveryEstimate(): string {
-    const now = new Date();
-    const day = now.getDate();
-    const month = now.getMonth();
-    const year = now.getFullYear();
-
-    let cutoffDate = new Date(year, month, day);
-    if (day <= 6) {
-        cutoffDate = new Date(year, month, 6);
-    } else if (day <= 16) {
-        cutoffDate = new Date(year, month, 16);
-    } else if (day <= 26) {
-        cutoffDate = new Date(year, month, 26);
-    } else {
-        cutoffDate = new Date(year, month + 1, 6);
-    }
-
-    const start = new Date(cutoffDate);
-    start.setDate(cutoffDate.getDate() + 21);
-
-    const end = new Date(cutoffDate);
-    end.setDate(cutoffDate.getDate() + 30);
-
-    const fmt = new Intl.DateTimeFormat('es-HN', { day: 'numeric', month: 'short' });
-    return `Entrega est. ${fmt.format(start)} – ${fmt.format(end)}`;
-}
-
 export default function ProductHeaderInfo({
     producto,
     precioConRecargo,
@@ -49,6 +24,7 @@ export default function ProductHeaderInfo({
     liveMatch,
     showLiveBanner,
 }: ProductHeaderInfoProps) {
+    const policy = useOrderPolicy();
     const hasDiscount =
         precioOriginalActual?.active &&
         precioOriginalActual.price > precioConRecargo &&
@@ -59,7 +35,7 @@ export default function ProductHeaderInfo({
         ? Math.round((discountAmount / precioOriginalActual.price) * 100)
         : 0;
 
-    const deliveryEstimate = getDeliveryEstimate();
+    const deliveryEstimate = `Llega del ${formatArrivalWindow(policy)}`;
 
     const matchStatusLabel = liveMatch?.isFinished
         ? 'FINAL'

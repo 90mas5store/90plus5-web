@@ -1,6 +1,8 @@
 'use client';
 
 import { motion } from '@/lib/motion';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { balancePercent } from '@/lib/config/orderPolicy';
 
 interface PaymentTypeSelectorProps {
     paymentType: 'deposit' | 'full';
@@ -17,6 +19,7 @@ export default function PaymentTypeSelector({
     fullAmount,
     className = '',
 }: PaymentTypeSelectorProps) {
+    const policy = useOrderPolicy();
     const formattedDeposit = depositAmount.toLocaleString('es-HN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
@@ -34,7 +37,7 @@ export default function PaymentTypeSelector({
 
             {/* Apple Segmented Control */}
             <div className="relative p-1 rounded-xl bg-black/50 border border-white/10 grid grid-cols-2 gap-1.5">
-                {/* 50% Anticipo Option */}
+                {/* Anticipo */}
                 <button
                     type="button"
                     onClick={() => onChange('deposit')}
@@ -49,7 +52,7 @@ export default function PaymentTypeSelector({
                             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
                         />
                     )}
-                    <div className="text-xs font-bold uppercase tracking-wider">Anticipo (50%)</div>
+                    <div className="text-xs font-bold uppercase tracking-wider">Anticipo ({policy.depositPercent}%)</div>
                     <div className="text-base font-black font-mono mt-0.5">L {formattedDeposit}</div>
                 </button>
 
@@ -75,7 +78,7 @@ export default function PaymentTypeSelector({
 
             <p className="text-xs text-zinc-300 leading-relaxed">
                 {paymentType === 'deposit'
-                    ? 'Pagas el 50% hoy para iniciar la preparación de tu orden y el 50% restante cuando tu pedido esté listo para entrega.'
+                    ? `Pagas el ${policy.depositPercent}% hoy para iniciar la preparación de tu orden y el ${balancePercent(policy)}% restante cuando tu pedido esté listo para entrega.`
                     : 'Pagas el valor total de tu orden hoy y queda 100% cancelada sin pagos pendientes.'}
             </p>
         </div>

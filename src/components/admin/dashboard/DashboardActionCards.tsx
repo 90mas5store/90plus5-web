@@ -48,7 +48,7 @@ export default function DashboardActionCards({
         },
         {
             id: 'ready_delivery',
-            title: 'Por Cobrar 50%',
+            title: 'Por Cobrar Saldo',
             count: readyDeliveryCount,
             subtitle: 'Saldo antes de entrega',
             actionText: 'Cobrar',

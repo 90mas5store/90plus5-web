@@ -7,7 +7,6 @@ export default function robots(): MetadataRoute.Robots {
         '/admin',
         '/auth/',
         '/checkout',
-        '/perfil',
         '/comprobante/',
         '/rastreo?*',
     ]

@@ -1,5 +1,6 @@
 import { SITE_URL, SITE_CONFIG } from '@/lib/config/site';
 import { buildProductDescription, buildProductSeoName } from '@/lib/seo/productCopy';
+import type { OrderPolicy } from '@/lib/config/orderPolicy';
 
 /** Parámetros de las ofertas en datos estructurados (una sola fuente). */
 export const SCHEMA_OFFER = {
@@ -41,7 +42,7 @@ export interface JsonLdProductInput {
     }> | null;
 }
 
-export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
+export function buildProductJsonLd(product: JsonLdProductInput, slug: string, policy: OrderPolicy) {
     const productUrl = `${SITE_URL}/producto/${slug}`;
     const activeVariants = product.variants?.filter((v) => v.active) ?? [];
     const price = activeVariants[0]?.price ?? product.variants?.[0]?.price ?? 0;
@@ -103,7 +104,7 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
         '@type': 'Product',
         name: buildProductSeoName(product),
         ...(galleryImages.length > 0 && { image: galleryImages }),
-        description: buildProductDescription(product),
+        description: buildProductDescription(product, policy),
         sku: product.id,
         productID: product.id,
         ...(product.model_group ? { inProductGroupWithID: product.model_group } : {}),

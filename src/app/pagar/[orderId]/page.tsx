@@ -4,6 +4,8 @@ import { fetchBankAccounts, isCardPaymentAvailable } from '@/lib/config/banks.se
 import OrderPaymentCenter from '@/components/pagar/OrderPaymentCenter';
 import { buttonClass } from '@/lib/ui/button';
 import { parseOrderCode } from '@/lib/orders/orderCode';
+import { calcDeposit } from '@/lib/config/orderPolicy';
+import { getOrderPolicy } from '@/lib/orderPolicySettings';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -89,7 +91,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
 
     const payments = Array.isArray(order.payments) ? order.payments : [];
     const totalAmount = Number(order.total_amount) || 0;
-    const depositAmount = Number(order.deposit_amount) || Math.round((totalAmount / 2) * 100) / 100;
+    const depositAmount = Number(order.deposit_amount) || calcDeposit(totalAmount, await getOrderPolicy());
     const paidAmount = Math.round(
         payments
             .filter((p: { status?: string | null }) => p.status && VERIFIED_STATUSES.has(p.status))

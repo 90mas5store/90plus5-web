@@ -38,11 +38,11 @@ export default function OrderMobileCard({ order }: OrderMobileCardProps) {
 
     let whatsappMsg = `Hola ${order.customer_name || ''}! Te saludamos de 90+5 Store sobre tu orden #${ref}.`;
     if (order.status === 'pending_payment_50') {
-        whatsappMsg = `Hola ${order.customer_name || ''}! Te saludamos de 90+5 Store sobre tu orden #${ref}. Nos gustaría confirmar si ya realizaste tu comprobante de anticipo del 50%.`;
+        whatsappMsg = `Hola ${order.customer_name || ''}! Te saludamos de 90+5 Store sobre tu orden #${ref}. Nos gustaría confirmar si ya realizaste tu comprobante de anticipo.`;
     } else if (order.status === 'deposit_paid' || order.status === 'payment_verified') {
         whatsappMsg = `Hola ${order.customer_name || ''}! Tu anticipo para la orden #${ref} está confirmado. Ya estamos gestionando tu pedido con el proveedor. ¡Te avisamos en cuanto llegue a Honduras!`;
     } else if (order.status === 'ready_for_delivery' || order.status === 'pending_second_payment') {
-        whatsappMsg = `¡Buenas noticias ${order.customer_name || ''}! Tu camiseta de la orden #${ref} ya está lista en Honduras. Para proceder con el despacho a tu dirección, puedes realizar el 50% restante.`;
+        whatsappMsg = `¡Buenas noticias ${order.customer_name || ''}! Tu camiseta de la orden #${ref} ya está lista en Honduras. Para proceder con el despacho a tu dirección, puedes pagar el saldo restante.`;
     }
 
     const whatsappUrl = cleanPhone ? `https://wa.me/${fullPhone}?text=${encodeURIComponent(whatsappMsg)}` : null;

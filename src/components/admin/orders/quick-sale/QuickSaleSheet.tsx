@@ -30,12 +30,13 @@ import {
     QUICK_BANKS,
     CASH_BANK_LABEL,
 } from '@/lib/config/paymentQuickPicks';
-import { BUSINESS_LOGIC } from '@/lib/constants';
+import { calcDeposit } from '@/lib/config/orderPolicy';
 import { HONDURAS_TIMEZONE } from '@/lib/utils';
 import { buildQuickSaleReceipt, computeQuickSaleTotals } from '@/lib/sales/quickSale';
 import QuickSaleItemAdder from './QuickSaleItemAdder';
 import QuickSaleReceiptView from './QuickSaleReceiptView';
 import type { QuickSaleDraftItem, QuickSaleSuccessResult } from './types';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 export interface QuickSaleSheetProps {
     isOpen: boolean;
@@ -50,6 +51,7 @@ function getTodayHonduras(): string {
 type ManualChannel = 'whatsapp' | 'instagram' | 'presencial';
 
 export default function QuickSaleSheet({ isOpen, onClose, onSuccess }: QuickSaleSheetProps) {
+    const policy = useOrderPolicy();
     const prefersReducedMotion = useReducedMotion();
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<QuickSaleSuccessResult | null>(null);
@@ -70,7 +72,7 @@ export default function QuickSaleSheet({ isOpen, onClose, onSuccess }: QuickSale
 
     // Entrega y descuento
     const [hasShipping, setHasShipping] = useState(false);
-    const [shippingCost, setShippingCost] = useState<string>(String(BUSINESS_LOGIC.FEES.SHIPPING_COST));
+    const [shippingCost, setShippingCost] = useState<string>(String(policy.shippingCost));
     const [shippingMunicipality, setShippingMunicipality] = useState('');
     const [shippingDepartment, setShippingDepartment] = useState('');
     const [shippingAddress, setShippingAddress] = useState('');
@@ -95,7 +97,7 @@ export default function QuickSaleSheet({ isOpen, onClose, onSuccess }: QuickSale
         setCustomerEmail('');
         setNotifyByEmail(true);
         setHasShipping(false);
-        setShippingCost(String(BUSINESS_LOGIC.FEES.SHIPPING_COST));
+        setShippingCost(String(policy.shippingCost));
         setShippingMunicipality('');
         setShippingDepartment('');
         setShippingAddress('');
@@ -662,7 +664,7 @@ export default function QuickSaleSheet({ isOpen, onClose, onSuccess }: QuickSale
                                                         setPayFull(false);
                                                         setPaidInput(
                                                             draftTotals.total > 0
-                                                                ? String(Math.round((draftTotals.total / 2) * 100) / 100)
+                                                                ? String(calcDeposit(draftTotals.total, policy))
                                                                 : ''
                                                         );
                                                     }}

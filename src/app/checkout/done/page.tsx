@@ -18,6 +18,8 @@ import { buttonClass } from "@/lib/ui/button";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { SERVICE_TIMES } from "@/lib/config/site";
 import { readCheckoutCustomerName } from "@/lib/checkout/customerName";
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { formatLeadTime } from '@/lib/config/orderPolicy';
 
 interface CartItem {
   imagen: string;
@@ -30,7 +32,10 @@ interface CartItem {
   cantidad: number;
 }
 
+const ONLINE_METHODS = new Set(["tarjeta", "pasarela", "pixelpay", "n1co"]);
+
 function CheckoutDoneContent() {
+  const policy = useOrderPolicy();
   const params = useSearchParams();
   const router = useRouter();
 
@@ -44,6 +49,11 @@ function CheckoutDoneContent() {
   const municipio = params.get("municipio");
   const departamento = params.get("departamento");
   const paymentStatus = params.get("status");
+  const isPaidOnline = ONLINE_METHODS.has(metodo) && paymentStatus === "success";
+  // En efectivo solo se paga el saldo: el anticipo también va por transferencia
+  // Del pedido, no de la regla vigente: pudo cambiar después
+  const depositPct = Number(total) > 0 ? Math.round((Number(anticipo) / Number(total)) * 100) : policy.depositPercent;
+  const needsDeposit = metodo === "transferencia" || metodo === "efectivo";
 
   // Al volver de una pasarela externa el nombre no viene en la URL
   const [nombre, setNombre] = useState(nombreParam);
@@ -81,9 +91,8 @@ function CheckoutDoneContent() {
   }, []);
 
   const handleShare = () => {
-    const isOnline = metodo === "tarjeta" || metodo === "pasarela" || metodo === "pixelpay" || metodo === "n1co";
     const saludo = nombre ? `Hola, soy *${nombre}*.` : "Hola.";
-    const message = isOnline
+    const message = isPaidOnline
       ? `${saludo} Acabo de realizar mi pedido *#${orderId}* pagado con *Tarjeta* por un monto de *L${total}*.`
       : `${saludo} Te comparto el comprobante de mi pedido *${orderId}* por un monto de *L${total}* (${metodo}).`;
     const whatsappURL = getWhatsappLink({ message });
@@ -106,11 +115,16 @@ function CheckoutDoneContent() {
             <CheckCircle2 className="w-10 h-10 text-green-500" />
           </div>
           <h1 className="text-4xl sm:text-5xl font-black tracking-tighter uppercase mb-3">
-            ¡Pedido Confirmado!
+            {isPaidOnline ? "¡Pedido confirmado!" : "¡Pedido recibido!"}
           </h1>
           <p className="text-gray-400 text-lg">
             Gracias por tu compra{nombre && <>, <span className="text-white font-bold">{nombre}</span></>}
           </p>
+          {needsDeposit && (
+            <p className="text-white text-base mt-2">
+              Falta tu anticipo de <strong>L{anticipo}</strong>. Tu pedido queda confirmado cuando revisemos el comprobante.
+            </p>
+          )}
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8">
@@ -137,7 +151,7 @@ function CheckoutDoneContent() {
                 {envio !== null && (
                   <div className="flex justify-between items-center pb-3 border-b border-white/5">
                     <span className="text-gray-400 text-sm">
-                      {parseFloat(envio) === 0 ? "Envío Local (Tegucigalpa)" : "Envío Nacional"}
+                      {parseFloat(envio) === 0 ? "Envío local" : "Envío nacional"}
                     </span>
                     {parseFloat(envio) === 0 ? (
                       <span className="font-bold text-green-500">Gratis</span>
@@ -149,9 +163,9 @@ function CheckoutDoneContent() {
 
                 <div className="flex justify-between items-center pb-3 border-b border-white/5">
                   <span className="text-gray-400 text-sm">
-                    {metodo === "tarjeta" || metodo === "pasarela" || metodo === "pixelpay" || metodo === "n1co"
-                      ? (parseFloat(anticipo || "0") >= parseFloat(total || "0") ? "Monto Pagado (100%)" : "Anticipo Pagado (50%)")
-                      : "Anticipo (50%)"}
+                    {isPaidOnline
+                      ? (parseFloat(anticipo || "0") >= parseFloat(total || "0") ? "Monto Pagado (100%)" : `Anticipo pagado (${depositPct}%)`)
+                      : `Anticipo por pagar (${depositPct}%)`}
                   </span>
                   <span className="text-xl font-black text-green-500">L{anticipo}</span>
                 </div>
@@ -212,7 +226,7 @@ function CheckoutDoneContent() {
           <div
             className="animate-enter space-y-6"
           >
-            {metodo === "transferencia" && (
+            {needsDeposit && (
               <>
                 {/* Instrucciones */}
                 <section className="bg-primary/10 backdrop-blur-md sm:backdrop-blur-xl border border-primary/20 p-6 rounded-[2rem]">
@@ -264,7 +278,7 @@ function CheckoutDoneContent() {
               </>
             )}
 
-            {(metodo === "tarjeta" || metodo === "pasarela" || metodo === "pixelpay" || metodo === "n1co") && (
+            {isPaidOnline && (
               <section className="bg-emerald-500/10 backdrop-blur-md sm:backdrop-blur-xl border border-emerald-500/20 p-6 sm:p-8 rounded-[2rem] space-y-6">
                 <div className="flex items-center gap-3 text-emerald-400">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0">
@@ -285,7 +299,7 @@ function CheckoutDoneContent() {
                     <strong className="text-white">¡No necesitas enviar comprobante ni realizar transferencias adicionales!</strong> Tu pago fue recibido y registrado automáticamente en nuestro sistema.
                   </p>
                   <p className="text-xs text-gray-400">
-                    Tu pedido bajo encargo está en gestión (llegada estimada de 3 a 5 semanas). Te notificaremos vía WhatsApp cuando arribe al país para coordinar tu entrega o despacho.
+                    Tu pedido bajo encargo está en gestión (llegada estimada de {formatLeadTime(policy)}). Te notificaremos vía WhatsApp cuando arribe al país para coordinar tu entrega o despacho.
                   </p>
                 </div>
 

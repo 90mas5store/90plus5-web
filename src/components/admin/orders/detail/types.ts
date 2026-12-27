@@ -88,7 +88,7 @@ export const ORDER_LIFECYCLE_STEPS: LifecycleStep[] = [
     { key: 'processing', shortLabel: 'Proveedor', label: 'En proveedor' },
     { key: 'in_transit', shortLabel: 'Tránsito', label: 'En tránsito' },
     { key: 'ready_for_delivery', shortLabel: 'Listo', label: 'Listo para entrega' },
-    { key: 'pending_second_payment', shortLabel: '2do Pago', label: 'Pendiente saldo 50%' },
+    { key: 'pending_second_payment', shortLabel: '2do Pago', label: 'Pendiente saldo' },
     { key: 'shipped_to_costumer', shortLabel: 'Enviado', label: 'Enviado al cliente' },
     { key: 'completed', shortLabel: 'Entregado', label: 'Entregado' },
 ];

@@ -21,10 +21,13 @@ import {
     MarqueeBarSettings,
     MarqueeItem,
     DEFAULT_MARQUEE_SETTINGS,
-    calculateNextCutoffDate,
 } from '@/lib/marqueeSettings';
+import { formatCutoff, getNextCutoff } from '@/lib/config/orderCycle';
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { POLICY_VARIABLES, fillPolicyVariables } from '@/lib/config/orderPolicy';
 
 export default function AdminMarqueeSettingsPage() {
+    const policy = useOrderPolicy();
     const toast = useToastMessage();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -32,7 +35,7 @@ export default function AdminMarqueeSettingsPage() {
 
     const [form, setForm] = useState<MarqueeBarSettings>(DEFAULT_MARQUEE_SETTINGS);
 
-    const nextCutoffText = useMemo(() => calculateNextCutoffDate(), []);
+    const nextCutoffText = useMemo(() => formatCutoff(getNextCutoff(policy)), [policy]);
 
     const loadConfig = useCallback(async () => {
         setLoading(true);
@@ -151,7 +154,7 @@ export default function AdminMarqueeSettingsPage() {
         return form.items
             .filter((item) => item.active)
             .map((item) => {
-                let text = item.text;
+                let text = fillPolicyVariables(item.text, policy);
                 if (form.autoCalculateCutoff) {
                     text = text.replace(/\{proximo_cierre\}|\{auto_cutoff\}/gi, nextCutoffText);
                 }
@@ -161,7 +164,7 @@ export default function AdminMarqueeSettingsPage() {
                     text,
                 };
             });
-    }, [form.items, form.autoCalculateCutoff, nextCutoffText]);
+    }, [form.items, form.autoCalculateCutoff, nextCutoffText, policy]);
 
     return (
         <div className="space-y-6 max-w-5xl mx-auto pb-16">
@@ -320,7 +323,7 @@ export default function AdminMarqueeSettingsPage() {
                         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 flex items-center justify-between">
                             <div>
                                 <label className="text-sm font-bold text-white block">Fecha de Corte Auto</label>
-                                <span className="text-xs text-white/50">Calcula los 5, 15 y 25 ({nextCutoffText})</span>
+                                <span className="text-xs text-white/50">Calcula los {POLICY_VARIABLES.dias_cierre(policy)} ({nextCutoffText})</span>
                             </div>
                             <button
                                 type="button"
@@ -346,7 +349,7 @@ export default function AdminMarqueeSettingsPage() {
                                     <span>Lista de Avisos ({form.items.length})</span>
                                 </h2>
                                 <p className="text-xs text-white/50 mt-0.5">
-                                    Tip: Puedes usar <code className="text-primary font-mono bg-white/5 px-1 py-0.5 rounded">{'{proximo_cierre}'}</code> en cualquier texto para que inserte la fecha automáticamente.
+                                    Tip: Puedes usar <code className="text-primary font-mono bg-white/5 px-1 py-0.5 rounded">{'{proximo_cierre}'}</code> para la fecha y {'{plazo}'}, {'{dias_cierre}'} o {'{anticipo}'} para las reglas de Cuentas & Pagos.
                                 </p>
                             </div>
 

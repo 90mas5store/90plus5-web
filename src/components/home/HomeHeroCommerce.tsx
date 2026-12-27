@@ -9,7 +9,8 @@ import { SpecialBanner } from "@/lib/types";
 import { usePrefersReducedMotion } from "@/hooks/useOptimization";
 import { HeroShowcaseSettings, DEFAULT_HERO_SETTINGS } from "@/lib/heroSettings";
 import { buttonClass } from "@/lib/ui/button";
-import { VALUE_PROPOSITION } from "@/lib/config/site";
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { buildValueProposition } from '@/lib/config/orderPolicy';
 
 export interface UnifiedHeroSlide {
     id: string;
@@ -38,6 +39,7 @@ export default function HomeHeroCommerce({
     banners = [],
     heroSettings = DEFAULT_HERO_SETTINGS,
 }: HomeHeroCommerceProps) {
+    const valueProposition = buildValueProposition(useOrderPolicy());
     const prefersReducedMotion = usePrefersReducedMotion();
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isHovered, setIsHovered] = useState(false);
@@ -63,7 +65,7 @@ export default function HomeHeroCommerce({
                 return {
                     id: sb.id,
                     title: sb.title || (isFirst ? "CAMISETAS DE FÚTBOL" : "COLECCIÓN ESPECIAL"),
-                    subtitle: sb.subtitle || (isFirst ? VALUE_PROPOSITION : "Versión jugador y aficionado, por encargo."),
+                    subtitle: sb.subtitle || (isFirst ? valueProposition : "Versión jugador y aficionado, por encargo."),
                     linkUrl: sb.link_url && sb.link_url !== "/catalogo"
                         ? sb.link_url
                         : (sb.slug && sb.slug !== "hero-principal" ? `/coleccion/${sb.slug}` : "/catalogo"),
@@ -101,7 +103,7 @@ export default function HomeHeroCommerce({
             {
                 id: "main-store-hero",
                 title: "CAMISETAS DE FÚTBOL",
-                subtitle: VALUE_PROPOSITION,
+                subtitle: valueProposition,
                 linkUrl: "/catalogo",
                 buttonText: "Comprar Ahora",
                 badgePrimaryText: "Nueva Temporada",
@@ -109,7 +111,7 @@ export default function HomeHeroCommerce({
                 isMainHero: true,
             },
         ];
-    }, [specialBanners, banners]);
+    }, [specialBanners, banners, valueProposition]);
 
     const hasMultiple = slides.length > 1;
 

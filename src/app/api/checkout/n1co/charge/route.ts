@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-import { BUSINESS_LOGIC, calcShippingCost } from '@/lib/constants';
+import { calcDeposit, calcShippingCost } from '@/lib/config/orderPolicy';
+import { requireOrderPolicy } from '@/lib/orderPolicySettings';
 import {
     isN1coConfigured,
     mapHondurasDepartmentCode,
@@ -22,6 +23,7 @@ import { isCardPaymentAvailable } from '@/lib/config/banks.server';
 import { resolveDbPaymentType } from '@/lib/payments/paymentType';
 import { parseOrderPayload } from '@/lib/orders/parseOrderPayload';
 import { OrderItemsError, priceOrderItems } from '@/lib/orders/priceOrderItems';
+import { resolveDiscount } from '@/lib/orders/resolveDiscount';
 
 export const dynamic = 'force-dynamic';
 
@@ -115,84 +117,25 @@ export async function POST(req: NextRequest) {
         // 1. Precios reales y pertenencia/actividad de producto y variante desde la BD (nunca del cliente)
         const { items: secureItems, products: dbProducts, subtotal: calculatedSubtotal } =
             await priceOrderItems(supabase, orderPayload.items);
-        const productIds = dbProducts.map((p) => p.id);
-        const productMap = new Map(dbProducts.map((p) => [p.id, p]));
 
         // 2. Validar cupón de descuento si aplica
-        let discountAmount = 0;
-        let discountCodeId: string | null = null;
-        if (orderPayload.discount_code) {
-            try {
-                const discountCode = String(orderPayload.discount_code).trim().toUpperCase();
-                const customerEmail = String(orderPayload.customer_email).toLowerCase().trim();
+        const { amount: discountAmount, codeId: discountCodeId } = await resolveDiscount(supabase, {
+            code: orderPayload.discount_code,
+            email: orderPayload.customer_email,
+            items: secureItems,
+            products: dbProducts,
+            forOrder: true,
+        });
 
-                const { data: dc } = await supabase
-                    .from('discount_codes')
-                    .select('*')
-                    .eq('code', discountCode)
-                    .eq('active', true)
-                    .maybeSingle();
-
-                const isValidCode =
-                    dc &&
-                    (!dc.expires_at || new Date(dc.expires_at) >= new Date()) &&
-                    (dc.max_uses === null || dc.used_count < dc.max_uses);
-
-                if (isValidCode) {
-                    const { data: existingUsage } = await supabase
-                        .from('discount_code_usage')
-                        .select('id')
-                        .eq('code_id', dc.id)
-                        .eq('customer_email', customerEmail)
-                        .maybeSingle();
-
-                    if (!existingUsage) {
-                        const { data: productLeaguesData } = await supabase
-                            .from('product_leagues')
-                            .select('product_id, league_id')
-                            .in('product_id', productIds);
-
-                        const productLeaguesMap = new Map<string, Set<string>>();
-                        for (const pl of productLeaguesData ?? []) {
-                            if (!productLeaguesMap.has(pl.product_id)) {
-                                productLeaguesMap.set(pl.product_id, new Set());
-                            }
-                            productLeaguesMap.get(pl.product_id)!.add(pl.league_id);
-                        }
-
-                        const categoryScope: string[] = dc.category_ids ?? [];
-                        const leagueScope: string[] = dc.league_ids ?? [];
-                        const teamScope: string[] = dc.team_ids ?? [];
-
-                        let eligibleSubtotal = 0;
-                        for (const item of secureItems) {
-                            const product = productMap.get(item.product_id);
-                            if (!product) continue;
-                            const productLeagues = productLeaguesMap.get(item.product_id) ?? new Set();
-                            const matchesCategory = categoryScope.length === 0 || categoryScope.includes(product.category_id);
-                            const matchesLeague = leagueScope.length === 0 || leagueScope.some((lid) => productLeagues.has(lid));
-                            const matchesTeam = teamScope.length === 0 || teamScope.includes(product.team_id);
-                            if (matchesCategory && matchesLeague && matchesTeam) {
-                                eligibleSubtotal += item.unit_price * item.quantity;
-                            }
-                        }
-
-                        discountAmount = Math.round(((eligibleSubtotal * dc.discount_pct) / 100) * 100) / 100;
-                        discountCodeId = dc.id;
-                    }
-                }
-            } catch (err) {
-                console.warn('⚠️ [n1co charge] Error validando cupón:', err);
-            }
-        }
-
+        const policy = await requireOrderPolicy();
         const shippingCost = calcShippingCost(
             orderPayload.shipping_department ?? '',
-            orderPayload.shipping_municipality ?? ''
+            orderPayload.shipping_municipality ?? '',
+            policy
         );
         const effectiveSubtotal = calculatedSubtotal - discountAmount;
         const totalAmount = effectiveSubtotal + shippingCost;
-        const depositAmount = totalAmount * BUSINESS_LOGIC.ORDER.DEPOSIT_PERCENTAGE;
+        const depositAmount = calcDeposit(totalAmount, policy);
         const chargeAmount = Math.round((normalizedPaymentType === 'full' ? totalAmount : depositAmount) * 100) / 100;
 
         if (chargeAmount <= 0) {
@@ -258,7 +201,7 @@ export async function POST(req: NextRequest) {
             status: 'pending',
             provider: 'n1co',
             method: 'tarjeta',
-            notes: `Cobro en línea con Tarjeta vía n1co (${normalizedPaymentType === 'full' ? '100% Total' : '50% Anticipo'}). En proceso de autorización.`,
+            notes: `Cobro en línea con Tarjeta vía n1co (${normalizedPaymentType === 'full' ? '100% Total' : `${policy.depositPercent}% Anticipo`}). En proceso de autorización.`,
         };
 
         const { data: rpcResult, error: rpcError } = await supabase.rpc('create_order_atomic', {
@@ -288,7 +231,7 @@ export async function POST(req: NextRequest) {
                 id: orderNumber,
                 amount: chargeAmount,
                 name: `Pedido #${orderNumber} - 90+5 Store`,
-                description: `Compra en 90+5 Store (${normalizedPaymentType === 'full' ? 'Pago Total' : 'Anticipo 50%'})`,
+                description: `Compra en 90+5 Store (${normalizedPaymentType === 'full' ? 'Pago Total' : `Anticipo ${policy.depositPercent}%`})`,
             },
             cardId,
             authenticationId: null,

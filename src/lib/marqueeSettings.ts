@@ -1,5 +1,4 @@
 import { createAdminClient } from '@/lib/supabase/admin';
-import { formatLeadTime } from '@/lib/config/site';
 
 export interface MarqueeItem {
     id: string;
@@ -23,7 +22,7 @@ export const DEFAULT_MARQUEE_SETTINGS: MarqueeBarSettings = {
         {
             id: 'cutoff',
             highlight: 'Cierre de Pedidos',
-            text: `Pedidos los 5, 15 y 25 de cada mes (Próximo: {proximo_cierre}) · Llegada en ${formatLeadTime()}`,
+            text: 'Pedidos los {dias_cierre} de cada mes (Próximo: {proximo_cierre}) · Llegada en {plazo}',
             active: true,
         },
         {
@@ -60,33 +59,6 @@ interface CacheEntry {
 
 let memoryCache: CacheEntry | null = null;
 const CACHE_TTL_MS = 60 * 1000; // 1 minuto en memoria
-
-/**
- * Calcula dinámicamente la fecha del próximo corte (5, 15 o 25)
- */
-export function calculateNextCutoffDate(): string {
-    const now = new Date();
-    const day = now.getDate();
-    const monthNames = [
-        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-    ];
-    let targetDay = 5;
-    let targetMonthIndex = now.getMonth();
-
-    if (day <= 5) {
-        targetDay = 5;
-    } else if (day <= 15) {
-        targetDay = 15;
-    } else if (day <= 25) {
-        targetDay = 25;
-    } else {
-        targetDay = 5;
-        targetMonthIndex = (now.getMonth() + 1) % 12;
-    }
-
-    return `${targetDay} de ${monthNames[targetMonthIndex]}`;
-}
 
 /**
  * Obtiene la configuración de la marquesina desde store_settings

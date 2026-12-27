@@ -161,6 +161,7 @@ export default function OrderDetailWorkspace({
                 orderId={order.id}
                 currentStatus={order.status}
                 totalAmount={totalAmount}
+                depositAmount={order.deposit_amount}
                 verifiedPaidSum={verifiedPaidSum}
                 forcedTargetStatus={paymentSheetState.forcedTargetStatus}
                 paymentToVerify={paymentSheetState.paymentToVerify}

@@ -18,6 +18,8 @@ import {
 import { formatDate, formatCurrency } from "@/lib/utils";
 import type { TrackingOrder } from "./TrackingTypes";
 import { buttonClass } from "@/lib/ui/button";
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { calcDeposit } from '@/lib/config/orderPolicy';
 
 interface TrackingHeroStatusProps {
     order: TrackingOrder;
@@ -35,6 +37,7 @@ function StatusHeroIcon({ isCancelled, progress }: { isCancelled: boolean; progr
 }
 
 export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
+    const policy = useOrderPolicy();
     const [copied, setCopied] = useState(false);
 
     const handleCopy = () => {
@@ -58,7 +61,7 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
         (statusCode === "pending_second_payment" || statusCode === "ready_for_delivery") &&
         remaining > 0.01;
     const isPaymentDue = isFirstPaymentDue || isSecondPaymentDue;
-    const suggestedDeposit = Math.min(remaining, Math.round((total / 2) * 100) / 100);
+    const suggestedDeposit = Math.min(remaining, order.billing?.deposit_amount || calcDeposit(total, policy));
 
     const phases = [
         { name: "Confirmado", minProgress: 12, icon: ShieldCheck },
@@ -164,9 +167,9 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                             <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
                                 {isFirstPaymentDue
                                     ? paid <= 0.01 && suggestedDeposit < remaining - 1
-                                        ? `Completa tu anticipo (${formatCurrency(suggestedDeposit)}) o paga el total con tarjeta o transferencia para iniciar tu pedido.`
-                                        : `Completa tu saldo pendiente (${formatCurrency(remaining)}) con tarjeta o transferencia para iniciar tu pedido.`
-                                    : `Tu pedido ya está listo. Liquida tu saldo (${formatCurrency(remaining)}) con tarjeta o transferencia para despacharlo.`}
+                                        ? `Completa tu anticipo (${formatCurrency(suggestedDeposit)}) o paga el total para iniciar tu pedido.`
+                                        : `Completa tu saldo pendiente (${formatCurrency(remaining)}) para iniciar tu pedido.`
+                                    : `Tu pedido ya está listo. Liquida tu saldo (${formatCurrency(remaining)}) para despacharlo.`}
                             </p>
                         </div>
 

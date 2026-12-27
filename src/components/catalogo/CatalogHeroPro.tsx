@@ -4,8 +4,10 @@ import { useMemo } from "react";
 import Image from "next/image";
 import { Sparkles, Trophy, Footprints, ShieldCheck, Truck, ArrowLeft } from "lucide-react";
 import { getLeagueLogoUrl } from "@/lib/leagueLogos";
-import { SEO, VALUE_PROPOSITION } from "@/lib/config/site";
+import { SEO } from "@/lib/config/site";
 import { buttonClass } from "@/lib/ui/button";
+import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { buildValueProposition } from '@/lib/config/orderPolicy';
 
 interface CatalogHeroProProps {
     categorySlug?: string | null;
@@ -35,6 +37,7 @@ export default function CatalogHeroPro({
     onClearLeague,
     onClearFilter,
 }: CatalogHeroProProps) {
+    const valueProposition = buildValueProposition(useOrderPolicy());
     const isFiltered = Boolean(teamName || leagueName || brandName || categorySlug);
     const isShoeCategory = Boolean(
         isShoeTeam ||
@@ -139,7 +142,7 @@ export default function CatalogHeroPro({
                             </h1>
 
                             <p className="mt-1.5 text-xs sm:text-sm text-white/60 font-medium max-w-xl">
-                                {VALUE_PROPOSITION}
+                                {valueProposition}
                             </p>
                         </div>
 

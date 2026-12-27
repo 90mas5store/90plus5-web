@@ -9,8 +9,10 @@ export interface OrderProductScope {
     team_id: string;
 }
 
-export interface PricedOrderItems {
-    items: Array<OrderItemInput & { variant_id: string; unit_price: number }>;
+type PriceableItem = Pick<OrderItemInput, 'product_id' | 'variant_id' | 'size_id' | 'quantity'>;
+
+export interface PricedOrderItems<T> {
+    items: Array<T & { variant_id: string; unit_price: number }>;
     products: OrderProductScope[];
     subtotal: number;
 }
@@ -37,7 +39,10 @@ const uniqueIds = (ids: Array<string | null | undefined>): string[] => [
  * Exige que producto y variante estén activos y que la variante pertenezca al producto,
  * para que no se pueda pedir un artículo caro con el precio de otro.
  */
-export async function priceOrderItems(supabase: SupabaseClient, items: OrderItemInput[]): Promise<PricedOrderItems> {
+export async function priceOrderItems<T extends PriceableItem>(
+    supabase: SupabaseClient,
+    items: T[]
+): Promise<PricedOrderItems<T>> {
     const productIds = uniqueIds(items.map((i) => i.product_id));
     const variantIds = uniqueIds(items.map((i) => i.variant_id));
     const sizeIds = uniqueIds(items.map((i) => i.size_id));

@@ -68,7 +68,7 @@ const STATIC_QUICK_ACTIONS: QuickActionItem[] = [
     },
     {
         id: 'verify-payments',
-        title: 'Verificar Comprobantes (50%)',
+        title: 'Verificar Comprobantes',
         subtitle: 'Pedidos en espera de confirmación de transferencia',
         href: '/admin/orders?status=pending_payment_50',
         category: 'Operaciones',
@@ -95,7 +95,7 @@ const STATIC_QUICK_ACTIONS: QuickActionItem[] = [
     },
     {
         id: 'ready-orders',
-        title: 'Por Cobrar Saldo (50%)',
+        title: 'Por Cobrar Saldo',
         subtitle: 'Pedidos listos en tienda para cobrar restante y entregar',
         href: '/admin/orders?status=ready_for_delivery',
         category: 'Operaciones',
@@ -158,12 +158,12 @@ const STATIC_QUICK_ACTIONS: QuickActionItem[] = [
     },
     {
         id: 'settings-banks',
-        title: 'Cuentas de Banco & Pagos',
-        subtitle: 'Configuración de Ficohsa, BAC, Atlántida y PixelPay',
+        title: 'Pagos, Cuentas y Pedidos',
+        subtitle: 'Formas de pago, cuentas, anticipo, plazo, cierres y envío',
         href: '/admin/settings/bancos',
         category: 'Finanzas',
         icon: CreditCard,
-        keywords: ['bancos', 'cuentas', 'bac', 'ficohsa', 'atlantida', 'pixelpay', 'transferencia'],
+        keywords: ['bancos', 'cuentas', 'bac', 'ficohsa', 'atlantida', 'pixelpay', 'transferencia', 'anticipo', 'cierre', 'plazo', 'envio'],
     },
     {
         id: 'settings-system',

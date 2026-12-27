@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getN1coConfig } from './config';
 import type { N1coBillingInfo, N1coChargeResponse, N1coCustomer } from './client';
+import { calcDeposit } from '@/lib/config/orderPolicy';
+import { getOrderPolicy } from '@/lib/orderPolicySettings';
 
 export interface N1coBalanceChallengePayload {
     orderId: string;
@@ -79,7 +81,7 @@ const STATUS_LABELS: Record<string, string> = {
     in_transit: 'En tránsito',
     shipped_to_hn: 'En tránsito',
     ready_for_delivery: 'Listo para entrega',
-    pending_second_payment: 'Pendiente saldo 50%',
+    pending_second_payment: 'Pendiente saldo',
     shipped_to_costumer: 'Enviado al cliente',
     completed: 'Entregado',
 };
@@ -140,7 +142,7 @@ export async function confirmN1coBalancePayment(params: {
         .single();
 
     const totalAmount = Number(order?.total_amount) || 0;
-    const depositAmount = Number(order?.deposit_amount) || totalAmount / 2;
+    const depositAmount = Number(order?.deposit_amount) || calcDeposit(totalAmount, await getOrderPolicy());
     const allPayments = Array.isArray(order?.payments) ? order.payments : [];
     const totalPaid = Math.round(
         allPayments
@@ -151,7 +153,7 @@ export async function confirmN1coBalancePayment(params: {
 
     let currentStatus = order?.status || 'deposit_paid';
 
-    // 3. Si seguía esperando el anticipo y ya alcanzó el 50%, avanzar automáticamente a deposit_paid
+    // 3. Si seguía esperando el anticipo y ya lo completó, avanzar automáticamente a deposit_paid
     if (currentStatus === 'pending_payment_50' && totalPaid >= depositAmount - 0.01) {
         const { data: updatedRows } = await supabase
             .from('orders')

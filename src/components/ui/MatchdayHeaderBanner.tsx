@@ -10,8 +10,14 @@ import { motion, AnimatePresence } from "@/lib/motion";
 import { useLiveMatches, LiveMatchData, LiveGoalAlert } from "@/hooks/useLiveMatches";
 import { translateTeamNameToSpanish, translateTeamShortName, translateTeamAbbr } from "@/lib/teamNames";
 import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
+import { formatDiscountLabel } from "@/lib/config/share";
 import { buttonClass } from "@/lib/ui/button";
 import { Goal, Shirt, X } from "lucide-react";
+
+/** La promo solo se anuncia si aplica a las camisetas de ese equipo. */
+function promoFor(match?: LiveMatchData, teamId?: string | null) {
+  return match?.promo && teamId && match.promo.teamIds.includes(teamId) ? match.promo : null;
+}
 
 const MatchCenterModal = dynamic(() => import("@/components/match/MatchCenterModal"), { ssr: false });
 
@@ -251,6 +257,14 @@ export default function MatchdayHeaderBanner() {
   };
 
   const activeItem = matchItems[currentMatchIndex] || matchItems[0];
+  const activePromo = promoFor(activeItem?.match, activeItem?.storeTeamId);
+  const goalPromo = promoFor(
+    currentGoal?.matchData,
+    currentGoal && (currentGoal.scoringTeam === currentGoal.homeTeam
+      ? currentGoal.matchData.homeTeamId
+      : currentGoal.matchData.awayTeamId)
+  );
+  const hasStoreTeam = Boolean(activeItem?.hasHomeInDb || activeItem?.hasAwayInDb);
   const hasAnyLive = matchItems.some(i => !i.match.isFinished && !i.match.isUpcoming);
 
   return (
@@ -307,7 +321,7 @@ export default function MatchdayHeaderBanner() {
                 href={`/catalogo?query=${encodeURIComponent(translateTeamNameToSpanish(currentGoal.scoringTeam))}`}
                 className={buttonClass('primary', 'sm', 'flex-1 sm:flex-none')}
               >
-                <span>Camiseta 10% OFF</span>
+                <span>{goalPromo ? `Camiseta ${formatDiscountLabel(goalPromo.discountPct)}` : 'Ver camiseta'}</span>
                 <ArrowRight className="w-3 h-3" />
               </Link>
 
@@ -392,12 +406,14 @@ export default function MatchdayHeaderBanner() {
 
               {/* Lado derecho: Cupón y Botón Ver Camisetas (ambos h-8) */}
               <div className="flex items-center gap-3 shrink-0 h-8">
-                <span className="inline-flex text-xs font-medium text-white/70 items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Cupón <code className="bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded font-mono font-bold border border-amber-500/20">MATCHDAY</code>: 10% OFF</span>
-                </span>
+                {activePromo && (
+                  <span className="inline-flex text-xs font-medium text-white/70 items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Cupón <code className="bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded font-mono font-bold border border-amber-500/20">{activePromo.code}</code>: {formatDiscountLabel(activePromo.discountPct)}</span>
+                  </span>
+                )}
 
-                {(activeItem.hasHomeInDb || activeItem.hasAwayInDb) && (
+                {hasStoreTeam && (
                   <Link
                     href={activeItem.storeTeamId
                       ? buildCatalogHref({ equipo: activeItem.storeTeamId })
@@ -464,18 +480,18 @@ export default function MatchdayHeaderBanner() {
                 </AnimatePresence>
               </div>
 
-              {/* Lado derecho: Píldora 10% OFF compacta (h-7 uniforme) */}
-              <div className="shrink-0 flex items-center h-7">
+              {/* Lado derecho: Acceso a la camiseta, con la promo si aplica (h-7 uniforme) */}
+              {hasStoreTeam && <div className="shrink-0 flex items-center h-7">
                 <Link
                   href={activeItem.storeTeamId
                     ? buildCatalogHref({ equipo: activeItem.storeTeamId })
                     : `/catalogo?query=${encodeURIComponent(activeItem.storeTeamName)}`}
                   className={buttonClass('primary', 'xs', 'h-7')}
                 >
-                  <span>10% OFF</span>
+                  <span>{activePromo ? formatDiscountLabel(activePromo.discountPct) : 'Camiseta'}</span>
                   <Shirt className="w-3 h-3" aria-hidden="true" />
                 </Link>
-              </div>
+              </div>}
             </div>
 
             {/* Puntos de paginación sutiles en móvil si hay múltiples partidos */}
