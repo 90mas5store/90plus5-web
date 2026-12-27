@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
-import { isAnalyticsExcluded } from '@/lib/analytics/exclusion';
+import { useMeasurementAllowed } from '@/hooks/useMeasurementAllowed';
 
 export default function ClarityScript() {
     const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID;
+    const allowed = useMeasurementAllowed();
     const [shouldLoad, setShouldLoad] = useState(false);
 
     useEffect(() => {
-        if (!clarityId || isAnalyticsExcluded()) return;
+        if (!clarityId || !allowed) return;
 
         // Disparar carga en la primera interacción o tras timeout no intrusivo
         const triggerLoad = () => {
@@ -34,9 +35,9 @@ export default function ClarityScript() {
         }, 4000);
 
         return cleanup;
-    }, [clarityId]);
+    }, [clarityId, allowed]);
 
-    if (!clarityId || !shouldLoad || isAnalyticsExcluded()) return null;
+    if (!clarityId || !shouldLoad || !allowed) return null;
 
     return (
         <Script

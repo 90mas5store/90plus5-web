@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { AnalyticsEventType } from '@/lib/analytics/types';
 import { isAnalyticsExcluded } from '@/lib/analytics/exclusion';
+import { settlePendingEvents, whenMeasurementAllowed } from '@/lib/analytics/pendingEvents';
+import { ANALYTICS_SESSION_KEY, CONSENT_CHANGED_EVENT, getConsentLevel } from '@/lib/privacy/consent';
 
 declare global {
     interface Window {
@@ -14,10 +16,10 @@ declare global {
 function getSessionId(): string {
     if (typeof window === 'undefined') return '';
     try {
-        let sid = sessionStorage.getItem('90plus5_analytics_session');
+        let sid = sessionStorage.getItem(ANALYTICS_SESSION_KEY);
         if (!sid) {
             sid = 'sess_' + Math.random().toString(36).substring(2, 11) + '_' + Date.now().toString(36);
-            sessionStorage.setItem('90plus5_analytics_session', sid);
+            sessionStorage.setItem(ANALYTICS_SESSION_KEY, sid);
         }
         return sid;
     } catch {
@@ -33,6 +35,7 @@ function getDeviceType(): 'mobile' | 'desktop' | 'tablet' {
     return 'desktop';
 }
 
+/** Registra un evento propio. Sin permiso del cliente no sale nada del navegador. */
 export function sendAnalyticsEvent(eventType: AnalyticsEventType, metadata?: Record<string, any>) {
     if (typeof window === 'undefined') return;
     if (isAnalyticsExcluded()) return;
@@ -41,19 +44,20 @@ export function sendAnalyticsEvent(eventType: AnalyticsEventType, metadata?: Rec
     // Ignorar rutas administrativas
     if (path.startsWith('/admin')) return;
 
-    const sessionId = getSessionId();
     const device = getDeviceType();
     const referrer = document.referrer || null;
 
-    const payload = {
+    const event = {
         event_type: eventType,
         path,
         referrer,
         device,
-        session_id: sessionId,
         metadata: metadata || {},
     };
+    whenMeasurementAllowed(() => postEvent({ ...event, session_id: getSessionId() }));
+}
 
+function postEvent(payload: Record<string, unknown>) {
     const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
     if (navigator.sendBeacon) {
         navigator.sendBeacon('/api/analytics/track', blob);
@@ -71,7 +75,7 @@ export function sendAnalyticsEvent(eventType: AnalyticsEventType, metadata?: Rec
  * Registra el evento `purchase` una única vez por pedido (evita duplicados entre checkout y /checkout/done o recargas).
  */
 export function trackPurchaseOnce(orderKey: string, metadata: Record<string, unknown>) {
-    if (typeof window === 'undefined' || !orderKey) return;
+    if (typeof window === 'undefined' || !orderKey || getConsentLevel() === 'essential') return;
     const storageKey = `90plus5_purchase_tracked_${orderKey}`;
     try {
         if (sessionStorage.getItem(storageKey)) return;
@@ -90,7 +94,9 @@ export default function AnalyticsTracker() {
     // Exponer función global para que cualquier componente pueda registrar eventos personalizados
     useEffect(() => {
         window.trackEvent = sendAnalyticsEvent;
+        window.addEventListener(CONSENT_CHANGED_EVENT, settlePendingEvents);
         return () => {
+            window.removeEventListener(CONSENT_CHANGED_EVENT, settlePendingEvents);
             delete window.trackEvent;
         };
     }, []);

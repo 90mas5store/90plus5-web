@@ -1,78 +1,108 @@
-import { Metadata } from "next";
-import { buildMetadata } from "@/lib/seo/buildMetadata";
-import { formatLegalDate } from "@/lib/config/site";
+import type { Metadata } from 'next';
+import ConsentPreferencesButton from '@/components/legal/ConsentPreferencesButton';
+import DataToolList from '@/components/legal/DataToolList';
+import LegalContact from '@/components/legal/LegalContact';
+import LegalDocument from '@/components/legal/LegalDocument';
+import { getPublicPaymentInfo } from '@/lib/config/banks.server';
+import { getEssentialTools, getMeasurementTools } from '@/lib/config/dataTools';
+import { INFO_ROUTES } from '@/lib/config/routes';
+import { CONTACT, SITE_CONFIG } from '@/lib/config/site';
+import { getStoreIdentity } from '@/lib/helpSettings';
+import { buildMetadata } from '@/lib/seo/buildMetadata';
+import { buttonClass } from '@/lib/ui/button';
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = buildMetadata({
-  title: "Política de privacidad",
-  description: "Conoce cómo 90+5 Store recopila, usa y protege tu información personal.",
-  path: "/legal/privacidad",
+    title: 'Política de privacidad',
+    description: `Qué datos pide ${SITE_CONFIG.name}, para qué los usa, con quién los comparte y cómo cambiar tu permiso de medición.`,
+    path: INFO_ROUTES.privacy,
 });
 
-export default function PrivacidadPage() {
+export default async function PrivacidadPage() {
+    const [{ cardEnabled }, identity] = await Promise.all([getPublicPaymentInfo(), getStoreIdentity()]);
+
     return (
-        <article>
-            <h1>Política de Privacidad</h1>
-            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: {formatLegalDate()}</p>
-
-            <h2>1. Información que Recopilamos</h2>
-            <p>
-                Para procesar tus pedidos en <strong>90+5 Store</strong>, necesitamos recopilar cierta información personal, que incluye:
-            </p>
-            <ul>
-                <li>Nombre completo.</li>
-                <li>Dirección de entrega y departamento/municipio de destino.</li>
-                <li>Correo electrónico y número de teléfono (para notificaciones del estado del pedido y coordinación de entrega).</li>
-                <li>Información transaccional de pagos. <strong>Importante:</strong> Los datos de tu tarjeta de crédito o débito se transmiten de forma cifrada (TLS) únicamente para su tokenización inmediata de un solo uso y validación <strong>3D Secure</strong> ante nuestra pasarela de pagos certificada. 90+5 Store nunca almacena números de tarjeta ni códigos de seguridad CVV en sus servidores ni bases de datos.</li>
-            </ul>
-
-            <h2>2. Uso de la Información</h2>
-            <p>
-                Utilizamos tus datos exclusivamente para:
-            </p>
-            <ul>
-                <li>Procesar, validar y gestionar tu pedido en la tienda.</li>
-                <li>Enviar actualizaciones en tiempo real sobre el estado de tu compra (vía correo electrónico o WhatsApp).</li>
-                <li>Coordinar el despacho y entrega con las empresas de logística nacional.</li>
-                <li>Garantizar la prevención de fraude y la seguridad de las transacciones.</li>
-                <li>Mejorar continuamente nuestra plataforma y la experiencia de compra.</li>
-            </ul>
-
-            <h2>3. Compartir Información y Pasarelas de Pago</h2>
-            <p>
-                <strong>Nunca vendemos ni comercializamos tus datos personales.</strong> Únicamente compartimos la información estrictamente necesaria con proveedores de servicios autorizados para completar tu compra:
-            </p>
-            <ul>
-                <li><strong>Pasarelas de Pago Electrónico:</strong> Entidades bancarias y pasarelas certificadas PCI-DSS para la tokenización segura, autenticación 3D Secure y procesamiento encriptado de cobros con tarjetas Visa y Mastercard.</li>
-                <li><strong>Empresas de Mensajería y Logística:</strong> Para hacer llegar tus paquetes a la dirección indicada en todo el territorio hondureño.</li>
-                <li><strong>Infraestructura en la Nube (Supabase / Vercel / Resend):</strong> Para el almacenamiento seguro de pedidos y el envío de recibos digitales por correo.</li>
-            </ul>
-
-            <h2>4. Seguridad de los Datos</h2>
-            <p>
-                Implementamos medidas de seguridad técnicas y organizativas para proteger tus datos contra acceso no autorizado, pérdida o alteración. Utilizamos conexiones seguras (SSL/TLS) en todo nuestro sitio.
-            </p>
-
-            <h2>5. Tus Derechos</h2>
-            <p>
-                Tienes derecho a solicitar acceso, corrección o eliminación de tus datos personales de nuestros registros. Para hacerlo, simplemente escríbenos a <a href="mailto:contacto@90mas5.store">contacto@90mas5.store</a>.
-            </p>
-
-            <h2>6. Cookies</h2>
-            <p>
-                Utilizamos diferentes tipos de cookies para mejorar tu experiencia en nuestra tienda:
-            </p>
-            <ul>
-                <li><strong>Cookies de sesión (Supabase Auth):</strong> Estrictamente necesarias y funcionales para mantener tu sesión activa y gestionar el carrito de compras de forma segura.</li>
-                <li><strong>Google Analytics:</strong> Herramienta de análisis que nos permite medir el tráfico y entender cómo interactúas con nuestra tienda, para mejorar continuamente. (Opcional)</li>
-                <li><strong>Facebook Pixel:</strong> Utilizado para campañas de marketing y mostrarte anuncios relevantes sobre nuestros productos. (Opcional)</li>
-                <li><strong>Sentry:</strong> Utilizado para el monitoreo de errores y rendimiento, permitiéndonos identificar y corregir fallos técnicos rápidamente.</li>
-                <li><strong>Almacenamiento Local (localStorage):</strong> Utilizado para guardar tus preferencias de cookies y el estado local de tu carrito de compras.</li>
-            </ul>
-
-            <h2>7. Gestión de Preferencias de Cookies</h2>
-            <p>
-                Puedes gestionar tus preferencias y decidir qué cookies no esenciales permites directamente desde nuestro banner de cookies. Tienes la opción de &ldquo;Aceptar todas&rdquo; para la mejor experiencia posible o &ldquo;Solo necesarias&rdquo; para bloquear los scripts de marketing y análisis.
-            </p>
-        </article>
+        <LegalDocument
+            title="Política de privacidad"
+            summary={[
+                <>Pedimos solo lo necesario para preparar y entregar tu pedido.</>,
+                <><strong>No vendemos tus datos.</strong></>,
+                <>No medimos tu visita hasta que nos des permiso, y podés retirarlo cuando quieras.</>,
+            ]}
+            sections={[
+                {
+                    id: 'datos',
+                    title: 'Datos que pedimos',
+                    content: (
+                        <ul>
+                            <li>Nombre, teléfono y correo, para avisarte y coordinar la entrega.</li>
+                            <li>Departamento, municipio y dirección de entrega.</li>
+                            <li>Lo que pedís y tus comprobantes de pago.</li>
+                            {cardEnabled && <li>Si pagás con tarjeta, los datos viajan cifrados a la pasarela. No guardamos el número ni el código de seguridad.</li>}
+                        </ul>
+                    ),
+                },
+                {
+                    id: 'uso',
+                    title: 'Para qué los usamos',
+                    content: (
+                        <ul>
+                            <li>Procesar tu pedido, cobrarlo y entregarlo.</li>
+                            <li>Avisarte por correo o WhatsApp en qué va.</li>
+                            <li>Prevenir fraudes y resolver reclamos.</li>
+                            <li>Enviarte novedades de la tienda por correo. Podés darte de baja desde el enlace que trae cada uno.</li>
+                        </ul>
+                    ),
+                },
+                {
+                    id: 'terceros',
+                    title: 'Con quién los compartimos',
+                    content: (
+                        <>
+                            <p>Solo con los servicios que hacen funcionar la tienda:</p>
+                            <DataToolList tools={getEssentialTools(cardEnabled)} />
+                        </>
+                    ),
+                },
+                {
+                    id: 'medicion',
+                    title: 'Medición con tu permiso',
+                    content: (
+                        <>
+                            <p>Si tocás «Aceptar» en el aviso, usamos estas herramientas para saber qué mejorar. Con «Solo necesarias» no se activan.</p>
+                            <DataToolList tools={getMeasurementTools()} />
+                            <ConsentPreferencesButton className={buttonClass('secondary', 'md', 'w-full sm:w-auto')} />
+                            <p className="mt-4">
+                                Aparte, contamos cuántas veces se comparte un producto, sin guardar quién lo hizo.
+                            </p>
+                        </>
+                    ),
+                },
+                {
+                    id: 'dispositivo',
+                    title: 'Qué se guarda en tu dispositivo',
+                    content: (
+                        <ul>
+                            <li><strong>Carrito:</strong> se vacía a los 7 días sin cambios.</li>
+                            <li><strong>Búsquedas recientes y tu decisión sobre la medición:</strong> hasta que las borrés del navegador.</li>
+                            <li><strong>Resumen de tu última compra:</strong> hasta que cerrés la pestaña.</li>
+                            <li><strong>Cookies de medición:</strong> solo si aceptaste. Al retirar el permiso borramos las de esta tienda.</li>
+                        </ul>
+                    ),
+                },
+                {
+                    id: 'derechos',
+                    title: 'Tus derechos',
+                    content: (
+                        <p>
+                            Podés pedir ver, corregir o eliminar tus datos escribiendo a{' '}
+                            <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
+                        </p>
+                    ),
+                },
+                { id: 'contacto', title: 'Quién responde', content: <LegalContact identity={identity} /> },
+            ]}
+        />
     );
 }

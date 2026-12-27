@@ -1,99 +1,106 @@
-import { Metadata } from "next";
-import { buildMetadata } from "@/lib/seo/buildMetadata";
-import { formatLegalDate } from "@/lib/config/site";
-import { getPublicPaymentInfo } from "@/lib/config/banks.server";
-import { formatBankList } from "@/lib/config/paymentCopy";
-import { balancePercent, formatFreeZones, formatLeadTime } from "@/lib/config/orderPolicy";
-import { getOrderPolicy } from "@/lib/orderPolicySettings";
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import LegalContact from '@/components/legal/LegalContact';
+import LegalDocument from '@/components/legal/LegalDocument';
+import { getPublicPaymentInfo } from '@/lib/config/banks.server';
+import { balancePercent, formatFreeZones, formatLeadTime } from '@/lib/config/orderPolicy';
+import { formatBankList } from '@/lib/config/paymentCopy';
+import { INFO_ROUTES } from '@/lib/config/routes';
+import { EXCHANGE_POLICY, SERVICE_TIMES, SITE_CONFIG } from '@/lib/config/site';
+import { getStoreIdentity } from '@/lib/helpSettings';
+import { getOrderPolicy } from '@/lib/orderPolicySettings';
+import { buildMetadata } from '@/lib/seo/buildMetadata';
 
-// Las formas de pago salen del admin
+// Las formas de pago y las reglas salen del admin
 export const revalidate = 3600;
 
 export const metadata: Metadata = buildMetadata({
-  title: "Términos y condiciones",
-  description: "Términos y condiciones de compra en 90+5 Store Honduras: productos, personalización, envíos y garantías.",
-  path: "/legal/terminos",
+    title: 'Términos y condiciones',
+    description: `Condiciones de compra en ${SITE_CONFIG.name}: encargo, anticipo, pagos, cancelaciones y cambios.`,
+    path: INFO_ROUTES.terms,
 });
 
 export default async function TerminosPage() {
-    const [payment, policy] = await Promise.all([getPublicPaymentInfo(), getOrderPolicy()]);
+    const [payment, policy, identity] = await Promise.all([getPublicPaymentInfo(), getOrderPolicy(), getStoreIdentity()]);
     const freeZones = formatFreeZones(policy);
 
     return (
-        <article>
-            <h1>Términos y Condiciones</h1>
-            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: {formatLegalDate()}</p>
-
-            <h2>1. Introducción</h2>
-            <p>
-                Bienvenido a <strong>90+5 Store</strong>. Al acceder y realizar compras en nuestro sitio web, aceptas los siguientes términos y condiciones. Te recomendamos leerlos detenidamente antes de realizar cualquier pedido.
-            </p>
-
-            <h2>2. Productos y Personalización</h2>
-            <p>
-                Ofrecemos camisetas deportivas importadas de alta calidad en versión aficionado y versión jugador. Nos esforzamos por mostrar los colores y detalles con la mayor precisión posible. Sin embargo:
-            </p>
-            <ul>
-                <li>Los colores pueden variar ligeramente según la pantalla de tu dispositivo.</li>
-                <li>La personalización (nombre y número) se realiza exactamente como la escribe el cliente. No nos hacemos responsables por errores ortográficos introducidos por el usuario.</li>
-            </ul>
-
-            <h2>3. Pedidos, Moneda y Métodos de Pago</h2>
-            <p>
-                Todos los precios publicados y los cobros procesados en nuestra tienda se expresan y liquidan en <strong>Lempiras hondureños (HNL)</strong>. Ofrecemos múltiples formas de pago para tu comodidad y seguridad:
-            </p>
-            <ul>
-                <li>
-                    <strong>Transferencia Bancaria:</strong> Requerimos un anticipo del {policy.depositPercent}% para procesar pedidos bajo encargo. {payment.banks.length > 0 && <>Aceptamos transferencias directas a nuestras cuentas de {formatBankList(payment.banks)}, así como transferencias ACH desde cualquier banco de Honduras.</>}
-                </li>
-                <li>
-                    <strong>Saldo Restante:</strong> El {balancePercent(policy)}% restante se paga antes del despacho o, si coordinamos una entrega local y elegiste efectivo, al recibir. Puedes hacer abonos en cualquier momento desde tu enlace de <a href="/rastreo">Rastreo de Pedido</a>.
-                </li>
-                {payment.cardEnabled && (
-                    <>
-                        <li>
-                            <strong>Tarjetas de Crédito y Débito (Visa y Mastercard):</strong> Puedes pagar en línea el <strong>{policy.depositPercent}% de anticipo</strong> o el <strong>100% del total</strong>. Todas las transacciones se procesan con autenticación <strong>3D Secure</strong>.
-                        </li>
-                        <li>
-                            <strong>Seguridad en Pagos Electrónicos:</strong> Los datos de tarjeta se transmiten cifrados vía TLS exclusivamente para su tokenización inmediata ante nuestra pasarela certificada PCI-DSS. 90+5 Store nunca almacena números de tarjeta ni códigos CVV.
-                        </li>
-                    </>
-                )}
-                <li>
-                    <strong>Plazo de Confirmación:</strong> Los pedidos con método de transferencia bancaria que no reciban su comprobante en un plazo de 48 horas podrán ser cancelados para no demorar la orden de importación.
-                </li>
-            </ul>
-
-            <h2>4. Tiempos de Entrega</h2>
-            <p>
-                Operamos de manera 100% digital sin local físico ni inventario para venta inmediata. Todas las prendas se procesan principalmente bajo la modalidad de encargo. Los tiempos de entrega se componen de:
-            </p>
-            <ul>
-                <li><strong>Bajo Pedido (Importación):</strong> {formatLeadTime(policy)} aproximadamente desde la confirmación del anticipo del {policy.depositPercent}%.</li>
-                {freeZones && <li><strong>Entregas en {freeZones}:</strong> Coordinación local gratuita una vez recibido el producto en el país.</li>}
-                <li><strong>Envíos Nacionales:</strong> 1 a 3 días hábiles una vez despachado por mensajería nacional a cualquier departamento de Honduras.</li>
-            </ul>
-
-            <h2>5. Cambios, Cancelaciones y Reembolsos</h2>
-            <p>
-                Debido a la naturaleza bajo pedido y personalizada de nuestros productos:
-            </p>
-            <ul>
-                <li><strong>Productos personalizados:</strong> No aceptamos cambios ni devoluciones en camisetas personalizadas con nombre o número, salvo que presenten un defecto de fábrica evidente.</li>
-                <li><strong>Productos sin personalizar:</strong> Se aceptan cambios de talla dentro de los primeros 3 días calendario de recibido, siempre que la prenda esté intacta y con etiquetas. El cliente asume los costos de envío de retorno y reenvío.</li>
-                <li><strong>Cancelaciones:</strong> Una vez confirmado el anticipo y enviada la orden a fabricación/importación, el pedido no es cancelable salvo causa imputable a 90+5 Store (como falta de disponibilidad del producto).</li>
-                {payment.cardEnabled && <li><strong>Reembolsos a tarjeta:</strong> Cuando proceda un reembolso autorizado (por cancelación previa al encargo o defecto de fábrica comprobado sin reposición disponible), la reversión se tramita al mismo método de pago utilizado. El tiempo de acreditación depende del banco emisor y suele tomar entre <strong>5 y 15 días hábiles</strong>.</li>}
-            </ul>
-
-            <h2>6. Propiedad Intelectual</h2>
-            <p>
-                Todo el contenido de este sitio (imágenes, logotipos, textos) es propiedad de 90+5 Store o de sus respectivos dueños, utilizado aquí con fines ilustrativos y comerciales legítimos.
-            </p>
-
-            <h2>7. Contacto</h2>
-            <p>
-                Si tienes dudas sobre estos términos, contáctanos en <a href="mailto:contacto@90mas5.store">contacto@90mas5.store</a> o vía WhatsApp.
-            </p>
-        </article>
+        <LegalDocument
+            title="Términos y condiciones"
+            summary={[
+                <>Vendemos por encargo: pagás el <strong>{policy.depositPercent}%</strong> para pedir y el <strong>{balancePercent(policy)}%</strong> antes de la entrega o al recibir.</>,
+                <>Una vez enviado el encargo, <strong>el pedido no se cancela</strong>, salvo que la falla sea nuestra.</>,
+                <>Las prendas con nombre o número no tienen cambio, salvo defecto de fábrica.</>,
+            ]}
+            sections={[
+                {
+                    id: 'aceptacion',
+                    title: 'Aceptación',
+                    content: <p>Al comprar en {SITE_CONFIG.name} aceptás estas condiciones. Leelas antes de hacer tu pedido.</p>,
+                },
+                {
+                    id: 'productos',
+                    title: 'Productos y personalización',
+                    content: (
+                        <ul>
+                            <li>Vendemos camisas y ropa deportiva importada, en versión jugador y aficionado.</li>
+                            <li>Los colores pueden variar un poco según tu pantalla.</li>
+                            <li>El nombre y el número se estampan tal como los escribís. Revisalos antes de confirmar: no cubrimos errores de escritura.</li>
+                        </ul>
+                    ),
+                },
+                {
+                    id: 'pagos',
+                    title: 'Precios y pagos',
+                    content: (
+                        <>
+                            <p>Los precios y cobros son en <strong>lempiras (HNL)</strong>.</p>
+                            <ul>
+                                <li><strong>Anticipo:</strong> {policy.depositPercent}% para procesar el encargo.</li>
+                                <li><strong>Saldo:</strong> el {balancePercent(policy)}% restante se paga antes del despacho o, si coordinamos una entrega local y elegiste efectivo, al recibir. Podés abonar en cualquier momento desde <Link href={INFO_ROUTES.tracking}>Rastreo</Link>.</li>
+                                {payment.banks.length > 0 && <li><strong>Transferencia:</strong> a nuestras cuentas de {formatBankList(payment.banks)}, o por ACH desde otro banco de {SITE_CONFIG.country}.</li>}
+                                {payment.cardEnabled && <li><strong>Tarjeta:</strong> Visa y Mastercard, por el anticipo o el total, con autenticación 3D Secure. No guardamos el número ni el código de seguridad.</li>}
+                                <li><strong>Comprobante:</strong> si pagás por transferencia y no lo recibimos en {SERVICE_TIMES.proofDeadline}, podemos cancelar el pedido.</li>
+                            </ul>
+                        </>
+                    ),
+                },
+                {
+                    id: 'entrega',
+                    title: 'Entrega',
+                    content: (
+                        <p>
+                            El pedido llega al país en {formatLeadTime(policy)} aproximadamente desde que confirmamos el anticipo.
+                            {freeZones && <> En {freeZones} la entrega es gratis.</>} El envío nacional tarda {SERVICE_TIMES.nationalTransit}{' '}
+                            una vez despachado. El detalle está en <Link href={INFO_ROUTES.shipping}>Envíos, cambios y devoluciones</Link>.
+                        </p>
+                    ),
+                },
+                {
+                    id: 'cancelaciones',
+                    title: 'Cancelaciones, cambios y reembolsos',
+                    content: (
+                        <ul>
+                            <li><strong>Cancelación:</strong> podés cancelar antes de que enviemos el encargo. Después ya no, salvo causa nuestra, como falta de disponibilidad.</li>
+                            <li><strong>Cambio de talla:</strong> {EXCHANGE_POLICY.sizeChangeDays} días calendario desde que la recibís, si no lleva nombre ni número. <Link href={INFO_ROUTES.exchanges}>Ver los pasos</Link>.</li>
+                            <li><strong>Defecto de fábrica:</strong> lo reportás dentro de {EXCHANGE_POLICY.defectReportHours} horas. <Link href={INFO_ROUTES.defects}>Ver los pasos</Link>.</li>
+                            <li><strong>Reembolso:</strong> cuando procede, se hace por el mismo medio con que pagaste.{payment.cardEnabled && <> En tarjeta suele acreditarse entre 5 y 15 días hábiles, según el banco.</>}</li>
+                        </ul>
+                    ),
+                },
+                {
+                    id: 'marcas',
+                    title: 'Marcas y contenido',
+                    content: (
+                        <p>
+                            Los nombres, escudos y marcas de clubes, selecciones, jugadores y fabricantes pertenecen a sus dueños.{' '}
+                            {SITE_CONFIG.name} es una tienda independiente, sin afiliación ni patrocinio de ellos. Los textos y el diseño
+                            propios de este sitio son nuestros.
+                        </p>
+                    ),
+                },
+                { id: 'contacto', title: 'Quién responde', content: <LegalContact identity={identity} /> },
+            ]}
+        />
     );
 }

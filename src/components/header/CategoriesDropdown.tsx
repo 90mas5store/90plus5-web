@@ -94,7 +94,7 @@ export default function CategoriesDropdown({
                 type="button"
                 onClick={() => setMegaMenuPinned(!megaMenuPinned)}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                className={`relative px-4 lg:px-5 py-2 rounded-full transition-all duration-200 flex items-center gap-2 select-none cursor-pointer ${
+                className={`relative px-3 lg:px-5 py-2 rounded-full transition-all duration-200 flex items-center gap-2 select-none cursor-pointer ${
                     isCategoryActive
                         ? "text-white font-semibold"
                         : isMenuOpen

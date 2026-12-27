@@ -1,9 +1,10 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Home, Grid3x3, Sparkles, Package } from "lucide-react";
+import { Home, Grid3x3, Sparkles, Package, CircleHelp } from "lucide-react";
 import { m as motion } from "@/lib/motion";
 import { Category } from "@/lib/types";
+import { INFO_ROUTES } from "@/lib/config/routes";
 import { triggerHaptic } from "./haptics";
 
 interface MobileBottomNavProps {
@@ -153,6 +154,32 @@ export default function MobileBottomNav({
                         }`}
                     >
                         Rastreo
+                    </span>
+                </Link>
+
+                {/* Ayuda */}
+                <Link
+                    href={INFO_ROUTES.help}
+                    className="flex flex-col items-center justify-center flex-1 h-full gap-0.5 relative active:scale-90 transition-transform duration-100"
+                >
+                    {isActive(INFO_ROUTES.help) && (
+                        <motion.div
+                            layoutId="mobileActiveTabPill"
+                            className="absolute inset-1 bg-white/[0.14] border border-white/20 rounded-full shadow-sm"
+                            transition={{ type: "spring", damping: 28, stiffness: 350 }}
+                        />
+                    )}
+                    <CircleHelp
+                        className={`w-5 h-5 relative z-10 transition-colors ${
+                            isActive(INFO_ROUTES.help) ? "text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]" : "text-white/50"
+                        }`}
+                    />
+                    <span
+                        className={`text-[10px] leading-tight tracking-tight relative z-10 transition-colors ${
+                            isActive(INFO_ROUTES.help) ? "font-bold text-white" : "font-medium text-white/50"
+                        }`}
+                    >
+                        Ayuda
                     </span>
                 </Link>
             </div>

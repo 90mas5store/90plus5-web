@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { INFO_ROUTES } from '@/lib/config/routes';
 
 const LEGAL_LINKS = [
-    { href: '/legal/terminos', label: 'Términos y Condiciones' },
-    { href: '/legal/privacidad', label: 'Privacidad' },
-    { href: '/legal/envios', label: 'Envíos y Devoluciones' },
+    { href: INFO_ROUTES.shipping, label: 'Envíos y cambios' },
+    { href: INFO_ROUTES.terms, label: 'Términos' },
+    { href: INFO_ROUTES.privacy, label: 'Privacidad' },
 ];
 
 export default function LegalNav() {
@@ -17,15 +18,12 @@ export default function LegalNav() {
         <div className="space-y-4 mb-6">
             <div className="flex items-center justify-between gap-2 text-xs">
                 <Link
-                    href="/"
-                    className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-neutral-400 hover:text-white transition-colors"
+                    href={INFO_ROUTES.help}
+                    className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-neutral-300 hover:text-white transition-colors"
                 >
                     <ArrowLeft className="w-4 h-4" />
-                    <span>Volver a la tienda</span>
+                    <span>Ayuda</span>
                 </Link>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                    Centro Legal · 90+5 Store
-                </span>
             </div>
 
             <nav

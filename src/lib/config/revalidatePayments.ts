@@ -1,10 +1,6 @@
 import { revalidatePath } from 'next/cache';
 
-/** Refresca todas las páginas que anuncian bancos o formas de pago. */
+/** Refresca la tienda: el pie de todas las páginas anuncia los bancos y formas de pago. */
 export function revalidatePaymentPages() {
-    revalidatePath('/');
-    revalidatePath('/checkout');
-    revalidatePath('/pagar', 'layout');
-    revalidatePath('/coleccion/[slug]', 'page');
-    revalidatePath('/legal/terminos');
+    revalidatePath('/', 'layout');
 }

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { isCheckoutPage } from "@/lib/navigation/purchaseFlow";
 import { registerPath } from "@/lib/navigation/internalHistory";
+import type { FooterData } from "@/lib/config/footer";
 import WhatsAppButton from "@/components/ui/WhatsAppButton";
 
 const Footer = dynamic(() => import("../components/Footer"), {
@@ -12,7 +13,7 @@ const Footer = dynamic(() => import("../components/Footer"), {
     ssr: true
 });
 
-export default function ClientLayout({ children }: { children: React.ReactNode }) {
+export default function ClientLayout({ children, footer }: { children: React.ReactNode; footer: FooterData }) {
     const pathname = usePathname();
     const isAdmin = pathname?.startsWith('/admin');
 
@@ -29,7 +30,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         <>
             <WhatsAppButton />
             {children}
-            {!isCheckoutPage(pathname) && <Footer />}
+            {!isCheckoutPage(pathname) && <Footer data={footer} />}
         </>
     );
 }

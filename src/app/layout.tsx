@@ -10,12 +10,12 @@ import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import AnalyticsExclusionHandler from "@/components/analytics/AnalyticsExclusionHandler";
 import ClarityScript from "@/components/analytics/ClarityScript";
 import VercelAnalyticsWrapper from "@/components/analytics/VercelAnalyticsWrapper";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/lib/motion";
 import { SITE_URL, SITE_CONFIG, CONTACT, SOCIAL_LINKS, SEO } from "@/lib/config/site";
 import { buildValueProposition } from "@/lib/config/orderPolicy";
 import { getOrderPolicy } from "@/lib/orderPolicySettings";
+import { getFooterData } from "@/lib/footerData";
 import { getSocialSettings } from "@/lib/socialSettings";
 import { getActiveNetworks } from "@/lib/config/socialLinks";
 import { SocialSettingsProvider } from "@/context/SocialSettingsContext";
@@ -93,7 +93,7 @@ export const viewport: Viewport = {
 
 // 🧱 Layout base (Server Component)
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-    const [policy, social] = await Promise.all([getOrderPolicy(), getSocialSettings()]);
+    const [policy, social, footer] = await Promise.all([getOrderPolicy(), getSocialSettings(), getFooterData()]);
     const valueProposition = buildValueProposition(policy);
 
     return (
@@ -234,7 +234,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <SocialSettingsProvider settings={social}>
                     <CartProvider>
                         <MotionProvider>
-                            <ClientLayout>
+                            <ClientLayout footer={footer}>
                                 <HeaderWrapper />
                                 <CartDrawer />
                                 <main className="pt-0 min-h-dvh pb-[calc(4rem_+_env(safe-area-inset-bottom))] md:pb-0">{children}</main>
@@ -281,7 +281,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </Suspense>
                 <ClarityScript />
                 <VercelAnalyticsWrapper />
-                <SpeedInsights />
             </body>
         </html>
     );

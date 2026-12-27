@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import { PRODUCT_DETAIL_FIELDS, productDetailsSchema, type ProductDetailsSettings } from '@/lib/config/productDetails';
-import { CARD, INPUT, SECONDARY } from './surfaces';
+import { CARD, INPUT, SECONDARY } from '@/components/admin/surfaces';
 
 /** Textos comunes que la ficha muestra según lo que tenga cada producto. */
 export default function ProductDetailsForm({ initial }: { initial: ProductDetailsSettings }) {

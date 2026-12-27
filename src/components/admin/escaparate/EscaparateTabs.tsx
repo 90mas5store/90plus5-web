@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { LayoutTemplate, Sparkles, Megaphone, Radio, Layers, Share2 } from 'lucide-react';
+import { LayoutTemplate, Sparkles, Megaphone, Radio, Layers, Share2, CircleHelp } from 'lucide-react';
 import { EscaparateTab, EscaparateTabItem } from './types';
 
 export const ESCAPARATE_TABS: EscaparateTabItem[] = [
@@ -35,6 +35,12 @@ export const ESCAPARATE_TABS: EscaparateTabItem[] = [
         label: 'Redes Sociales',
         description: 'Enlaces y franja «Seguinos»',
         icon: Share2,
+    },
+    {
+        key: 'ayuda',
+        label: 'Ayuda y Contacto',
+        description: 'Preguntas frecuentes, horario y datos legales',
+        icon: CircleHelp,
     },
 ];
 

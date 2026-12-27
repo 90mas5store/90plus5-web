@@ -99,7 +99,7 @@ export function formatFreeZones({ freeShippingZones }: OrderPolicy): string | nu
 
 /** Qué hace la tienda, para quién y qué consigue el cliente. Única fuente de esta frase. */
 export function buildValueProposition(policy: OrderPolicy): string {
-    return `Camisetas de fútbol por encargo para todo ${SITE_CONFIG.country}: elige equipo, versión, talla y dorsal, y recíbela en ${formatLeadTime(policy)}.`;
+    return `Camisetas de fútbol por encargo para todo ${SITE_CONFIG.country}: elegí equipo, versión, talla y dorsal, y recibila en ${formatLeadTime(policy)}.`;
 }
 
 /** Variables que el admin puede usar en sus textos, para no reescribirlos al cambiar una regla. */

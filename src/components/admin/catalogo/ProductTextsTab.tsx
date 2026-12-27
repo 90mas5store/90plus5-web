@@ -8,7 +8,7 @@ import type { ProductDetailsSettings } from '@/lib/config/productDetails';
 import { MAX_DESCRIPTION, MAX_NAME, MAX_TEXTS_PER_SAVE } from '@/lib/config/productTexts';
 import { findForbiddenClaim, suggestProductName } from '@/lib/products/kitNames';
 import ProductDetailsForm from './ProductDetailsForm';
-import { CARD, INPUT, PRIMARY, SECONDARY } from './surfaces';
+import { CARD, INPUT, PRIMARY, SECONDARY } from '@/components/admin/surfaces';
 
 interface ProductText {
     id: string;

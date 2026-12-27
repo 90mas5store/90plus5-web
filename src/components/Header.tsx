@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ShoppingCart, Home, Sparkles, Package } from "lucide-react";
+import { ShoppingCart, Home, Sparkles, Package, CircleHelp } from "lucide-react";
 import { m as motion } from "@/lib/motion";
 import { useCart } from "../context/CartContext";
 import { useCategories } from "../hooks/useCategories";
@@ -16,6 +16,7 @@ import CategoriesDropdown from "./header/CategoriesDropdown";
 import MobileBottomNav from "./header/MobileBottomNav";
 import MobileCategoryTray from "./header/MobileCategoryTray";
 import CheckoutHeader from "./header/CheckoutHeader";
+import { INFO_ROUTES } from "@/lib/config/routes";
 import { isCheckoutPage } from "@/lib/navigation/purchaseFlow";
 
 export default function Header() {
@@ -151,6 +152,9 @@ export default function Header() {
                             </LinkItem>
                             <LinkItem href="/rastreo" icon={Package} isActive={isActive("/rastreo")} prefersReducedMotion={prefersReducedMotion}>
                                 Rastreo
+                            </LinkItem>
+                            <LinkItem href={INFO_ROUTES.help} icon={CircleHelp} isActive={isActive(INFO_ROUTES.help)} prefersReducedMotion={prefersReducedMotion}>
+                                Ayuda
                             </LinkItem>
                         </motion.nav>
 

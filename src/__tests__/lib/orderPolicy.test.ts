@@ -18,7 +18,7 @@ import {
 } from '@/lib/config/orderPolicy';
 import { fetchBankAccounts, fetchPaymentMethods } from '@/lib/config/banks.server';
 import { getOrderPolicy, requireOrderPolicy } from '@/lib/orderPolicySettings';
-import { buildStoreFaqs } from '@/lib/config/faqs';
+import { INITIAL_HELP_CENTER, resolveHelpTopics } from '@/lib/config/helpCenter';
 
 const custom = {
     depositPercent: 60,
@@ -51,10 +51,12 @@ describe('reglas del pedido', () => {
         expect(fillPolicyVariables('{anticipo} hoy, {saldo} al recibir, en {plazo}. Cierres: {dias_cierre} {otro}', custom)).toBe(
             '60% hoy, 40% al recibir, en 2 a 4 semanas. Cierres: 10 y 20 {otro}'
         );
-        const faqs = JSON.stringify(buildStoreFaqs({ cardEnabled: false, banks: [] }, custom));
+        const faqs = JSON.stringify(
+            resolveHelpTopics(INITIAL_HELP_CENTER, { payment: { cardEnabled: false, banks: [] }, policy: custom })
+        );
         expect(faqs).toContain('San Pedro Sula');
-        expect(faqs).toContain('L. 95');
-        expect(faqs).not.toMatch(/50%|L\. 140/);
+        expect(faqs).toContain('L 95');
+        expect(faqs).not.toMatch(/50%|L 140/);
         expect(formatFreeZones({ ...custom, freeShippingZones: [] })).toBeNull();
         expect(formatLeadTime({ ...custom, leadTimeWeeks: { min: 1, max: 1 } })).toBe('1 semana');
     });

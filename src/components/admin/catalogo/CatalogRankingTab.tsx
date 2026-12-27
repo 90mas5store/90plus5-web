@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import { RANKING_VIEWS_DAYS } from '@/lib/config/catalogRanking';
-import { CARD, PRIMARY } from './surfaces';
+import { CARD, PRIMARY } from '@/components/admin/surfaces';
 
 interface RankingData {
     priorityTeamIds: string[];

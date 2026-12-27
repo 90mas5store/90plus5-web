@@ -1,4 +1,4 @@
-/** Superficies del estándar del admin que comparten las pestañas de textos y orden. */
+/** Superficies del estándar del admin (AGENTS.md) que comparten sus pantallas. */
 export const CARD =
     'bg-[#0a0c10]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent';
 export const INPUT =

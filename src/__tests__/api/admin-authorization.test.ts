@@ -24,6 +24,7 @@ import { GET as shares } from '@/app/api/admin/reports/shares/route';
 import { GET as getBanks, POST as postBanks } from '@/app/api/admin/settings/bancos/route';
 import { GET as getPolicy, POST as postPolicy } from '@/app/api/admin/settings/order-policy/route';
 import { GET as getSocial, POST as postSocial } from '@/app/api/admin/settings/social/route';
+import { GET as getHelp, POST as postHelp, PUT as putIdentity } from '@/app/api/admin/settings/help/route';
 import { GET as getTexts, PATCH as patchTexts, POST as postTexts } from '@/app/api/admin/catalog/texts/route';
 import { GET as getRanking, POST as postRanking } from '@/app/api/admin/catalog/ranking/route';
 import { POST as postMatchday } from '@/app/api/admin/matchday-config/route';
@@ -73,6 +74,9 @@ const routes: [string, () => Promise<Response>][] = [
     ['settings/order-policy POST', () => postPolicy(post())],
     ['settings/social GET', () => getSocial()],
     ['settings/social POST', () => postSocial(post())],
+    ['settings/help GET', () => getHelp()],
+    ['settings/help POST', () => postHelp(post())],
+    ['settings/help PUT', () => putIdentity(post())],
     ['catalog/texts GET', () => getTexts()],
     ['catalog/texts POST', () => postTexts(post())],
     ['catalog/texts PATCH', () => patchTexts(post())],

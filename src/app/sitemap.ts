@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { INFO_ROUTES } from '@/lib/config/routes'
 import { SITE_URL } from '@/lib/config/site'
 import {
     catalogPathFor,
@@ -20,11 +21,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const staticRoutes: MetadataRoute.Sitemap = [
         { url: BASE_URL, lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },
         { url: `${BASE_URL}/catalogo`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.95 },
-        { url: `${BASE_URL}/rastreo`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.85 },
-        { url: `${BASE_URL}/legal/envios`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
-        { url: `${BASE_URL}/conectar`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
-        { url: `${BASE_URL}/legal/terminos`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.4 },
-        { url: `${BASE_URL}/legal/privacidad`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.4 },
+        { url: `${BASE_URL}${INFO_ROUTES.tracking}`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.85 },
+        { url: `${BASE_URL}${INFO_ROUTES.shipping}`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
+        { url: `${BASE_URL}${INFO_ROUTES.help}`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
+        { url: `${BASE_URL}${INFO_ROUTES.contact}`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
+        { url: `${BASE_URL}${INFO_ROUTES.terms}`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.4 },
+        { url: `${BASE_URL}${INFO_ROUTES.privacy}`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.4 },
     ]
 
     try {

@@ -97,7 +97,7 @@ export const SEO = {
  * Única fuente para las 3 páginas legales; se muestra formateada ("diciembre de 2026").
  */
 export const LEGAL = {
-  lastUpdated: "2026-12-01",
+  lastUpdated: "2026-12-27",
 } as const;
 
 export function formatLegalDate(isoDate: string = LEGAL.lastUpdated): string {
@@ -123,4 +123,8 @@ export const SERVICE_TIMES = {
   proofReview: "24 horas",
   /** Horario de atención por WhatsApp. */
   whatsappHours: "todos los días, excepto de madrugada",
+  /** Tránsito dentro del país, una vez despachado. */
+  nationalTransit: "1 a 3 días hábiles",
+  /** Plazo para enviar el comprobante antes de que el pedido se pueda cancelar. */
+  proofDeadline: "48 horas",
 } as const;

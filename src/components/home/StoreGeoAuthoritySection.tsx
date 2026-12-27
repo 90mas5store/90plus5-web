@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { INFO_ROUTES } from "@/lib/config/routes";
 import { Truck, ShieldCheck, Sparkles, MessageCircle, ArrowRight, Zap, CheckCircle2 } from "lucide-react";
 import { getWhatsappLink } from "@/lib/whatsapp";
 import { CONTACT, SITE_CONFIG } from "@/lib/config/site";
@@ -128,10 +129,10 @@ export default function StoreGeoAuthoritySection() {
                 </a>
             </div>
 
-            {/* Enlace sutil a Preguntas Frecuentes en /conectar */}
+            {/* Enlace sutil a la página de ayuda */}
             <div className="relative z-10 text-center mt-6">
                 <Link
-                    href="/conectar#faq"
+                    href={INFO_ROUTES.help}
                     className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white transition-colors"
                 >
                     <span>¿Tenés dudas con tu pedido, tallas o envíos?</span>

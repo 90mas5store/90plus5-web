@@ -23,7 +23,7 @@ export default function LinkItem({
         <Link href={href} onClick={onClick} className="relative z-10">
             <motion.div
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                className={`relative px-4 lg:px-5 py-2 rounded-full transition-all duration-200 flex items-center gap-2 select-none cursor-pointer ${
+                className={`relative px-3 lg:px-5 py-2 rounded-full transition-all duration-200 flex items-center gap-2 select-none cursor-pointer ${
                     isActive ? "text-white font-semibold" : "text-white/70 hover:text-white hover:bg-white/[0.05]"
                 }`}
             >
