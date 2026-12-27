@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { BUSINESS_LOGIC } from '@/lib/constants';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ShieldCheck, ShoppingBag, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ShoppingBag, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from '@/lib/motion';
 import { useCart } from '@/context/CartContext';
 import useToastMessage from '@/hooks/useToastMessage';
@@ -27,8 +27,12 @@ import {
     type N1coCardFormErrors,
 } from '@/components/checkout/N1coCardForm';
 import { trackPurchaseOnce } from '@/components/analytics/AnalyticsTracker';
-import { buttonClass } from '@/lib/ui/button';
-import { rememberCheckoutCustomerName } from '@/lib/checkout/customerName';
+import { saveOrderSnapshot } from '@/lib/checkout/orderSnapshot';
+import { buildCartHelpMessage, describeCartItem, formatCartSize } from '@/lib/cart/cartItem';
+import { formatPrice } from '@/lib/products/price';
+import { getWhatsappLink } from '@/lib/whatsapp';
+import { useBackNavigation } from '@/hooks/useBackNavigation';
+import CouponField from '@/components/checkout/CouponField';
 import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 interface N1co3DSState {
@@ -37,9 +41,22 @@ interface N1co3DSState {
     authenticationUrl: string;
 }
 
+/** Respuesta de cualquiera de los endpoints que crean el pedido. */
+interface OrderResult {
+    order_id: string;
+    order_number: string;
+    total?: number;
+    deposit?: number;
+    shipping?: number;
+}
+
+/** La URL solo lleva el código del pedido: ni nombre, ni dirección, ni montos. */
+const confirmationPath = (orderNumber: string) => `/checkout/done?orderId=${encodeURIComponent(orderNumber)}`;
+
 export default function CheckoutPage() {
     const policy = useOrderPolicy();
     const router = useRouter();
+    const goBack = useBackNavigation('/catalogo');
     const { items, total, clearCart } = useCart();
     const toastMsg = useToastMessage() as ToastHook;
 
@@ -203,13 +220,26 @@ export default function CheckoutPage() {
         setCardErrors((prev) => (Object.keys(prev).length > 0 ? {} : prev));
     }, []);
 
-    const finalizeN1coSuccess = useCallback((result: {
-        order_id: string;
-        order_number: string;
-        total: number;
-        deposit: number;
-        shipping: number;
-    }) => {
+    /** Guarda en la pestaña lo que mostrará la confirmación, antes de vaciar el carrito. */
+    const rememberOrder = useCallback((result: OrderResult, isPaid: boolean) => {
+        saveOrderSnapshot({
+            orderId: result.order_id,
+            orderNumber: result.order_number,
+            items,
+            // El servidor manda; un pedido repetido puede volver sin todos los montos
+            total: Number(result.total ?? orderTotal),
+            deposit: Number(result.deposit ?? chargeAmount),
+            shipping: Number(result.shipping ?? shippingCost),
+            discount: discountAmount,
+            customerName: formData.nombre.trim(),
+            paymentMethod: metodoPago,
+            paymentMethodName: selectedMethod?.name || metodoPago,
+            destination: [formData.municipio, formData.departamento].filter(Boolean).join(', '),
+            isPaid,
+        });
+    }, [chargeAmount, discountAmount, formData.departamento, formData.municipio, formData.nombre, items, metodoPago, orderTotal, selectedMethod?.name, shippingCost]);
+
+    const finalizeN1coSuccess = useCallback((result: OrderResult) => {
         const orderKey = String(result.order_id || result.order_number || '');
         if (orderKey) {
             trackPurchaseOnce(orderKey, {
@@ -221,6 +251,7 @@ export default function CheckoutPage() {
             });
         }
 
+        rememberOrder(result, true);
         setN1co3DSState(null);
         setIsFinalizing3DS(false);
         setCardData(INITIAL_N1CO_CARD_DATA);
@@ -228,21 +259,8 @@ export default function CheckoutPage() {
         clearCart();
         toastMsg.celebrate('¡Pago con tarjeta aprobado!');
 
-        const query = new URLSearchParams({
-            orderId: result.order_number || '',
-            fullOrderId: result.order_id || '',
-            metodo: 'tarjeta',
-            status: 'success',
-            nombre: formData.nombre,
-            total: Number(result.total).toFixed(2),
-            anticipo: Number(result.deposit).toFixed(2),
-            envio: Number(result.shipping).toFixed(2),
-            municipio: formData.municipio,
-            departamento: formData.departamento,
-        }).toString();
-
-        router.push(`/checkout/done?${query}`);
-    }, [clearCart, formData.departamento, formData.municipio, formData.nombre, items.length, router, toastMsg]);
+        router.push(confirmationPath(result.order_number));
+    }, [clearCart, items.length, rememberOrder, router, toastMsg]);
 
     const handleN1co3DSSuccess = useCallback(async (authId: string) => {
         if (!n1co3DSState) return;
@@ -462,7 +480,7 @@ export default function CheckoutPage() {
                     throw new Error(result.error || 'No se pudo iniciar el cobro con tarjeta vía PixelPay');
                 }
 
-                rememberCheckoutCustomerName(formData.nombre);
+                rememberOrder(result, false);
                 setOrderSuccess(true);
                 clearCart();
                 toastMsg.celebrate('¡Conectando con PixelPay!');
@@ -494,23 +512,12 @@ export default function CheckoutPage() {
                 });
             }
 
+            rememberOrder(result, false);
             setOrderSuccess(true);
             clearCart();
             toastMsg.celebrate('¡Pedido registrado correctamente!');
 
-            const query = new URLSearchParams({
-                orderId: result.order_number || '',
-                fullOrderId: result.order_id || '',
-                metodo: metodoPago,
-                nombre: formData.nombre,
-                total: result.total.toFixed(2),
-                anticipo: result.deposit.toFixed(2),
-                envio: result.shipping.toFixed(2),
-                municipio: formData.municipio,
-                departamento: formData.departamento,
-            }).toString();
-
-            router.push(`/checkout/done?${query}`);
+            router.push(confirmationPath(result.order_number));
         } catch (error: unknown) {
             console.error('Checkout error:', error);
             toastMsg.error((error as Error).message || 'Error al procesar el pedido. Intenta nuevamente.');
@@ -520,12 +527,27 @@ export default function CheckoutPage() {
         }
     };
 
+    const couponField = (
+        <CouponField
+            code={discountCode}
+            setCode={setDiscountCode}
+            state={discountState}
+            isLoading={discountLoading}
+            error={discountError}
+            clearError={() => setDiscountError(null)}
+            onApply={() => applyDiscount(formData.correo, items)}
+            onRemove={removeDiscount}
+        />
+    );
+
     if (items.length === 0 && !orderSuccess) {
         return <EmptyCartState />;
     }
 
     return (
-        <div className="min-h-dvh bg-[#07080a] text-white pt-20 sm:pt-24 pb-32 lg:pb-20 px-4 sm:px-6 relative overflow-hidden">
+        <div
+            style={{ paddingTop: 'calc(var(--header-height, 3.5rem) + 1.25rem)' }}
+            className="min-h-dvh bg-[#07080a] text-white pb-32 lg:pb-20 px-4 sm:px-6 relative overflow-hidden">
             {/* Ambient glow sutil */}
             <div className="absolute top-0 left-1/4 w-[600px] h-[500px] bg-primary/[0.04] blur-[150px] -z-10 pointer-events-none" />
 
@@ -534,26 +556,22 @@ export default function CheckoutPage() {
                 <div className="flex items-center justify-between mb-5 sm:mb-7">
                     <button
                         type="button"
-                        onClick={() => router.back()}
+                        onClick={goBack}
                         className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors group cursor-pointer active:scale-[0.98]"
                     >
                         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                         <span className="text-xs font-bold uppercase tracking-wider">Volver</span>
                     </button>
 
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Checkout seguro</span>
-                    </span>
                 </div>
 
                 {/* Header Principal */}
                 <header className="mb-5 sm:mb-6">
                     <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white">
-                        Finalizar Pedido
+                        Finalizar pedido
                     </h1>
                     <p className="text-zinc-400 mt-1 text-xs sm:text-sm">
-                        Completa los 3 pasos rápidos para confirmar tu compra.
+                        Tres pasos: contacto, entrega y pago.
                     </p>
                 </header>
 
@@ -563,12 +581,13 @@ export default function CheckoutPage() {
                         <button
                             type="button"
                             onClick={() => setMobileSummaryOpen((v) => !v)}
+                            aria-expanded={mobileSummaryOpen}
                             className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
                         >
                             <span className="inline-flex items-center gap-2 text-xs font-bold text-zinc-200">
                                 <ShoppingBag className="w-4 h-4 text-zinc-400" />
                                 <span>
-                                    {mobileSummaryOpen ? 'Ocultar resumen' : 'Ver resumen y cupón'} · {items.length}{' '}
+                                    {mobileSummaryOpen ? 'Ocultar resumen' : 'Ver resumen'} · {items.length}{' '}
                                     {items.length === 1 ? 'art.' : 'arts.'}
                                 </span>
                                 <ChevronDown
@@ -595,8 +614,11 @@ export default function CheckoutPage() {
                                         <div className="divide-y divide-white/[0.06]">
                                             {items.map((item, idx) => (
                                                 <div key={idx} className="py-2 first:pt-0 flex items-baseline justify-between gap-2">
-                                                    <span className="text-zinc-200 font-medium truncate">
-                                                        {item.equipo} {item.talla ? `· ${item.talla}` : ''} ×{item.cantidad}
+                                                    <span className="min-w-0">
+                                                        <span className="block text-zinc-200 font-medium">{item.equipo} {item.modelo}</span>
+                                                        <span className="block text-zinc-400">
+                                                            {[`Talla ${formatCartSize(item)}`, ...describeCartItem(item), `x${item.cantidad}`].join(' · ')}
+                                                        </span>
                                                     </span>
                                                     <span className="font-mono text-white shrink-0">
                                                         L {(item.precio * item.cantidad).toLocaleString('es-HN', { minimumFractionDigits: 2 })}
@@ -605,46 +627,19 @@ export default function CheckoutPage() {
                                             ))}
                                         </div>
 
-                                        {/* Cupón rápido móvil */}
-                                        <div className="pt-2 border-t border-white/[0.06]">
-                                            {!discountState ? (
-                                                <div className="flex gap-2">
-                                                    <input
-                                                        value={discountCode}
-                                                        onChange={(e) => {
-                                                            setDiscountCode(e.target.value.toUpperCase());
-                                                            setDiscountError(null);
-                                                        }}
-                                                        placeholder="CÓDIGO DE CUPÓN"
-                                                        className="flex-1 px-3 py-2 rounded-xl bg-black/45 border border-white/[0.08] outline-none text-white font-mono text-xs uppercase"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => applyDiscount(formData.correo, items)}
-                                                        disabled={discountLoading || !discountCode.trim()}
-                                                        className={buttonClass('secondary', 'sm')}
-                                                    >
-                                                        {discountLoading ? '...' : 'Aplicar'}
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center justify-between text-emerald-400 font-mono font-bold">
-                                                    <span>{discountCode} (-{discountState.pct}%)</span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={removeDiscount}
-                                                        className="text-zinc-400 hover:text-white text-xs font-sans font-semibold cursor-pointer"
-                                                    >
-                                                        Quitar
-                                                    </button>
-                                                </div>
-                                            )}
-                                            {discountError && (
-                                                <p className="text-[11px] text-rose-400 mt-1">{discountError}</p>
-                                            )}
-                                        </div>
+                                        <div className="pt-1 border-t border-white/[0.06]">{couponField}</div>
 
                                         <div className="pt-2 border-t border-white/[0.06] space-y-1 text-zinc-400">
+                                            <div className="flex justify-between">
+                                                <span>Subtotal</span>
+                                                <span className="font-mono text-white">L {formatPrice(total)}</span>
+                                            </div>
+                                            {discountAmount > 0 && (
+                                                <div className="flex justify-between text-emerald-400">
+                                                    <span>Descuento</span>
+                                                    <span className="font-mono">-L {formatPrice(discountAmount)}</span>
+                                                </div>
+                                            )}
                                             <div className="flex justify-between">
                                                 <span>Envío</span>
                                                 <span className="font-mono text-white">
@@ -714,6 +709,15 @@ export default function CheckoutPage() {
                             isOpen={activeStep === 'payment'}
                             onToggle={() => setActiveStep('payment')}
                         />
+
+                        <a
+                            href={getWhatsappLink({ message: buildCartHelpMessage(items) })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-block py-2 text-xs font-semibold text-zinc-300 underline underline-offset-2 hover:text-white"
+                        >
+                            ¿Dudas con tu pedido? Escribinos por WhatsApp
+                        </a>
                     </div>
 
                     {/* COLUMNA DERECHA: RESUMEN LATERAL (DESKTOP) */}
@@ -723,23 +727,14 @@ export default function CheckoutPage() {
                             total={total}
                             shippingCost={shippingCost}
                             discountState={discountState}
-                            discountCode={discountCode}
-                            discountLoading={discountLoading}
-                            discountError={discountError}
-                            setDiscountCode={setDiscountCode}
-                            setDiscountError={setDiscountError}
-                            applyDiscount={() => applyDiscount(formData.correo, items)}
-                            removeDiscount={removeDiscount}
-                            formData={formData}
+                            couponField={couponField}
+                            isPaymentStep={activeStep === 'payment'}
                             metodoPago={metodoPago}
                             aceptoTerminos={aceptoTerminos}
                             setAceptoTerminos={setAceptoTerminos}
-                            isFormValid={isFormValid}
                             isSubmitting={isSubmitting}
-                            orderPayload={buildOrderPayload()}
                             handleSubmit={handleSubmit}
                             paymentType={paymentType}
-                            setPaymentType={setPaymentType}
                             paymentMethods={paymentMethods}
                         />
                     </div>
@@ -747,21 +742,17 @@ export default function CheckoutPage() {
             </div>
 
             {/* 📱 BARRA INFERIOR FIJA PARA MÓVILES */}
-            <MobileCheckoutBar
-                total={total}
-                anticipo={anticipo}
-                chargeAmount={chargeAmount}
-                paymentType={paymentType}
-                isCard={isCardPayment}
-                isSubmitting={isSubmitting}
-                isFormValid={isFormValid}
-                metodoPago={metodoPago}
-                aceptoTerminos={aceptoTerminos}
-                onSubmit={handleSubmit}
-                items={items}
-                shippingCost={shippingCost}
-                discountAmount={discountAmount}
-            />
+            {activeStep === 'payment' && (
+                <MobileCheckoutBar
+                    chargeAmount={chargeAmount}
+                    isFullPayment={isCardPayment && paymentType === 'full'}
+                    isCard={isCardPayment}
+                    isSubmitting={isSubmitting}
+                    isReady={isFormValid && Boolean(metodoPago) && aceptoTerminos}
+                    onSubmit={handleSubmit}
+                />
+            )}
+
             {/* 🔐 Modal de Autenticación 3D Secure (n1co) */}
             <N1co3DSModal
                 isOpen={Boolean(n1co3DSState)}

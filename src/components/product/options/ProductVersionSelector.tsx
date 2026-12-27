@@ -4,6 +4,7 @@ import { useRef, useState, useId } from 'react';
 import { motion, useMotionValue, animate, useReducedMotion } from '@/lib/motion';
 import { Sparkles, Gem, Shield } from 'lucide-react';
 import { SelectedOption } from '@/types/productCustomizer';
+import { formatVersionLabel } from '@/lib/products/versionLabel';
 import {
     APPLE_SPRING_CRITICALLY_DAMPED,
     APPLE_SPRING_RUBBER_RETURN,
@@ -229,6 +230,17 @@ export default function ProductVersionSelector({
         setIsScrubbing(false);
     };
 
+    // Lectores de pantalla y control por voz solo generan un clic, sin gesto previo
+    const handleCardClick = (idx: number) => {
+        const v = versiones[idx];
+        if (!v || v.id === versionSeleccionada?.id) return;
+        onSelectVersion(
+            v,
+            preciosPorVersion?.[v.label] ?? fallbackPrice,
+            originalesPorVersion?.[v.label] ?? null
+        );
+    };
+
     const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
         let nextIdx = -1;
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -299,6 +311,7 @@ export default function ProductVersionSelector({
                                 role="radio"
                                 aria-checked={isSelected}
                                 onPointerDown={(e) => handleCardPointerDown(e, idx)}
+                                onClick={() => handleCardClick(idx)}
                                 onKeyDown={(e) => handleKeyDown(e, idx)}
                                 className={`relative px-3.5 py-3 rounded-[11px] text-left group cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/60 flex flex-col justify-between transition-transform duration-100 ${
                                     isPressed && !isScrubbing ? 'scale-[0.97]' : 'scale-100'
@@ -328,7 +341,7 @@ export default function ProductVersionSelector({
                                             isSelected ? 'text-black' : 'text-white/85'
                                         }`}
                                     >
-                                        {v.label}
+                                        {formatVersionLabel(v.label)}
                                     </span>
                                     <span
                                         className={`font-mono text-xs sm:text-[13px] font-bold tabular-nums leading-none shrink-0 ${

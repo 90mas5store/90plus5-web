@@ -178,7 +178,7 @@ describe('PixelPay initiate-session', () => {
         expect(res.status).toBe(200);
         const returnUrl = new URL(sentFields().get('_complete')!);
         expect(returnUrl.pathname).toBe('/checkout/done');
-        expect(returnUrl.searchParams.has('nombre')).toBe(false);
+        expect([...returnUrl.searchParams.keys()]).toEqual(['orderId', 'metodo', 'status']);
         expect(decodeURIComponent(returnUrl.href)).not.toContain('Ana');
     });
 

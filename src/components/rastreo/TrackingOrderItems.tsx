@@ -1,5 +1,6 @@
 "use client";
 
+import { formatVersionLabel, isStandardVersion } from '@/lib/products/versionLabel';
 import ProductImage from "@/components/ProductImage";
 import type { TrackingOrderItem } from "./TrackingTypes";
 
@@ -28,7 +29,7 @@ export default function TrackingOrderItems({ items }: TrackingOrderItemsProps) {
             <div className="divide-y divide-white/[0.06]">
                 {items.map((item, idx) => {
                     const specs = [
-                        item.version ? item.version : null,
+                        isStandardVersion(item.version) ? null : formatVersionLabel(item.version),
                         item.size ? `Talla ${item.size}` : null,
                         `x${item.quantity || 1}`,
                     ].filter(Boolean);

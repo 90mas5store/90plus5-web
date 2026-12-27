@@ -28,7 +28,7 @@ type ProductImageProps = {
 // Skeleton loader para imagen de producto (CSS puro acelerado por GPU sin consumir JS main-thread)
 function ImageSkeleton({ className }: { className?: string }) {
   return (
-    <div className={`relative overflow-hidden bg-white/[0.04] animate-pulse ${className}`} />
+    <div className={`overflow-hidden bg-white/[0.04] animate-pulse ${className}`} />
   );
 }
 
@@ -75,10 +75,8 @@ function ProductImageComponent({
 
   return (
     <div className={`relative overflow-hidden ${useFill ? 'w-full h-full' : ''}`}>
-      {/* Skeleton mientras carga */}
-      {showSkeleton && isLoading && (
-        <ImageSkeleton className="absolute inset-0 z-10" />
-      )}
+      {/* Skeleton detrás de la foto: la foto se ve en cuanto llega, sin esperar al JavaScript */}
+      {showSkeleton && isLoading && <ImageSkeleton className="absolute inset-0" />}
 
       <Image
         src={src}
@@ -87,7 +85,7 @@ function ProductImageComponent({
         width={!useFill ? width : undefined}
         height={!useFill ? height : undefined}
         quality={quality}
-        className={`${className} ${useFill && !className?.includes('object-') ? 'object-cover' : ''} ${isLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-500`}
+        className={`${className} ${useFill && !className?.includes('object-') ? 'object-cover' : ''}`}
         sizes={sizes || "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"}
         priority={priority}
         loading={loading ?? (priority ? "eager" : "lazy")}

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { LayoutTemplate, Sparkles, Megaphone, Radio, Layers } from 'lucide-react';
+import { LayoutTemplate, Sparkles, Megaphone, Radio, Layers, Share2 } from 'lucide-react';
 import { EscaparateTab, EscaparateTabItem } from './types';
 
 export const ESCAPARATE_TABS: EscaparateTabItem[] = [
@@ -29,6 +29,12 @@ export const ESCAPARATE_TABS: EscaparateTabItem[] = [
         label: 'Bloques del Home',
         description: 'Guía de estilos y secciones visuales',
         icon: Layers,
+    },
+    {
+        key: 'redes',
+        label: 'Redes Sociales',
+        description: 'Enlaces y franja «Seguinos»',
+        icon: Share2,
     },
 ];
 

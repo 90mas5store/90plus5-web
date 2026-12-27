@@ -2,19 +2,16 @@
 
 import Image from 'next/image';
 import {
-    CheckCircle2,
-    Loader2,
-    AlertCircle,
-    X,
     ChevronRight,
     Lock,
     Truck,
 } from 'lucide-react';
 import { CartItem } from '@/context/CartContext';
-import { DiscountState, CreateOrderPayload, CheckoutFormData } from '@/types/checkout';
+import { DiscountState } from '@/types/checkout';
 import { balancePercent, calcDeposit } from '@/lib/config/orderPolicy';
 import { PaymentMethodConfig } from '@/lib/config/banks';
-import { convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
+import { describeCartItem, formatCartSize } from '@/lib/cart/cartItem';
+import TermsCheckbox from './TermsCheckbox';
 import { buttonClass } from '@/lib/ui/button';
 import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
@@ -23,23 +20,16 @@ interface OrderSummarySidebarProps {
     total: number;
     shippingCost: number;
     discountState: DiscountState | null;
-    discountCode: string;
-    discountLoading: boolean;
-    discountError: string | null;
-    setDiscountCode: (val: string) => void;
-    setDiscountError: (val: string | null) => void;
-    applyDiscount: () => void;
-    removeDiscount: () => void;
-    formData: CheckoutFormData;
+    /** Campo de cupón compartido con el resumen móvil. */
+    couponField: React.ReactNode;
+    /** Ya se está eligiendo el pago: se muestran términos y confirmación. */
+    isPaymentStep: boolean;
     metodoPago: string;
     aceptoTerminos: boolean;
     setAceptoTerminos: (val: boolean) => void;
-    isFormValid: boolean;
     isSubmitting: boolean;
-    orderPayload: CreateOrderPayload;
     handleSubmit: (e: React.FormEvent) => void;
     paymentType?: 'deposit' | 'full';
-    setPaymentType?: (type: 'deposit' | 'full') => void;
     paymentMethods?: PaymentMethodConfig[];
 }
 
@@ -48,14 +38,8 @@ export default function OrderSummarySidebar({
     total,
     shippingCost,
     discountState,
-    discountCode,
-    discountLoading,
-    discountError,
-    setDiscountCode,
-    setDiscountError,
-    applyDiscount,
-    removeDiscount,
-    formData,
+    couponField,
+    isPaymentStep,
     metodoPago,
     aceptoTerminos,
     setAceptoTerminos,
@@ -80,24 +64,13 @@ export default function OrderSummarySidebar({
                 {/* Header */}
                 <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
                     <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-white">
-                        Tu Pedido ({items.length})
+                        Tu pedido
                     </h2>
                 </div>
 
                 {/* Items */}
                 <div className="py-4 space-y-4 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
                     {items.map((item, idx) => {
-                        const isStandardVersion =
-                            !item.version || /^est[aá]ndar$/i.test(item.version.trim());
-                        const shoeConv =
-                            item.tipo === 'calzado' && item.talla
-                                ? convertShoeSizeLabel(item.talla, 'US', undefined, item.equipo)
-                                : null;
-                        const displaySize =
-                            shoeConv && shoeConv.isShoeNumeric
-                                ? `${shoeConv.usLabel} US (${shoeConv.euLabel} EU)`
-                                : item.talla;
-
                         return (
                             <div key={idx} className="flex gap-3.5 items-start">
                                 <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-white/5 border border-white/10 shrink-0">
@@ -116,17 +89,9 @@ export default function OrderSummarySidebar({
                                     <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">
                                         {item.modelo}
                                     </p>
-                                    <div className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-400 mt-1">
-                                        {displaySize && <span>Talla: {displaySize}</span>}
-                                        {item.color && <span>· Color: {item.color}</span>}
-                                        {!isStandardVersion && item.version && <span>· {item.version}</span>}
-                                        <span>· Cant: {item.cantidad}</span>
-                                    </div>
-                                    {(item.dorsalNombre || item.dorsalNumero) && (
-                                        <p className="text-xs text-primary font-mono font-semibold mt-1">
-                                            Dorsal: {item.dorsalNumero || ''} {item.dorsalNombre || ''}
-                                        </p>
-                                    )}
+                                    <p className="text-xs text-zinc-400 mt-1">
+                                        {[`Talla ${formatCartSize(item)}`, ...describeCartItem(item), `x${item.cantidad}`].join(' · ')}
+                                    </p>
                                 </div>
                                 <div className="text-right shrink-0 pt-0.5">
                                     <span className="text-sm font-mono font-bold text-white block">
@@ -142,49 +107,7 @@ export default function OrderSummarySidebar({
                 </div>
 
                 {/* Código de Descuento */}
-                <div className="py-3.5 border-t border-white/10">
-                    {!discountState ? (
-                        <div className="flex gap-2">
-                            <input
-                                value={discountCode}
-                                onChange={(e) => {
-                                    setDiscountCode(e.target.value.toUpperCase());
-                                    setDiscountError(null);
-                                }}
-                                onKeyDown={(e) => e.key === 'Enter' && applyDiscount()}
-                                placeholder="CÓDIGO DE CUPÓN"
-                                className="flex-1 px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 focus:border-white/30 outline-none text-white font-mono text-xs uppercase"
-                            />
-                            <button
-                                type="button"
-                                onClick={applyDiscount}
-                                disabled={discountLoading || !discountCode.trim()}
-                                className={buttonClass('secondary', 'sm')}
-                            >
-                                {discountLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Aplicar'}
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
-                            <div className="flex items-center gap-2 text-emerald-400 font-mono font-bold">
-                                <CheckCircle2 className="w-4 h-4" />
-                                <span>{discountCode} (-{discountState.pct}%)</span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={removeDiscount}
-                                className="text-zinc-400 hover:text-white"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-                    )}
-                    {discountError && (
-                        <p className="text-xs text-red-400 mt-1.5 flex items-center gap-1">
-                            <AlertCircle className="w-3.5 h-3.5" /> {discountError}
-                        </p>
-                    )}
-                </div>
+                <div className="py-2.5 border-t border-white/10">{couponField}</div>
 
                 {/* Totales */}
                 <div className="py-3.5 border-t border-white/10 space-y-2.5 text-xs">
@@ -238,52 +161,27 @@ export default function OrderSummarySidebar({
                     </div>
                 </div>
 
-                {/* Términos */}
-                <div className="py-3.5 border-t border-white/[0.06]">
-                    <label className="flex items-start gap-3 cursor-pointer group select-none">
-                        <div
-                            className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all ${
-                                aceptoTerminos
-                                    ? 'bg-white border-white text-black'
-                                    : 'border-white/25 bg-black/40 group-hover:border-white/45'
-                            }`}
+                {/* Términos y confirmación: solo cuando ya se elige el pago */}
+                {isPaymentStep ? (
+                    <div className="py-3.5 border-t border-white/[0.06] space-y-3.5">
+                        <TermsCheckbox checked={aceptoTerminos} onChange={setAceptoTerminos} />
+                        <button
+                            type="button"
+                            onClick={handleSubmit}
+                            disabled={isSubmitting || !metodoPago || !aceptoTerminos}
+                            className={buttonClass('primary', 'md', 'w-full')}
                         >
-                            {aceptoTerminos && <CheckCircle2 className="w-3.5 h-3.5 stroke-[3]" />}
-                        </div>
-                        <input
-                            type="checkbox"
-                            className="hidden"
-                            checked={aceptoTerminos}
-                            onChange={(e) => setAceptoTerminos(e.target.checked)}
-                        />
-                        <p className="text-xs text-zinc-300 leading-snug">
-                            Acepto los{' '}
-                            <a href="/legal/terminos" target="_blank" className="text-white underline underline-offset-2" onClick={(e) => e.stopPropagation()}>
-                                términos de servicio
-                            </a>{' '}
-                            y políticas de entrega.
-                        </p>
-                    </label>
-                </div>
-
-                {/* CTA Desktop — Única acción principal dominante (botón nativo para contraste 21:1 bg-white/text-black) */}
-                <div className="hidden lg:block pt-1">
-                    <button
-                        type="button"
-                        onClick={handleSubmit}
-                        disabled={isSubmitting || !metodoPago || !aceptoTerminos}
-                        className={buttonClass('primary', 'md', 'w-full')}
-                    >
-                        <span>
-                            {isSubmitting
-                                ? 'Procesando...'
-                                : isCard
-                                ? `Pagar L ${chargeAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })} con Tarjeta`
-                                : 'Confirmar pedido'}
-                        </span>
-                        <ChevronRight className="w-4 h-4 stroke-[2.5]" />
-                    </button>
-                </div>
+                            <span>
+                                {isSubmitting ? 'Procesando…' : isCard ? 'Pagar con tarjeta' : 'Confirmar pedido'}
+                            </span>
+                            <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                        </button>
+                    </div>
+                ) : (
+                    <p className="py-3.5 border-t border-white/[0.06] text-xs text-zinc-300">
+                        Completá tus datos y elegí cómo pagar para confirmar el pedido.
+                    </p>
+                )}
 
                 {/* Badges de Seguridad */}
                 <div className="pt-3.5 border-t border-white/[0.06] flex items-center justify-between text-xs text-zinc-400">

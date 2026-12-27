@@ -397,7 +397,7 @@ export default function JerseySizeRecommenderContent({
             <thead className="bg-white/5 text-white/60 font-bold uppercase tracking-wider text-[10px] border-b border-white/10">
               <tr>
                 <th className="p-2.5">Talla</th>
-                <th className="p-2.5">Versión Fan (Pecho × Largo)</th>
+                <th className="p-2.5">Versión Aficionado (Pecho × Largo)</th>
                 <th className="p-2.5">Versión Jugador (Pecho × Largo)</th>
               </tr>
             </thead>

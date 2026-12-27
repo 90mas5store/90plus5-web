@@ -63,7 +63,21 @@ describe("ProductCard", () => {
     it("shows product price", () => {
         render(<ProductCard item={mockProduct} />);
         expect(screen.getByText(/1,200/)).toBeInTheDocument();
-        expect(screen.getByText("Personalizala")).toBeInTheDocument();
+        expect(screen.getByText("Elegir talla")).toBeInTheDocument();
+        expect(screen.queryByText("Desde")).not.toBeInTheDocument();
+    });
+
+    it('anuncia "Desde" solo si las versiones activas cuestan distinto', () => {
+        const variant = (version: string, price: number, active = true) => ({ id: version, version, price, active });
+        const { rerender } = render(
+            <ProductCard item={{ ...mockProduct, product_variants: [variant("Fan", 945), variant("Player", 1145)] }} />
+        );
+        expect(screen.getByText("Desde")).toBeInTheDocument();
+
+        rerender(
+            <ProductCard item={{ ...mockProduct, product_variants: [variant("Fan", 945), variant("Player", 1145, false)] }} />
+        );
+        expect(screen.queryByText("Desde")).not.toBeInTheDocument();
     });
 
     it("renders sneaker CTA and sibling color count when allows_customization is false", () => {

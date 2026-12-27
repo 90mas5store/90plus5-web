@@ -30,7 +30,6 @@ interface UseToastMessageReturn {
     success: (message: string) => string;
     error: (message: string) => string;
     info: (message: string) => string;
-    cartSuccess: (productName: string, size: string, customization?: string | null) => string;
     confirm: (message: string) => string;
     loading: (message: string) => string;
     location: (message: string) => string;
@@ -75,26 +74,6 @@ const toastMethods: UseToastMessageReturn = {
                 border: "1px solid rgba(255,255,255,0.15)",
             },
         }),
-
-    // 🛒 Toast especial para agregar al carrito
-    cartSuccess: (productName: string, size: string, customization: string | null = null) => {
-        const mensaje = customization
-            ? `${productName} · Talla ${size} · ${customization}`
-            : `${productName} · Talla ${size}`;
-
-        return toast.success(
-            mensaje,
-            {
-                duration: 4000,
-                style: {
-                    ...baseStyle,
-                    border: "1px solid rgba(34,197,94,0.4)",
-                    boxShadow: "0 8px 32px rgba(34,197,94,0.12), 0 0 0 1px rgba(34,197,94,0.08)",
-                },
-                iconTheme: { primary: "#22c55e", secondary: "#fff" },
-            }
-        );
-    },
 
     // ✨ Toast de confirmación (acciones completadas)
     confirm: (message: string) =>

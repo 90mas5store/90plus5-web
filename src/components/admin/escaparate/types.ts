@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type EscaparateTab = 'special' | 'marquesina' | 'matchday' | 'estilos';
+export type EscaparateTab = 'special' | 'marquesina' | 'matchday' | 'estilos' | 'redes';
 
 export interface EscaparateTabItem {
     key: EscaparateTab;

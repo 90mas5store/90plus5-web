@@ -263,6 +263,8 @@ export default function FluidSegmentedControl<T extends string = string>({
                         role="radio"
                         aria-checked={isSelected}
                         onPointerDown={(e) => handlePointerDown(e, idx)}
+                        // Lectores de pantalla y control por voz solo generan un clic, sin gesto previo
+                        onClick={() => !isSelected && onChange(opt.value)}
                         onKeyDown={(e) => handleKeyDown(e, idx)}
                         className={`relative ${
                             isVertical

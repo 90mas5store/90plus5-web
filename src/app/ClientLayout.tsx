@@ -2,6 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
+import { useEffect } from "react";
+import { isCheckoutPage } from "@/lib/navigation/purchaseFlow";
+import { registerPath } from "@/lib/navigation/internalHistory";
 import WhatsAppButton from "@/components/ui/WhatsAppButton";
 
 const Footer = dynamic(() => import("../components/Footer"), {
@@ -13,6 +16,10 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     const pathname = usePathname();
     const isAdmin = pathname?.startsWith('/admin');
 
+    useEffect(() => {
+        if (pathname) registerPath(pathname);
+    }, [pathname]);
+
     // En admin: renderizar directamente sin WhatsApp ni Footer
     if (isAdmin) {
         return <>{children}</>;
@@ -22,7 +29,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         <>
             <WhatsAppButton />
             {children}
-            <Footer />
+            {!isCheckoutPage(pathname) && <Footer />}
         </>
     );
 }

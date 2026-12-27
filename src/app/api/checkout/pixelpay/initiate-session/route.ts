@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
         }
 
         // 4. Construir URLs de retorno (viajan a un tercero: sin datos personales del cliente)
-        const returnUrl = `${siteUrl}/checkout/done?orderId=${encodeURIComponent(orderNumber)}&fullOrderId=${encodeURIComponent(orderId)}&total=${total_amount.toFixed(2)}&anticipo=${chargeAmount.toFixed(2)}&envio=${shippingCost.toFixed(2)}&metodo=tarjeta&status=success`;
+        const returnUrl = `${siteUrl}/checkout/done?orderId=${encodeURIComponent(orderNumber)}&metodo=tarjeta&status=success`;
         const cancelUrl = `${siteUrl}/checkout?cancelled=1&orderId=${encodeURIComponent(orderNumber)}`;
         const callbackUrl = `${siteUrl}/api/checkout/pixelpay/webhook`;
 

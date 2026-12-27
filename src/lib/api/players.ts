@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../supabase/client';
 import { matchPlayers } from '../search/playerMatch';
 import { getCached, SearchablePlayer } from './cache';
@@ -21,8 +22,8 @@ type SearchIndexRow = ProductPlayerRow & {
 const firstOf = <T,>(v: T | T[] | null | undefined): T | null =>
     Array.isArray(v) ? v[0] ?? null : v ?? null;
 
-export async function getPlayersByTeam(teamId: string) {
-    const { data, error } = await supabase
+export async function getPlayersByTeam(teamId: string, client: SupabaseClient = supabase) {
+    const { data, error } = await client
         .from('players')
         .select('id, name, number')
         .eq('team_id', teamId)
@@ -39,9 +40,10 @@ export async function getPlayersByTeam(teamId: string) {
 
 /** 👕 Jugadores listados en una camisa específica (product_players) */
 export async function getPlayersByProduct(
-    productId: string
+    productId: string,
+    client: SupabaseClient = supabase
 ): Promise<{ id: string; name: string; number: number | null }[]> {
-    const { data, error } = await supabase
+    const { data, error } = await client
         .from('product_players')
         .select('product_id, sort_order, players!inner(id, name, number, active)')
         .eq('product_id', productId)

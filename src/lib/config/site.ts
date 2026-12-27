@@ -62,10 +62,8 @@ export const CONTACT = {
   phoneDisplay: "+504 3248-8860",
 } as const;
 
+/** Instagram, Facebook y TikTok se editan en el admin: ver `socialLinks.ts`. */
 export const SOCIAL_LINKS = {
-  instagram: "https://www.instagram.com/90mas5.store",
-  facebook: "https://www.facebook.com/90mas5.store",
-  tiktok: "https://www.tiktok.com/@90mas5.store",
   whatsapp: "https://wa.me/50432488860",
   twitterHandle: "@90mas5store",
 } as const;
@@ -108,6 +106,16 @@ export function formatLegalDate(isoDate: string = LEGAL.lastUpdated): string {
   );
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
+
+/** Cambios y garantía. Única fuente para la política de envíos y la ficha de producto. */
+export const EXCHANGE_POLICY = {
+  /** Días calendario para pedir cambio de talla después de recibir. */
+  sizeChangeDays: 3,
+  /** Horas para reportar un defecto de fábrica después de recibir. */
+  defectReportHours: 48,
+  /** Página donde se explican. */
+  href: "/legal/envios",
+} as const;
 
 /** Plazos y horario de atención al cliente. */
 export const SERVICE_TIMES = {

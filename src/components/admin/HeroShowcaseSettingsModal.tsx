@@ -217,7 +217,7 @@ export default function HeroShowcaseSettingsModal({ isOpen, onClose }: HeroShowc
                                             type="text"
                                             value={settings.specsVersion}
                                             onChange={(e) => setSettings({ ...settings, specsVersion: e.target.value })}
-                                            placeholder="Versión Jugador & Fan"
+                                            placeholder="Versión Jugador y Aficionado"
                                             className="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-primary outline-none"
                                         />
                                     </div>

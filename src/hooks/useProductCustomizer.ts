@@ -1,23 +1,30 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { focusSizeSelector } from '@/components/product/options/sizeSelectorAnchor';
 import { useCart } from '@/context/CartContext';
 import useToastMessage from '@/hooks/useToastMessage';
-import { CustomizerProduct } from '@/types/productCustomizer';
+import { CustomizerProduct, ProductOptionsState } from '@/types/productCustomizer';
 import { trackMetaAddToCart } from '@/lib/analytics/metaPixel';
 import { useProductDorsal } from '@/hooks/product-customizer/useProductDorsal';
 import { useProductOptions } from '@/hooks/product-customizer/useProductOptions';
 import { useProductShare } from '@/hooks/product-customizer/useProductShare';
-import { convertShoeSizeLabel, isShoeProduct } from '@/lib/utils/shoeSizes';
+import { isShoeProduct } from '@/lib/utils/shoeSizes';
+
+/** Lo justo para ver la respuesta del botón; el carrito abierto es la confirmación. */
+const ADD_FEEDBACK_MS = 200;
 
 interface UseProductCustomizerProps {
     product: CustomizerProduct;
+    opciones: ProductOptionsState;
 }
 
-export function useProductCustomizer({ product }: UseProductCustomizerProps) {
+export function useProductCustomizer({ product, opciones }: UseProductCustomizerProps) {
     const { addItem, openCart } = useCart();
     const toast = useToastMessage();
     const [isAdding, setIsAdding] = useState(false);
+    // Se intentó agregar sin talla: el selector lo explica junto a las opciones
+    const [sizeRequested, setSizeRequested] = useState(false);
 
     // 1️⃣ Gestión de dorsal y personalización
     const {
@@ -38,8 +45,6 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
     // 2️⃣ Gestión de opciones, variantes, precios y restricciones de talla
     const {
         producto,
-        opciones,
-        loading,
         precioActual,
         setPrecioActual,
         precioOriginalActual,
@@ -55,6 +60,7 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
         precioConRecargo,
     } = useProductOptions({
         product,
+        opciones,
         onDorsalParamsFound: (paramD, paramJ, paramCN, paramCNO, dorsales) => {
             initDorsalFromParams(paramD, paramJ, paramCN, paramCNO, dorsales);
         },
@@ -106,16 +112,9 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
     // 🛒 Añadir al carrito
     const handleAddToCart = () => {
         if (!versionSeleccionada || !tallaSeleccionada) {
-            const hasMultipleVersions =
-                (opciones?.versiones?.length || 0) > 1 ||
-                (opciones?.versiones?.length === 1 &&
-                    opciones.versiones[0].label !== 'Estandar' &&
-                    opciones.versiones[0].label !== 'Estándar');
-            toast.warning(
-                hasMultipleVersions && !versionSeleccionada
-                    ? 'Por favor, selecciona versión y talla'
-                    : 'Por favor, elegí tu talla'
-            );
+            setSizeRequested(true);
+            // Sin selector en pantalla no hay a dónde llevar al cliente: se lo decimos
+            if (!focusSizeSelector()) toast.warning('No hay tallas disponibles de este producto');
             return;
         }
 
@@ -152,18 +151,6 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
                 cantidad: 1,
             });
 
-            const shoeConv = isShoe
-                ? convertShoeSizeLabel(tallaSeleccionada.label, 'US', product.gender, product.brands?.name)
-                : null;
-            const toastSizeLabel =
-                shoeConv && shoeConv.isShoeNumeric
-                    ? `${shoeConv.usLabel} US (${shoeConv.euLabel} EU)`
-                    : tallaSeleccionada.label;
-            const customization = dorsalNombre
-                ? `${dorsalNumero} · ${dorsalNombre}`
-                : colorLabel || null;
-            toast.cartSuccess(`${producto.equipo} ${producto.modelo}`, toastSizeLabel, customization);
-
             // 🎯 Meta Pixel: AddToCart event
             trackMetaAddToCart({
                 id: producto.id,
@@ -174,13 +161,11 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
 
             setIsAdding(false);
             openCart();
-        }, 600);
+        }, ADD_FEEDBACK_MS);
     };
 
     return {
         producto,
-        opciones,
-        loading,
         precioActual,
         setPrecioActual,
         precioOriginalActual,
@@ -189,6 +174,7 @@ export function useProductCustomizer({ product }: UseProductCustomizerProps) {
         setVersionSeleccionada,
         tallaSeleccionada,
         setTallaSeleccionada,
+        sizeMissing: sizeRequested && !tallaSeleccionada,
         parcheSeleccionado,
         setParcheSeleccionado,
         showSizeRecommender,
