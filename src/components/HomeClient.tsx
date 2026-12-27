@@ -18,6 +18,7 @@ import MatchdayLiveSection from "./home/MatchdayLiveSection";
 import HomeEditorialBento from "./home/HomeEditorialBento";
 import HomeNewArrivalsGrid from "./home/HomeNewArrivalsGrid";
 import SocialBand from "./social/SocialBand";
+import HomeHowItWorks from "./home/HomeHowItWorks";
 import HomeTrustAndLocal from "./home/HomeTrustAndLocal";
 
 interface HomeClientProps {
@@ -87,6 +88,9 @@ export default function HomeClient({
                 destacados={initialDestacados}
                 bestSellers={initialBestSellers}
             />
+
+            {/* Cómo se compra por encargo, justo después de ver las primeras camisas */}
+            <HomeHowItWorks />
 
             {/* Redes: después de ver camisas, antes de los partidos */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-8 sm:pb-12">

@@ -20,6 +20,8 @@ import {
     JsonLdProductInput,
     type BreadcrumbTrailItem,
 } from '@/lib/seo/productJsonLd';
+import { getProductDetailsSettings } from '@/lib/productDetailsSettings';
+import { buildProductDetails } from '@/lib/config/productDetails';
 import { buildProductDescription, buildProductSeoName } from '@/lib/seo/productCopy';
 import { SEO } from '@/lib/config/site';
 import { SiblingColorOption } from '@/types/productCustomizer';
@@ -304,7 +306,7 @@ export default async function ProductoPage({ params }: Props) {
     }
 
     const found = result as SupabaseProduct;
-    const policy = await getOrderPolicy();
+    const [policy, detailsSettings] = await Promise.all([getOrderPolicy(), getProductDetailsSettings()]);
     const productData: SupabaseProduct = { ...found, description: buildProductDescription(found, policy) };
     const siblingIds = (productData.sibling_colors || []).map((s) => s.id);
 
@@ -344,6 +346,7 @@ export default async function ProductoPage({ params }: Props) {
             <ProductoPersonalizar
                 product={productData}
                 opciones={opciones}
+                detalles={buildProductDetails(found, detailsSettings)}
                 backHref={breadcrumbItems.filter((item) => item.href).at(-1)?.href ?? '/catalogo'}
                 breadcrumb={<Breadcrumb items={breadcrumbItems} />}
                 initialRelated={relatedProducts}

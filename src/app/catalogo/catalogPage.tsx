@@ -25,6 +25,7 @@ import {
 } from '@/lib/catalog/catalogEntities';
 import { buildFaqJsonLd, buildItemListJsonLd } from '@/lib/seo/catalogJsonLd';
 import { buildBreadcrumbJsonLd, type BreadcrumbTrailItem } from '@/lib/seo/productJsonLd';
+import { getCatalogRanking } from '@/lib/catalog/ranking.server';
 import { getSearchSettings } from '@/lib/search/searchSettings';
 import type { SearchExecutionMeta } from '@/lib/search/searchEngine';
 import type { SortOption } from '@/components/catalogo/CatalogFilterPanel';
@@ -153,6 +154,8 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
 
     const searchSettings = values.query ? await getSearchSettings().catch(() => undefined) : undefined;
 
+    const rankedIds = await getCatalogRanking();
+
     const [catalogResult, topSellerIds, seoContent] = await Promise.all([
         getCatalogPaginated({
             page: 1,
@@ -170,6 +173,7 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
             priceMin,
             priceMax,
             searchSettings,
+            rankedIds,
         }).catch((err) => {
             console.error('Error fetching catalog:', err);
             return { data: [] as Product[], count: 0, searchMeta: undefined as SearchExecutionMeta | undefined };
@@ -214,6 +218,7 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
                 initialTotal={catalogResult.count || 0}
                 initialSearchMeta={catalogResult.searchMeta}
                 topSellerIds={topSellerIds}
+                rankedIds={rankedIds}
                 seoContent={seoContent}
                 routeTeam={entity?.key === 'equipo' ? { slug: entity.slug, name: entity.name, isShoe: entity.isShoe } : null}
             />

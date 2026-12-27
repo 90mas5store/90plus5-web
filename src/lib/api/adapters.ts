@@ -22,6 +22,8 @@ export interface CatalogParams {
     priceMin?: number;
     priceMax?: number;
     topSellerIds?: string[];
+    /** Orden "Relevancia" calculado en el servidor (ventas, vistas y equipos prioritarios). */
+    rankedIds?: string[];
     season?: string;
     size?: string;
     version?: string;

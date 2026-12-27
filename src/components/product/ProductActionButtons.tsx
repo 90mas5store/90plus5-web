@@ -41,7 +41,7 @@ export default function ProductActionButtons({
                 disabled={isAdding || precioConRecargo <= 0}
                 className={buttonClass('primary', 'md', 'w-full')}
             >
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="wait" initial={false}>
                     {isAdding ? (
                         <motion.div
                             key="loading"

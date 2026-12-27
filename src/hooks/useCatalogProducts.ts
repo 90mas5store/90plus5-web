@@ -20,6 +20,7 @@ interface UseCatalogProductsProps {
     initialTotal?: number;
     initialSearchMeta?: SearchExecutionMeta;
     topSellerIds?: string[];
+    rankedIds?: string[];
     queryParam: string | null;
     selectedCategoryObj: Category | null | undefined;
     selectedLeagueObj: ExtendedLeague | null | undefined;
@@ -38,6 +39,7 @@ export function useCatalogProducts({
     initialTotal = 0,
     initialSearchMeta,
     topSellerIds = [],
+    rankedIds,
     queryParam,
     selectedCategoryObj,
     selectedLeagueObj,
@@ -131,6 +133,7 @@ export function useCatalogProducts({
                     priceMin,
                     priceMax,
                     topSellerIds,
+                    rankedIds,
                 });
 
                 if (isAppend) {
@@ -171,6 +174,7 @@ export function useCatalogProducts({
             ligaParam,
             versionParam,
             topSellerIds,
+            rankedIds,
         ]
     );
 
