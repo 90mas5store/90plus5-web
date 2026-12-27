@@ -7,6 +7,7 @@ import EscaparateHeader from '@/components/admin/escaparate/EscaparateHeader';
 import EscaparateTabs, { ESCAPARATE_TABS } from '@/components/admin/escaparate/EscaparateTabs';
 import { EscaparateTab } from '@/components/admin/escaparate/types';
 
+import SocialLinksTab from '@/components/admin/escaparate/SocialLinksTab';
 import SpecialBannersPage from '@/app/admin/(dashboard)/settings/special-banners/page';
 import AdminMarqueeSettingsPage from '@/app/admin/(dashboard)/settings/marquesina/page';
 import AdminTorneosSettingsPage from '@/app/admin/(dashboard)/settings/torneos/page';
@@ -47,6 +48,7 @@ function EscaparateContent() {
                 {activeTab === 'marquesina' && <AdminMarqueeSettingsPage />}
                 {activeTab === 'matchday' && <AdminTorneosSettingsPage />}
                 {activeTab === 'estilos' && <AdminHomeStylesSettingsPage />}
+                {activeTab === 'redes' && <SocialLinksTab />}
             </div>
         </div>
     );

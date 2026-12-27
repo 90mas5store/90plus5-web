@@ -12,6 +12,8 @@ interface ProductActionButtonsProps {
     isAdding: boolean;
     shareCount: number | null;
     isShoe?: boolean;
+    /** Anticipo, llegada y cambios: van justo debajo del botón de agregar. */
+    terms?: React.ReactNode;
     onAddToCart: () => void;
     getShareData: () => SharePayload;
     onShare: () => void;
@@ -23,6 +25,7 @@ export default function ProductActionButtons({
     isAdding,
     shareCount,
     isShoe = false,
+    terms,
     onAddToCart,
     getShareData,
     onShare,
@@ -74,6 +77,8 @@ export default function ProductActionButtons({
                     )}
                 </AnimatePresence>
             </button>
+
+            {precioConRecargo > 0 && terms}
 
             {/* 2. ACCIÓN SECUNDARIA CALMADA — Pedir por WhatsApp (sin borde neón que compita) */}
             <button

@@ -1,3 +1,4 @@
+import { formatVersionLabel, isStandardVersion } from '@/lib/products/versionLabel';
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendOrderConfirmationEmail, sendAdminNewOrderEmail } from '@/lib/email';
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
         if (payload.idempotency_key) {
             const { data: existingOrder } = await supabase
                 .from('orders')
-                .select('id, order_number, total_amount')
+                .select('id, order_number, total_amount, deposit_amount')
                 .eq('idempotency_key', payload.idempotency_key)
                 .maybeSingle();
 
@@ -105,6 +106,8 @@ export async function POST(request: NextRequest) {
                     success: true,
                     order_id: existingOrder.id,
                     order_number: existingOrder.order_number,
+                    total: existingOrder.total_amount,
+                    deposit: existingOrder.deposit_amount,
                     reused: true
                 });
             }
@@ -242,7 +245,9 @@ export async function POST(request: NextRequest) {
 
             const emailItems = (enrichedItems as SupabaseRawOrderItem[] | null)?.map((item) => {
                 const customization: string[] = [];
-                if (item.product_variants?.version) customization.push(item.product_variants.version);
+                if (!isStandardVersion(item.product_variants?.version)) {
+                    customization.push(`Versión ${formatVersionLabel(item.product_variants?.version)}`);
+                }
                 if (item.sizes?.label) customization.push(`Talla ${item.sizes.label}`);
                 if (item.patches?.name) customization.push(`Parche: ${item.patches.name}`);
                 if (item.personalization_type === 'custom' || item.personalization_type === 'player') {

@@ -1,7 +1,10 @@
 'use client';
 
 import { useClientValue, subscribeToWindowEvents } from '@/hooks/useClientValue';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { isCheckoutPage } from '@/lib/navigation/purchaseFlow';
 import { buttonClass } from '@/lib/ui/button';
 
 export const CONSENT_STORAGE_KEY = '90plus5_cookie_consent';
@@ -30,7 +33,10 @@ export function useConsentLevel(): ConsentLevel | 'pending' {
 
 export default function CookieConsent() {
     const consent = useConsentLevel();
-    const show = consent === null;
+    const pathname = usePathname();
+    // En el pago no se interrumpe al cliente: se pregunta en la siguiente página
+    const show = consent === null && !isCheckoutPage(pathname);
+    const noticeRef = useRef<HTMLElement>(null);
 
     const handleAccept = (level: 'all' | 'essential') => {
         try {
@@ -41,47 +47,45 @@ export default function CookieConsent() {
         window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
     };
 
+    // Reserva su alto: menú, WhatsApp y barra de compra suben en vez de quedar tapados
+    useEffect(() => {
+        const notice = noticeRef.current;
+        if (!show || !notice) return;
+        const root = document.documentElement;
+        const update = () => root.style.setProperty('--consent-height', `${notice.offsetHeight}px`);
+        update();
+        const observer = new ResizeObserver(update);
+        observer.observe(notice);
+        return () => {
+            observer.disconnect();
+            root.style.removeProperty('--consent-height');
+        };
+    }, [show]);
+
     if (!show) return null;
 
     return (
-        <div className="fixed bottom-0 left-0 w-full z-[9999] p-4 animate-slide-up">
-            <div className="max-w-4xl mx-auto bg-black/80 backdrop-blur-md border border-white/10 rounded-2xl p-4 md:p-6 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-4">
-                <div className="text-sm text-gray-300 flex-1">
-                    <p>
-                        Utilizamos cookies para mejorar tu experiencia, analizar el tráfico y personalizar contenido. 
-                        Lee nuestra <Link href="/legal/privacidad" className="text-red-400 hover:text-red-300 hover:underline transition-colors">política de privacidad</Link> para más información.
-                    </p>
-                </div>
-                <div className="flex items-center gap-3 w-full md:w-auto">
-                    <button
-                        onClick={() => handleAccept('essential')}
-                        className={buttonClass('secondary', 'md', 'flex-1 md:flex-none')}
-                    >
+        <section
+            ref={noticeRef}
+            aria-label="Aviso de cookies"
+            className="fixed bottom-0 inset-x-0 z-[60] bg-[#0a0c10] border-t border-white/10 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        >
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+                <p className="text-[11px] sm:text-xs leading-snug text-neutral-300">
+                    Usamos cookies para medir y mejorar la tienda.{' '}
+                    <Link href="/legal/privacidad" className="text-white underline underline-offset-2">
+                        Privacidad
+                    </Link>
+                </p>
+                <div className="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onClick={() => handleAccept('essential')} className={buttonClass('secondary', 'sm', '!px-3')}>
                         Solo necesarias
                     </button>
-                    <button
-                        onClick={() => handleAccept('all')}
-                        className={buttonClass('primary', 'md', 'flex-1 md:flex-none')}
-                    >
-                        Aceptar todas
+                    <button type="button" onClick={() => handleAccept('all')} className={buttonClass('primary', 'sm', '!px-3')}>
+                        Aceptar
                     </button>
                 </div>
             </div>
-            <style jsx>{`
-                @keyframes slideUp {
-                    from {
-                        transform: translateY(100%);
-                        opacity: 0;
-                    }
-                    to {
-                        transform: translateY(0);
-                        opacity: 1;
-                    }
-                }
-                .animate-slide-up {
-                    animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-                }
-            `}</style>
-        </div>
+        </section>
     );
 }

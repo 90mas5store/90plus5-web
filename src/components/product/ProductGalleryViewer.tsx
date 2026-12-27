@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from '@/lib/motion';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductImage from '@/components/ProductImage';
 import { CustomizerProduct } from '@/types/productCustomizer';
@@ -46,6 +46,9 @@ export default function ProductGalleryViewer({
     isHoveringImage,
     manualPauseUntilRef,
 }: ProductGalleryViewerProps) {
+    // Las demás fotos se piden cuando la principal ya se ve: antes competían con ella por la conexión
+    const [mainLoaded, setMainLoaded] = useState(false);
+
     return (
         <div className="relative flex flex-col md:flex-row items-start gap-3 sm:gap-3.5">
             {/* Riel vertical de miniaturas en Desktop */}
@@ -77,7 +80,8 @@ export default function ProductGalleryViewer({
                                     width={64}
                                     height={64}
                                     quality={75}
-                                    loading="eager"
+                                    sizes="64px"
+                                    loading="lazy"
                                     className="w-full h-full object-cover bg-black/40"
                                 />
                             </button>
@@ -87,10 +91,7 @@ export default function ProductGalleryViewer({
             )}
 
             {/* Visor Principal Protagonista: ancho completo en móvil (1:1.05) y escenario 4:4.5 en PC */}
-            <motion.div
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: 'spring', damping: 26, stiffness: 240 }}
+            <div
                 className="relative w-full flex-1 aspect-[1/1.05] md:aspect-[4/4.5] max-w-[460px] md:max-w-none md:max-h-[600px] mx-auto rounded-2xl sm:rounded-3xl lg:rounded-[2rem] overflow-hidden border border-white/[0.08] bg-[#0b0c10]/90 shadow-[0_20px_56px_rgba(0,0,0,0.68)] group cursor-crosshair select-none"
                 ref={combinedContainerRef}
                 onMouseMove={handleZoomMove}
@@ -125,9 +126,10 @@ export default function ProductGalleryViewer({
                                     : { width: '100%', height: '100%' }
                             }
                         >
-                            <ProductImage
+                            {(idx === 0 || idx === activeImageIdx || mainLoaded) && <ProductImage
                                 src={imgSrc}
-                                alt={idx === 0 ? producto.modelo || 'Producto' : `Vista ${idx + 1}`}
+                                alt={idx === 0 ? [producto.equipo, producto.modelo].filter(Boolean).join(' · ') : `Vista ${idx + 1}`}
+                                onLoad={idx === 0 ? () => setMainLoaded(true) : undefined}
                                 width={900}
                                 height={1012}
                                 priority={idx === 0}
@@ -136,7 +138,7 @@ export default function ProductGalleryViewer({
                                 dataGalleryIdx={idx}
                                 sizes="(max-width: 768px) 94vw, (max-width: 1280px) 52vw, 620px"
                                 className="w-full h-full object-cover object-center"
-                            />
+                            />}
                         </div>
                     </div>
                 ))}
@@ -235,7 +237,7 @@ export default function ProductGalleryViewer({
                         />
                     </div>
                 )}
-            </motion.div>
+            </div>
         </div>
     );
 }

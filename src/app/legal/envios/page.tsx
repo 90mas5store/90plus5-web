@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
-import { formatLegalDate } from "@/lib/config/site";
+import { EXCHANGE_POLICY, formatLegalDate } from "@/lib/config/site";
 import { formatFreeZones, formatLeadTime } from "@/lib/config/orderPolicy";
 import { getOrderPolicy } from "@/lib/orderPolicySettings";
 
@@ -51,7 +51,7 @@ export default async function EnviosPage() {
             </p>
             <ul>
                 <li>
-                    <strong>Productos sin personalizar:</strong> Tienes 3 días calendario después de recibir el producto para solicitar un cambio de talla. La prenda debe estar nueva, sin uso, con etiquetas y en su empaque original. El cliente cubre los gastos de envío de retorno y reenvío.
+                    <strong>Productos sin personalizar:</strong> Tienes {EXCHANGE_POLICY.sizeChangeDays} días calendario después de recibir el producto para solicitar un cambio de talla. La prenda debe estar nueva, sin uso, con etiquetas y en su empaque original. El cliente cubre los gastos de envío de retorno y reenvío.
                 </li>
                 <li>
                     <strong>Productos personalizados:</strong> Las camisetas con nombre o número personalizado (ya sea de jugador o propio) <strong>NO tienen cambio ni devolución</strong>, salvo defecto de fábrica comprobado, ya que son productos creados exclusivamente para ti.
@@ -60,7 +60,7 @@ export default async function EnviosPage() {
 
             <h2>5. Productos Defectuosos y Reembolsos</h2>
             <p>
-                Si recibes un producto con defecto de fábrica (roturas, manchas, estampado dañado), contáctanos inmediatamente (máximo 48 horas tras recibirlo) con fotos del problema. Si procede la garantía, cubriremos los costos de reposición y envío. En caso de no contar con reposición disponible, tramitaremos el reembolso al mismo método de pago utilizado.
+                Si recibes un producto con defecto de fábrica (roturas, manchas, estampado dañado), contáctanos inmediatamente (máximo {EXCHANGE_POLICY.defectReportHours} horas tras recibirlo) con fotos del problema. Si procede la garantía, cubriremos los costos de reposición y envío. En caso de no contar con reposición disponible, tramitaremos el reembolso al mismo método de pago utilizado.
             </p>
         </article>
     );

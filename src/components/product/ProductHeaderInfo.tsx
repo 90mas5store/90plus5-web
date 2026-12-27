@@ -1,11 +1,8 @@
 'use client';
 
-import { Calendar } from 'lucide-react';
 import TeamLogo from '@/components/TeamLogo';
 import { CustomizerProduct, SelectedOption } from '@/types/productCustomizer';
-import { formatArrivalWindow } from '@/lib/config/orderCycle';
 import type { LiveMatchData } from '@/hooks/useLiveMatches';
-import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 interface ProductHeaderInfoProps {
     producto: CustomizerProduct;
@@ -24,7 +21,6 @@ export default function ProductHeaderInfo({
     liveMatch,
     showLiveBanner,
 }: ProductHeaderInfoProps) {
-    const policy = useOrderPolicy();
     const hasDiscount =
         precioOriginalActual?.active &&
         precioOriginalActual.price > precioConRecargo &&
@@ -34,8 +30,6 @@ export default function ProductHeaderInfo({
     const discountPercent = hasDiscount
         ? Math.round((discountAmount / precioOriginalActual.price) * 100)
         : 0;
-
-    const deliveryEstimate = `Llega del ${formatArrivalWindow(policy)}`;
 
     const matchStatusLabel = liveMatch?.isFinished
         ? 'FINAL'
@@ -135,7 +129,7 @@ export default function ProductHeaderInfo({
                 </div>
             </div>
 
-            {/* Nivel 2: Precio Ancla + Entrega limpia en tipografía pura (sin cápsula) */}
+            {/* Nivel 2: Precio */}
             <div className="flex items-baseline justify-between gap-3 flex-wrap pt-2.5 border-t border-white/[0.07]">
                 <div className="flex items-baseline gap-2.5 flex-wrap">
                     {precioConRecargo > 0 ? (
@@ -174,11 +168,6 @@ export default function ProductHeaderInfo({
                         <span className="text-xl sm:text-2xl font-bold text-white">Consultar</span>
                     )}
                 </div>
-
-                <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-white/50 tracking-tight">
-                    <Calendar className="w-3.5 h-3.5 text-white/40 shrink-0" />
-                    <span>{deliveryEstimate}</span>
-                </span>
             </div>
         </div>
     );

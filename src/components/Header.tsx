@@ -15,6 +15,8 @@ import LinkItem from "./header/LinkItem";
 import CategoriesDropdown from "./header/CategoriesDropdown";
 import MobileBottomNav from "./header/MobileBottomNav";
 import MobileCategoryTray from "./header/MobileCategoryTray";
+import CheckoutHeader from "./header/CheckoutHeader";
+import { isCheckoutPage } from "@/lib/navigation/purchaseFlow";
 
 export default function Header() {
     const { items, openCart } = useCart();
@@ -58,6 +60,7 @@ export default function Header() {
     }, [pathname]);
 
     if (pathname?.startsWith("/admin")) return null;
+    if (isCheckoutPage(pathname)) return <CheckoutHeader headerRef={headerRef} />;
 
     const isActive = (path: string) => {
         if (path === "/") return pathname === "/";

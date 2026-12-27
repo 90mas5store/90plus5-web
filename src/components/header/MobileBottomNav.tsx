@@ -27,7 +27,7 @@ export default function MobileBottomNav({
 
     return (
         <nav
-            className="fixed bottom-4 inset-x-4 sm:inset-x-8 z-40 md:hidden max-w-sm mx-auto pointer-events-none select-none"
+            className="fixed bottom-[calc(1rem_+_var(--consent-height,0px))] inset-x-4 sm:inset-x-8 z-40 md:hidden max-w-sm mx-auto pointer-events-none select-none"
             style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
             aria-label="Navegación principal"
         >

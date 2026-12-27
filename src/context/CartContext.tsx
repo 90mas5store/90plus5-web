@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { isSameCartItem as isSameItem } from "@/lib/cart/cartItem";
 
 export type CartItem = {
   id: string;
@@ -52,6 +53,8 @@ type CartContextType = {
     dorsalNumero?: string,
     dorsalNombre?: string
   ) => void;
+  /** Cambia la talla de una línea; si ya existe otra igual, se unen. */
+  updateSize: (item: CartItem, size: { id: string; label: string; price: number }) => void;
 };
 
 const CartContext = createContext<CartContextType>({} as CartContextType);
@@ -98,15 +101,6 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
       console.error('Error saving cart to localStorage:', error);
     }
   }, [items, isHydrated]);
-
-  // 🧩 Función auxiliar para comparar ítems idénticos
-  const isSameItem = (a: CartItem, b: CartItem) =>
-    a.id === b.id &&
-    a.talla === b.talla &&
-    a.version === b.version &&
-    a.parche === b.parche &&
-    a.dorsalNumero === b.dorsalNumero &&
-    a.dorsalNombre === b.dorsalNombre;
 
   // ➕ Agregar item
   const addItem = (newItem: CartItem) => {
@@ -190,6 +184,22 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     );
   };
 
+  const updateSize = (item: CartItem, size: { id: string; label: string; price: number }) => {
+    setItems((prev) => {
+      const index = prev.findIndex((i) => isSameItem(i, item));
+      if (index < 0) return prev;
+
+      const updated = { ...prev[index], talla: size.label, size_id: size.id, precio: size.price };
+      const twin = prev.findIndex((i, idx) => idx !== index && isSameItem(i, updated));
+      if (twin < 0) return prev.map((i, idx) => (idx === index ? updated : i));
+
+      const cantidad = Math.min(prev[twin].cantidad + updated.cantidad, 99);
+      return prev
+        .map((i, idx) => (idx === twin ? { ...updated, cantidad } : i))
+        .filter((_, idx) => idx !== index);
+    });
+  };
+
   // 🧼 Vaciar carrito
   const clearCart = () => setItems([]);
 
@@ -208,6 +218,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         removeItem,
         clearCart,
         updateQty,
+        updateSize,
       }}
     >
       {children}

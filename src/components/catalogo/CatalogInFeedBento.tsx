@@ -59,7 +59,7 @@ export default function CatalogInFeedBento({ type, isShoeCategory = false }: InF
 
                     <p className="mt-2 text-xs text-white/70 font-medium leading-relaxed">
                         • <strong className="text-white">Versión Jugador:</strong> Corte entallado atlético, escudos termosellados en relieve y tejido liviano de alta ventilación.
-                        <br />• <strong className="text-white">Versión Fan:</strong> Corte estándar cómodo, escudos bordados de alta duración ideales para uso casual.
+                        <br />• <strong className="text-white">Versión Aficionado:</strong> Corte estándar cómodo, escudos bordados de alta duración ideales para uso casual.
                     </p>
                 </div>
 

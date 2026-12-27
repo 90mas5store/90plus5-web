@@ -7,6 +7,7 @@ import { Product } from "../../lib/types";
 import type { LiveMatchData } from "../../hooks/useLiveMatches";
 import { translateTeamNameToSpanish, translateTeamAbbr } from "@/lib/teamNames";
 import { Flame } from "lucide-react";
+import { formatPrice, hasPriceRange } from '@/lib/products/price';
 
 interface ProductCardProps {
     item: Product;
@@ -35,7 +36,6 @@ export default function ProductCard({
         brand_logo,
         trending_until,
         season,
-        allows_customization,
         color_name,
         color_hex,
         sibling_colors,
@@ -43,7 +43,6 @@ export default function ProductCard({
 
     const displayName = equipo || brand_name || "";
     const displayLogo = logoEquipo || brand_logo || undefined;
-    const isCustomizable = allows_customization !== false;
     const siblingList = sibling_colors && sibling_colors.length > 1 ? sibling_colors : null;
 
     // isLive: partido en curso via API, O activación manual admin
@@ -218,12 +217,14 @@ export default function ProductCard({
                     </p>
                 ) : null}
 
-                {/* Fila inferior: Precio en Cápsula y CTA Contextual */}
+                {/* Fila inferior: precio y acción */}
                 <div className="mt-2.5 flex items-center justify-between gap-1.5 sm:gap-2 h-7 sm:h-8">
-                    <div className="inline-flex items-center shrink-0 whitespace-nowrap px-2 sm:px-2.5 py-1 bg-white/[0.08] backdrop-blur-md border border-white/15 border-t-white/25 rounded-full">
-                        <span className="text-white font-mono font-bold text-[10.5px] sm:text-xs md:text-sm tabular-nums tracking-tight whitespace-nowrap flex items-center gap-1">
-                            <span>L</span>
-                            <span>{precio.toLocaleString("es-HN")}</span>
+                    <div className="shrink-0 whitespace-nowrap leading-none">
+                        {hasPriceRange(item) && (
+                            <span className="block mb-1 text-[9px] sm:text-[10px] font-medium text-white/75">Desde</span>
+                        )}
+                        <span className="text-white font-mono font-bold text-xs sm:text-sm tabular-nums tracking-tight">
+                            L {formatPrice(precio)}
                         </span>
                     </div>
 
@@ -232,7 +233,7 @@ export default function ProductCard({
                         opacity-90 max-sm:opacity-100 sm:opacity-0 sm:translate-y-1.5 sm:group-hover:opacity-100 sm:group-hover:translate-y-0
                         transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-95 cursor-pointer shrink-0"
                     >
-                        <span className="tracking-tight">{isCustomizable ? "Personalizala" : "Elegir talla"}</span>
+                        <span className="tracking-tight">Elegir talla</span>
                     </div>
                 </div>
             </div>

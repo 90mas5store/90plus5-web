@@ -5,6 +5,8 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import ProductImage from "@/components/ProductImage";
 import TeamLogo from "@/components/TeamLogo";
 import type { Product } from "@/lib/types";
+import { formatPrice, hasPriceRange } from '@/lib/products/price';
+import { formatVersionLabel, isStandardVersion } from '@/lib/products/versionLabel';
 
 interface CollectionProductCardProps {
     item: Product;
@@ -36,7 +38,7 @@ export default function CollectionProductCard({
 
     // Extraer versiones únicas (Jugador / Aficionado)
     const hasMultipleVersions = product_variants.length > 1;
-    const versionsList = Array.from(new Set(product_variants.map(v => v.version).filter(Boolean)));
+    const versionsList = Array.from(new Set(product_variants.map(v => v.version).filter(v => !isStandardVersion(v)).map(formatVersionLabel)));
 
     return (
         <Link
@@ -111,7 +113,7 @@ export default function CollectionProductCard({
 
                     {hasMultipleVersions && versionsList.length > 0 && (
                         <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-white/[0.05] text-neutral-300 border border-white/[0.08] backdrop-blur-md">
-                            <span>Versión {versionsList.slice(0, 2).join(" & ")}</span>
+                            <span>Versión {versionsList.slice(0, 2).join(" y ")}</span>
                         </span>
                     )}
                 </div>
@@ -120,12 +122,12 @@ export default function CollectionProductCard({
                 <div className="pt-2 sm:pt-3 border-t border-white/[0.08] flex items-center justify-between gap-1.5 sm:gap-2 mt-auto">
                     <div className="flex flex-col">
                         <span className="text-[8px] sm:text-[9px] text-neutral-400 uppercase tracking-widest font-semibold">
-                            Precio
+                            {hasPriceRange(item) ? 'Desde' : 'Precio'}
                         </span>
                         <div className="flex items-baseline gap-0.5 sm:gap-1">
                             <span className="text-[10px] sm:text-xs font-bold text-neutral-400 font-mono">L</span>
                             <span className="text-sm sm:text-lg md:text-xl font-bold font-mono tabular-nums text-white tracking-tight">
-                                {precio.toLocaleString("es-HN")}
+                                {formatPrice(precio)}
                             </span>
                         </div>
                     </div>

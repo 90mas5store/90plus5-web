@@ -70,7 +70,7 @@ export default function StickyMobileBuyBar({
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.2 }}
                     onAnimationComplete={() => setHasEntered(true)}
-                    className="fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-[#0a0b0e]/95 backdrop-blur-2xl border-t border-white/15 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] shadow-[0_-12px_40px_rgba(0,0,0,0.85)]"
+                    className="fixed bottom-[var(--consent-height,0px)] left-0 right-0 z-50 lg:hidden bg-[#0a0b0e]/95 backdrop-blur-2xl border-t border-white/15 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] shadow-[0_-12px_40px_rgba(0,0,0,0.85)]"
                 >
                     {/* Specular Top Highlight */}
                     <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none" />
@@ -129,7 +129,7 @@ export default function StickyMobileBuyBar({
                             ) : (
                                 <ShoppingBag className="w-4 h-4 shrink-0" />
                             )}
-                            <span>{isAdding ? 'Agregando...' : 'Pedir'}</span>
+                            <span>{isAdding ? 'Agregando...' : tallaSeleccionada ? 'Agregar' : 'Elegir talla'}</span>
                         </button>
                     </div>
                 </motion.div>

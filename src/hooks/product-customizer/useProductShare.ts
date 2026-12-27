@@ -6,6 +6,7 @@ import { BUSINESS_LOGIC } from '@/lib/constants';
 import { isShoeProduct, convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
 import { PRODUCT_SHARE_MESSAGE } from '@/lib/config/share';
 import type { SharePayload } from '@/lib/share';
+import { formatVersionLabel, isStandardVersion } from '@/lib/products/versionLabel';
 
 interface ProductShareInfo {
     slug?: string;
@@ -170,12 +171,8 @@ export function useProductShare({
         if (producto.color_name) {
             config.push(`• Color: ${producto.color_name}`);
         }
-        if (
-            versionSeleccionada &&
-            versionSeleccionada.label.toLowerCase() !== 'estándar' &&
-            versionSeleccionada.label.toLowerCase() !== 'estandar'
-        ) {
-            config.push(`• Versión: ${versionSeleccionada.label}`);
+        if (versionSeleccionada && !isStandardVersion(versionSeleccionada.label)) {
+            config.push(`• Versión: ${formatVersionLabel(versionSeleccionada.label)}`);
         }
         if (tallaSeleccionada) {
             if (isShoe) {

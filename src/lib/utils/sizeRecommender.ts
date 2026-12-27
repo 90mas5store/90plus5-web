@@ -285,7 +285,7 @@ export function calculateRecommendedSize(
       explanation += ` Hemos incrementado una talla a **${finalSize}** para que te quede cómoda sin apretar.`;
     }
   } else {
-    explanation += ` en versión **Fan (Corte Estándar)** de ${brand}`;
+    explanation += ` en versión **Aficionado (Corte Estándar)** de ${brand}`;
     if (fitPreference === 'tight') {
       explanation += `, la talla **${finalSize}** te brindará un ajuste al cuerpo.`;
     } else if (fitPreference === 'loose') {

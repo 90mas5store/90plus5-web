@@ -11,11 +11,11 @@ import {
     Lock,
     Copy,
     Check,
-    CheckCircle2,
 } from 'lucide-react';
 import { PaymentMethodConfig, BankAccountRecord } from '@/lib/config/banks';
 import { fillPolicyVariables } from '@/lib/config/orderPolicy';
 import { NO_BANK_ACCOUNTS_MESSAGE } from '@/lib/config/paymentCopy';
+import TermsCheckbox from './TermsCheckbox';
 import PaymentTypeSelector from './PaymentTypeSelector';
 import N1coCardForm, {
     type N1coCardFormData,
@@ -378,35 +378,7 @@ export default function PaymentMethodSection({
                         {/* Términos y condiciones inline en móvil (Ley de Proximidad: justo donde termina el cliente antes de pulsar el CTA fijo) */}
                         {setAceptoTerminos && (
                             <div className="lg:hidden px-4 sm:px-6 py-4 border-t border-white/[0.06]">
-                                <label className="flex items-start gap-3 cursor-pointer group select-none">
-                                    <span
-                                        className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all ${
-                                            aceptoTerminos
-                                                ? 'bg-white border-white text-black'
-                                                : 'border-white/25 bg-black/40 group-hover:border-white/45'
-                                        }`}
-                                    >
-                                        {aceptoTerminos && <CheckCircle2 className="w-3.5 h-3.5 stroke-[3]" />}
-                                    </span>
-                                    <input
-                                        type="checkbox"
-                                        className="hidden"
-                                        checked={aceptoTerminos}
-                                        onChange={(e) => setAceptoTerminos(e.target.checked)}
-                                    />
-                                    <span className="text-xs text-zinc-300 leading-snug">
-                                        Acepto los{' '}
-                                        <a
-                                            href="/legal/terminos"
-                                            target="_blank"
-                                            className="text-white underline underline-offset-2"
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            términos de servicio
-                                        </a>{' '}
-                                        y políticas de entrega.
-                                    </span>
-                                </label>
+                                <TermsCheckbox checked={aceptoTerminos} onChange={setAceptoTerminos} />
                             </div>
                         )}
                     </motion.div>

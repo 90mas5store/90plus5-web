@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import HeatmapBackground from '@/components/HeatmapBackground';
-import { ProductCustomizationSkeleton } from '@/components/skeletons/ProductSkeletons';
 import { usePrefetch } from '@/hooks/usePrefetch';
 import { useLiveMatches } from '@/hooks/useLiveMatches';
 import { Product as LibProduct } from '@/lib/types';
-import { CustomizerProduct } from '@/types/productCustomizer';
+import { CustomizerProduct, ProductOptionsState } from '@/types/productCustomizer';
+import { useBackNavigation } from '@/hooks/useBackNavigation';
+import { useClientValue } from '@/hooks/useClientValue';
 
 import { useProductCustomizer } from '@/hooks/useProductCustomizer';
 import { useProductGallery } from '@/hooks/useProductGallery';
@@ -17,6 +17,7 @@ import ProductGalleryViewer from '@/components/product/ProductGalleryViewer';
 import ProductHeaderInfo from '@/components/product/ProductHeaderInfo';
 import ProductCustomizerOptions from '@/components/product/ProductCustomizerOptions';
 import ProductActionButtons from '@/components/product/ProductActionButtons';
+import PurchaseTerms from '@/components/product/purchase/PurchaseTerms';
 import ProductEditorialFooter from '@/components/product/ProductEditorialFooter';
 import StickyMobileBuyBar from '@/components/product/StickyMobileBuyBar';
 import RelatedProductsSection from '@/components/product/RelatedProductsSection';
@@ -25,24 +26,27 @@ import { isShoeProduct } from '@/lib/utils/shoeSizes';
 
 interface ProductoPersonalizarProps {
     product: CustomizerProduct;
+    opciones: ProductOptionsState;
+    /** A dónde lleva "Volver" si el cliente entró directo a la ficha. */
+    backHref: string;
     breadcrumb?: React.ReactNode;
     initialRelated?: LibProduct[];
 }
 
 export default function ProductoPersonalizar({
     product,
+    opciones,
+    backHref,
     breadcrumb,
     initialRelated = [],
 }: ProductoPersonalizarProps) {
-    const router = useRouter();
+    const goBack = useBackNavigation(backHref);
     usePrefetch();
     const liveMatches = useLiveMatches();
 
     // 1️⃣ Hook de Opciones, Precios, Dorsal, Carrito y Compartir
     const {
         producto,
-        opciones,
-        loading,
         precioOriginalActual,
         versionSeleccionada,
         setVersionSeleccionada,
@@ -50,6 +54,7 @@ export default function ProductoPersonalizar({
         setPrecioOriginalActual,
         tallaSeleccionada,
         setTallaSeleccionada,
+        sizeMissing,
         showSizeRecommender,
         setShowSizeRecommender,
         parcheSeleccionado,
@@ -71,7 +76,7 @@ export default function ProductoPersonalizar({
         getShareData,
         trackShare,
         handleShareWhatsApp,
-    } = useProductCustomizer({ product });
+    } = useProductCustomizer({ product, opciones });
 
     // 2️⃣ Hook de Galería de Imágenes, Zoom y Gestos Táctiles
     const {
@@ -94,11 +99,6 @@ export default function ProductoPersonalizar({
         manualPauseUntilRef,
     } = useProductGallery(product);
 
-    // Scroll to top en montaje
-    useEffect(() => {
-        setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 100);
-    }, []);
-
     // 🎯 Meta Pixel: ViewContent tracking para catálogo dinámico y retargeting
     useEffect(() => {
         if (!product?.id) return;
@@ -115,7 +115,11 @@ export default function ProductoPersonalizar({
 
     // Partido en vivo (API o manual)
     const liveMatch = product.team_id ? liveMatches[product.team_id] ?? null : null;
-    const isLiveManual = !liveMatch && !!product.trending_until && new Date(product.trending_until) > new Date();
+    const isTrending = useClientValue(
+        () => !!product.trending_until && new Date(product.trending_until) > new Date(),
+        false
+    );
+    const isLiveManual = !liveMatch && isTrending;
     const showLiveBanner = !!liveMatch || isLiveManual;
 
     const getAuraGlow = (liga: string | undefined) => {
@@ -137,29 +141,14 @@ export default function ProductoPersonalizar({
         availableSizes: (opciones?.tallas || []).map((t) => t.label),
     });
 
-    // Mientras cargan las opciones se muestra el skeleton, pero el HTML del servidor
-    // ya lleva el H1 y la descripción reales (los buscadores los leen sin esperar JS).
-    if (loading) {
-        const seoTeam = product.teams?.name || product.brands?.name || '';
-        return (
-            <>
-                <div className="sr-only">
-                    <h1>
-                        {seoTeam}
-                        {seoTeam && product.name ? ' · ' : ''}
-                        {product.name}
-                    </h1>
-                    {product.description && <p>{product.description}</p>}
-                </div>
-                <ProductCustomizationSkeleton />
-            </>
-        );
-    }
+    const isPersonalized =
+        quiereDorsal &&
+        (modoDorsal === 'jugador' ? !!jugadorSeleccionado : !!(numeroPersonalizado || nombrePersonalizado));
 
     return (
         <div
             style={{ paddingTop: 'calc(var(--header-height, 4.5rem) + 1rem)' }}
-            className="min-h-dvh text-white pb-24 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-[#07080b] animate-enter-fade"
+            className="min-h-dvh text-white pb-24 px-4 sm:px-6 md:px-8 relative overflow-hidden bg-[#07080b]"
         >
             {/* 🌟 Apple Atmospheric Ambient Glows (§12 Materials & Depth) */}
             <div className={`absolute top-0 left-1/4 -translate-x-1/2 w-[600px] h-[600px] rounded-full blur-[140px] pointer-events-none opacity-40 ${getAuraGlow(producto.liga)}`} />
@@ -172,8 +161,7 @@ export default function ProductoPersonalizar({
                 {/* 🧭 Navegación Compacta (1 sola línea limpia sin píldora) */}
                 <div className="mb-3 lg:mb-5 flex items-center gap-3">
                     <button
-                        onClick={() => router.back()}
-                        aria-label="Regresar"
+                        onClick={goBack}
                         className="inline-flex items-center gap-1.5 py-1 text-white/60 hover:text-white active:scale-95 transition-all cursor-pointer text-xs font-semibold group shrink-0"
                     >
                         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
@@ -250,6 +238,7 @@ export default function ProductoPersonalizar({
                             setPrecioOriginalActual={setPrecioOriginalActual}
                             tallaSeleccionada={tallaSeleccionada}
                             setTallaSeleccionada={setTallaSeleccionada}
+                            sizeMissing={sizeMissing}
                             showSizeRecommender={showSizeRecommender}
                             setShowSizeRecommender={setShowSizeRecommender}
                             parcheSeleccionado={parcheSeleccionado}
@@ -272,6 +261,7 @@ export default function ProductoPersonalizar({
                             isAdding={isAdding}
                             shareCount={shareCount}
                             isShoe={isShoe}
+                            terms={<PurchaseTerms price={precioConRecargo} isPersonalized={isPersonalized} />}
                             onAddToCart={handleAddToCart}
                             getShareData={getShareData}
                             onShare={trackShare}

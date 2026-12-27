@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import useToastMessage from "@/hooks/useToastMessage";
 import { clearProductCache } from "@/lib/api";
+import { revalidateConfig } from "@/app/admin/actions";
 import { Patch, Size, Team, Player, League, Category, EMPTY_PATCH, EMPTY_SIZE } from "./types";
 
 export function useEstilosManager() {
@@ -10,6 +11,12 @@ export function useEstilosManager() {
     const toast = useToastMessage();
 
     const [activeTab, setActiveTab] = useState<"parches" | "tallas" | "plantillas">("parches");
+
+    /** Tallas, parches y dorsales salen en el HTML de cada ficha: hay que regenerarlas al cambiarlos. */
+    const publishChanges = () => {
+        clearProductCache('catalog');
+        revalidateConfig().catch(() => toast.error("Se guardó, pero la tienda puede tardar hasta una hora en mostrarlo"));
+    };
 
     // ── Parches ──────────────────────────────────────────
     const [patches, setPatches] = useState<Patch[]>([]);
@@ -161,6 +168,7 @@ export function useEstilosManager() {
             }
             openNewPatch();
             fetchPatches();
+            publishChanges();
         } catch (err: unknown) {
             toast.error(`Error: ${(err as Error).message}`);
         } finally {
@@ -193,6 +201,7 @@ export function useEstilosManager() {
                 toast.success("Parche eliminado");
             }
             fetchPatches();
+            publishChanges();
         } catch (err: unknown) {
             toast.error(`Error: ${(err as Error).message}`);
         } finally {
@@ -264,6 +273,7 @@ export function useEstilosManager() {
             }
             openNewSize();
             fetchSizes();
+            publishChanges();
         } catch (err: unknown) {
             toast.error(`Error: ${(err as Error).message}`);
         } finally {
@@ -430,6 +440,7 @@ export function useEstilosManager() {
                     : 'Las tallas de este preset ya estaban completas'
             );
             fetchSizes();
+            publishChanges();
         } catch (err: unknown) {
             toast.error(`Error: ${(err as Error).message}`);
         } finally {
@@ -488,6 +499,7 @@ export function useEstilosManager() {
 
             toast.success(`Se consolidaron y desactivaron ${toDeactivate.length} tallas duplicadas.`);
             fetchSizes();
+            publishChanges();
         } catch (err: unknown) {
             toast.error(`Error al limpiar duplicados: ${(err as Error).message}`);
         } finally {
@@ -514,6 +526,7 @@ export function useEstilosManager() {
                 toast.success("Talla eliminada");
             }
             fetchSizes();
+            publishChanges();
         } catch (err: unknown) {
             toast.error(`Error: ${(err as Error).message}`);
         } finally {
@@ -544,7 +557,7 @@ export function useEstilosManager() {
             if (error) throw error;
             setPlayers(prev => [...prev, data].sort((a, b) => a.number - b.number));
             setNewPlayer({ name: "", number: "" });
-            clearProductCache('catalog');
+            publishChanges();
             toast.success("Jugador agregado");
         } catch (err: unknown) {
             toast.error(`Error: ${(err as Error).message}`);
@@ -561,7 +574,7 @@ export function useEstilosManager() {
                 .eq("id", id);
             if (error) throw error;
             setPlayers(prev => prev.map(p => p.id === id ? { ...p, active: false } : p));
-            clearProductCache('catalog');
+            publishChanges();
             toast.success("Jugador desactivado");
         } catch (err: unknown) {
             toast.error(`Error: ${(err as Error).message}`);
@@ -578,7 +591,7 @@ export function useEstilosManager() {
                 .eq("id", id);
             if (error) throw error;
             setPlayers(prev => prev.map(p => p.id === id ? { ...p, active: true } : p));
-            clearProductCache('catalog');
+            publishChanges();
             toast.success("Jugador restaurado");
         } catch (err: unknown) {
             toast.error(`Error: ${(err as Error).message}`);
@@ -609,7 +622,7 @@ export function useEstilosManager() {
                     .sort((a, b) => a.number - b.number)
             );
             setEditingPlayer(null);
-            clearProductCache('catalog');
+            publishChanges();
             toast.success("Jugador actualizado");
         } catch (err: unknown) {
             toast.error(`Error: ${(err as Error).message}`);

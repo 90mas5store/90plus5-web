@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { Product, SupabaseRawProduct } from '../types';
 import { supabase } from '../supabase/client';
 import { adaptSupabaseProductToProduct } from './adapters';
@@ -199,9 +200,10 @@ export async function fetchProductsByTeamIds(teamIds: string[]): Promise<Product
 }
 
 /** 🧩 Obtener versiones, tallas ordenadas y parches de un producto */
-export async function getProductOptionsFromSupabase(productId: string) {
+/** `client`: pasar el del servidor al llamarla desde una página. */
+export async function getProductOptionsFromSupabase(productId: string, client: SupabaseClient = supabase) {
     async function fetchVariantsChain() {
-        const { data: variants, error: variantsError } = await supabase
+        const { data: variants, error: variantsError } = await client
             .from('product_variants')
             .select('id, version')
             .eq('product_id', productId)
@@ -223,7 +225,7 @@ export async function getProductOptionsFromSupabase(productId: string) {
         const variantSizesMap: Record<string, string[]> = {};
 
         if (variantIds.length > 0) {
-            const { data: variantSizes, error: vsError } = await supabase
+            const { data: variantSizes, error: vsError } = await client
                 .from('variant_sizes')
                 .select('variant_id, size_id')
                 .in('variant_id', variantIds)
@@ -241,7 +243,7 @@ export async function getProductOptionsFromSupabase(productId: string) {
             const sizeIds = [...new Set(variantSizes?.map((vs) => vs.size_id))];
 
             if (sizeIds.length > 0) {
-                const { data: sizes, error: sizesError } = await supabase
+                const { data: sizes, error: sizesError } = await client
                     .from('sizes')
                     .select('id, label, additional_cost, sort_order')
                     .in('id', sizeIds)
@@ -269,7 +271,7 @@ export async function getProductOptionsFromSupabase(productId: string) {
     }
 
     async function fetchPatchesChain() {
-        const { data: productPatches, error: ppError } = await supabase
+        const { data: productPatches, error: ppError } = await client
             .from('product_patches')
             .select('patch_id')
             .eq('product_id', productId);
@@ -279,7 +281,7 @@ export async function getProductOptionsFromSupabase(productId: string) {
         const patchIds = [...new Set(productPatches.map((pp) => pp.patch_id))];
         if (patchIds.length === 0) return [];
 
-        const { data: patches, error: patchesError } = await supabase
+        const { data: patches, error: patchesError } = await client
             .from('patches')
             .select('id, name')
             .in('id', patchIds)

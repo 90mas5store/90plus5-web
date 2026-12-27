@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPrice, hasPriceRange } from '@/lib/products/price';
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -202,11 +203,11 @@ export default function BentoSpotlightProduct({
                 <div className="pt-6 mt-4 border-t border-white/10 flex items-center justify-between gap-4">
                     <div>
                         <span className="text-[10px] text-white/40 uppercase font-bold tracking-wider block">
-                            Precio
+                            {hasPriceRange(product) ? 'Desde' : 'Precio'}
                         </span>
                         <div className="text-xl sm:text-2xl font-black text-white flex items-baseline gap-1">
                             <span className="text-sm font-bold text-amber-400">L.</span>
-                            <span>{precio ? precio.toLocaleString("es-HN") : "1,200"}</span>
+                            <span>{precio ? formatPrice(precio) : 'Consultar'}</span>
                         </div>
                     </div>
 
@@ -215,7 +216,7 @@ export default function BentoSpotlightProduct({
                         onClick={onPress ? () => onPress(product) : undefined}
                         className="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-primary to-red-600 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-[0_4px_20px_rgba(245,158,11,0.3)] hover:shadow-[0_6px_25px_rgba(229,9,20,0.5)] hover:scale-[1.03] active:scale-[0.98] transition-all cursor-pointer"
                     >
-                        <span>Personalizala</span>
+                        <span>Elegir talla</span>
                         <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                     </Link>
                 </div>

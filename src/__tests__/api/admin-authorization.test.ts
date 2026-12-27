@@ -23,6 +23,7 @@ import { GET as accounting } from '@/app/api/admin/reports/accounting/route';
 import { GET as shares } from '@/app/api/admin/reports/shares/route';
 import { GET as getBanks, POST as postBanks } from '@/app/api/admin/settings/bancos/route';
 import { GET as getPolicy, POST as postPolicy } from '@/app/api/admin/settings/order-policy/route';
+import { GET as getSocial, POST as postSocial } from '@/app/api/admin/settings/social/route';
 import { POST as postMatchday } from '@/app/api/admin/matchday-config/route';
 import { GET as trackOrder } from '@/app/api/orders/track/route';
 
@@ -68,6 +69,8 @@ const post = () => new Request(url, { method: 'POST', body: JSON.stringify({ typ
 const routes: [string, () => Promise<Response>][] = [
     ['settings/order-policy GET', () => getPolicy()],
     ['settings/order-policy POST', () => postPolicy(post())],
+    ['settings/social GET', () => getSocial()],
+    ['settings/social POST', () => postSocial(post())],
     ['reports/top-buyers', () => topBuyers(new NextRequest(url))],
     ['reports/best-sellers', () => bestSellers(new NextRequest(url))],
     ['reports/orders', () => ordersReport(new NextRequest(url))],

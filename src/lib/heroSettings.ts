@@ -18,7 +18,7 @@ export const DEFAULT_HERO_SETTINGS: HeroShowcaseSettings = {
     quickTagBadge: 'Nueva Colección',
     quickTagAction: 'Ver detalles y tallas',
     specsSizes: 'Tallas: S · M · L · XL · 2XL',
-    specsVersion: 'Versión Jugador & Fan',
+    specsVersion: 'Versión Jugador y Aficionado',
     trustNotice: 'Por encargo · Entrega en Tegucigalpa y envíos a todo Honduras',
     secondaryButtonText: 'Ver Todo el Catálogo',
     secondaryButtonUrl: '/catalogo',

@@ -271,6 +271,8 @@ export default function FluidSizeScrubberDock({
                                 role="radio"
                                 aria-checked={isSelected}
                                 onPointerDown={(e) => handleCellPointerDown(e, idx)}
+                                // Lectores de pantalla y control por voz solo generan un clic, sin gesto previo
+                                onClick={() => !isSelected && onSelectTalla(t)}
                                 onKeyDown={(e) => handleKeyDown(e, idx)}
                                 className={`relative w-full ${
                                     isShoe ? 'h-12' : 'h-11'
@@ -331,7 +333,7 @@ export default function FluidSizeScrubberDock({
             {/* Pista táctil sutil antes de elegir */}
             {!tallaSeleccionada && !isShoe && (
                 <p className="text-[10.5px] text-white/40 font-medium px-1">
-                    Tocá o deslizá sobre las tallas para seleccionar
+                    Tocá tu talla para elegirla
                 </p>
             )}
         </div>

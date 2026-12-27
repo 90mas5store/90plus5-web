@@ -6,6 +6,7 @@ import { Ruler, LayoutGrid, SlidersHorizontal, Check } from 'lucide-react';
 import { SelectedOption } from '@/types/productCustomizer';
 import { ShoeSizeSystem, convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
 import FluidSizeScrubberDock from './size-selector/FluidSizeScrubberDock';
+import { SIZE_SELECTOR_ID } from './sizeSelectorAnchor';
 import ShoePrecisionDial from './size-selector/ShoePrecisionDial';
 import { APPLE_SPRING_CRITICALLY_DAMPED, triggerHapticDetent } from './size-selector/applePhysics';
 
@@ -21,6 +22,8 @@ interface ProductSizeSelectorProps {
     gender?: string | null;
     brandName?: string | null;
     hasEmptySizesForVersion: boolean;
+    /** Se intentó agregar al pedido sin elegir talla. */
+    sizeMissing?: boolean;
 }
 
 export default function ProductSizeSelector({
@@ -35,6 +38,7 @@ export default function ProductSizeSelector({
     gender,
     brandName,
     hasEmptySizesForVersion,
+    sizeMissing = false,
 }: ProductSizeSelectorProps) {
     const prefersReducedMotion = useReducedMotion();
     const scopeId = useId();
@@ -50,7 +54,7 @@ export default function ProductSizeSelector({
             : null;
 
     return (
-        <div className="space-y-2.5">
+        <div id={SIZE_SELECTOR_ID} className="space-y-2.5 scroll-mt-32">
             {/* Encabezado limpio en una sola fila */}
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -188,6 +192,12 @@ export default function ProductSizeSelector({
             ) : (
                 <p className="text-xs text-red-400 italic py-2">
                     No hay tallas disponibles en este momento.
+                </p>
+            )}
+
+            {sizeMissing && !hasEmptySizesForVersion && (
+                <p role="alert" className="text-xs font-semibold text-amber-400">
+                    Elegí tu talla para continuar.
                 </p>
             )}
 

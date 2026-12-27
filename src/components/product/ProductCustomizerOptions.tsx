@@ -26,6 +26,7 @@ interface ProductCustomizerOptionsProps {
     setPrecioOriginalActual: (val: { price: number; active: boolean } | null) => void;
     tallaSeleccionada: SelectedOption | null;
     setTallaSeleccionada: (t: SelectedOption | null) => void;
+    sizeMissing: boolean;
     showSizeRecommender: boolean;
     setShowSizeRecommender: (val: boolean) => void;
     parcheSeleccionado: SelectedOption | null;
@@ -52,6 +53,7 @@ export default function ProductCustomizerOptions({
     setPrecioOriginalActual,
     tallaSeleccionada,
     setTallaSeleccionada,
+    sizeMissing,
     showSizeRecommender,
     setShowSizeRecommender,
     parcheSeleccionado,
@@ -162,6 +164,7 @@ export default function ProductCustomizerOptions({
                     gender={genderForConversion}
                     brandName={brandForConversion}
                     hasEmptySizesForVersion={hasEmptySizesForVersion}
+                    sizeMissing={sizeMissing}
                 />
             )}
 

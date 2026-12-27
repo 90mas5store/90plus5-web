@@ -7,14 +7,14 @@ import { useRouter } from "next/navigation";
 import {
   Mail,
   Phone,
-  Instagram,
-  Facebook,
   MessageCircle,
   ChevronDown,
 } from "lucide-react";
-import { TikTokIcon } from "@/components/icons/TikTokIcon";
+import SocialIcon from "@/components/social/SocialIcon";
+import { useSocialSettings } from "@/context/SocialSettingsContext";
+import { getActiveNetworks } from "@/lib/config/socialLinks";
 import { getWhatsappLink } from "@/lib/whatsapp";
-import { CONTACT, SOCIAL_LINKS, SITE_CONFIG } from "@/lib/config/site";
+import { CONTACT, SITE_CONFIG } from "@/lib/config/site";
 import { buttonClass } from "@/lib/ui/button";
 import { useOrderPolicy } from '@/context/OrderPolicyContext';
 import { buildValueProposition } from '@/lib/config/orderPolicy';
@@ -27,6 +27,8 @@ export default function Footer() {
   const toggleSection = (section: string) => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
+
+  const socialSettings = useSocialSettings();
 
   // 🔄 Navegación con scroll suave hacia secciones de /conectar
   const handleScrollToSection = async (sectionId: string) => {
@@ -174,13 +176,9 @@ export default function Footer() {
       {/* 🌐 Redes Sociales */}
       <div className="relative mt-12 pt-8 border-t border-white/5">
         <div className="flex justify-center gap-8 mb-6">
-          {[
-            { href: SOCIAL_LINKS.instagram, label: "Instagram", icon: <Instagram size={22} /> },
-            { href: SOCIAL_LINKS.facebook, label: "Facebook", icon: <Facebook size={22} /> },
-            { href: SOCIAL_LINKS.tiktok, label: "TikTok", icon: <TikTokIcon size={20} /> },
-          ].map((social, index) => (
+          {getActiveNetworks(socialSettings).map((social) => (
             <motion.div
-              key={index}
+              key={social.id}
               className="group relative"
               whileHover={{ scale: 1.15, y: -2 }}
               transition={{ type: "spring", stiffness: 300 }}
@@ -192,7 +190,7 @@ export default function Footer() {
                 aria-label={social.label}
                 className="text-gray-500 hover:text-[#E50914] transition-colors duration-300 block"
               >
-                {social.icon}
+                <SocialIcon network={social.id} />
               </Link>
               {/* Tooltip */}
               <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-wider font-semibold text-white bg-[#E50914] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none whitespace-nowrap shadow-lg shadow-red-900/20">

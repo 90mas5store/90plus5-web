@@ -16,6 +16,9 @@ import { MotionProvider } from "@/lib/motion";
 import { SITE_URL, SITE_CONFIG, CONTACT, SOCIAL_LINKS, SEO } from "@/lib/config/site";
 import { buildValueProposition } from "@/lib/config/orderPolicy";
 import { getOrderPolicy } from "@/lib/orderPolicySettings";
+import { getSocialSettings } from "@/lib/socialSettings";
+import { getActiveNetworks } from "@/lib/config/socialLinks";
+import { SocialSettingsProvider } from "@/context/SocialSettingsContext";
 import { OrderPolicyProvider } from "@/context/OrderPolicyContext";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
 import dynamic from "next/dynamic";
@@ -90,7 +93,7 @@ export const viewport: Viewport = {
 
 // 🧱 Layout base (Server Component)
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-    const policy = await getOrderPolicy();
+    const [policy, social] = await Promise.all([getOrderPolicy(), getSocialSettings()]);
     const valueProposition = buildValueProposition(policy);
 
     return (
@@ -180,9 +183,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                                 ]
                             },
                             "sameAs": [
-                                SOCIAL_LINKS.instagram,
-                                SOCIAL_LINKS.facebook,
-                                SOCIAL_LINKS.tiktok,
+                                ...getActiveNetworks(social).map(({ href }) => href),
                                 SOCIAL_LINKS.whatsapp
                             ]
                         })
@@ -230,6 +231,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     }
                 >
                     <OrderPolicyProvider policy={policy}>
+                    <SocialSettingsProvider settings={social}>
                     <CartProvider>
                         <MotionProvider>
                             <ClientLayout>
@@ -239,6 +241,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                             </ClientLayout>
                         </MotionProvider>
                     </CartProvider>
+                    </SocialSettingsProvider>
                     </OrderPolicyProvider>
                 </Suspense>
 

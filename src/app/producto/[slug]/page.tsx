@@ -24,6 +24,7 @@ import { buildProductDescription, buildProductSeoName } from '@/lib/seo/productC
 import { SEO } from '@/lib/config/site';
 import { SiblingColorOption } from '@/types/productCustomizer';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
+import { loadProductOptions } from '@/lib/products/productOptions';
 import { getOrderPolicy } from '@/lib/orderPolicySettings';
 
 // ISR: revalidate every hour, unknown slugs served on-demand and cached
@@ -308,9 +309,11 @@ export default async function ProductoPage({ params }: Props) {
     const siblingIds = (productData.sibling_colors || []).map((s) => s.id);
 
     // 🔄 Relacionados: mismo equipo → misma liga → temporada (sin los otros colores del mismo modelo)
-    const relatedProducts = (await fetchRelatedProducts(supabase, productData.id, siblingIds)).map(
-        adaptSupabaseProductToProduct
-    );
+    const [relatedRows, opciones] = await Promise.all([
+        fetchRelatedProducts(supabase, productData.id, siblingIds),
+        loadProductOptions(supabase, productData),
+    ]);
+    const relatedProducts = relatedRows.map(adaptSupabaseProductToProduct);
 
     // 🧭 Breadcrumb (visible + JSON-LD salen del mismo trail):
     //   Camisetas: Inicio › Liga › Equipo › Producto  (o Categoría si no hay liga)
@@ -340,6 +343,8 @@ export default async function ProductoPage({ params }: Props) {
             />
             <ProductoPersonalizar
                 product={productData}
+                opciones={opciones}
+                backHref={breadcrumbItems.filter((item) => item.href).at(-1)?.href ?? '/catalogo'}
                 breadcrumb={<Breadcrumb items={breadcrumbItems} />}
                 initialRelated={relatedProducts}
             />
