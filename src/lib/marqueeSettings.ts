@@ -34,8 +34,8 @@ export const DEFAULT_MARQUEE_SETTINGS: MarqueeBarSettings = {
         },
         {
             id: 'dorsal',
-            highlight: 'Dorsal Oficial',
-            text: 'Personalización oficial disponible: Nombre, número y parches de torneo',
+            highlight: 'Dorsal Personalizado',
+            text: 'Personalización disponible: Nombre, número y parches de torneo',
             active: true,
         },
         {

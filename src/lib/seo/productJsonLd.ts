@@ -1,4 +1,5 @@
 import { SITE_URL, SITE_CONFIG } from '@/lib/config/site';
+import { buildProductDescription, buildProductSeoName } from '@/lib/seo/productCopy';
 
 /** Parámetros de las ofertas en datos estructurados (una sola fuente). */
 export const SCHEMA_OFFER = {
@@ -20,7 +21,9 @@ export interface JsonLdProductInput {
     color_name?: string | null;
     teams: { name: string; slug?: string | null; logo_url: string } | null;
     brands: { name: string; slug: string; logo_url?: string | null } | null;
-    categories: { name: string } | null;
+    gender?: string | null;
+    allows_customization?: boolean;
+    categories: { name: string; slug?: string | null } | null;
     product_images: { id: string; image_url: string; sort_order: number }[] | null;
     product_variants: Array<{
         version: string;
@@ -55,42 +58,6 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
             .filter((url) => url !== product.image_url),
     ];
 
-    // Descripción enriquecida: usa la del producto o genera una automática dinámica
-    const hasJugador = activeVariants.some((v) => v.version?.toLowerCase().includes('jugador'));
-    const hasAficionado = activeVariants.some((v) => v.version?.toLowerCase().includes('aficionado'));
-    const versionStr =
-        hasJugador && hasAficionado
-            ? 'versión jugador y aficionado'
-            : hasJugador
-            ? 'versión jugador'
-            : hasAficionado
-            ? 'versión aficionado'
-            : '';
-
-    const seasonStr = product.season ? `temporada ${product.season}` : '';
-    const isBrandProduct = !product.teams?.name && !!product.brands?.name;
-
-    const autoDescription = isBrandProduct
-        ? [
-              `${product.brands!.name} ${product.name}.`,
-              seasonStr ? `${seasonStr}.` : '',
-              categoryName ? `Categoría: ${categoryName}.` : '',
-              'Envíos a todo Honduras.',
-              `Compra en ${SITE_CONFIG.name}.`,
-          ]
-              .filter(Boolean)
-              .join(' ')
-        : [
-              `Camiseta ${teamName} ${product.name} ${seasonStr}.`.replace(/\s+/g, ' ').trim(),
-              versionStr ? `Disponible en ${versionStr}.` : '',
-              'Envíos a todo Honduras.',
-              `Compra por encargo en ${SITE_CONFIG.name}.`,
-          ]
-              .filter(Boolean)
-              .join(' ');
-
-    const enrichedDescription = product.description || autoDescription;
-
     // Base común de cada oferta. Venta bajo pedido → PreOrder (no InStock).
     const baseOffer = {
         '@type': 'Offer',
@@ -110,11 +77,11 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
     const offers =
         activeVariants.length > 0
             ? activeVariants.map((v) => {
-                  const versionLabel = v.version?.toLowerCase().includes('jugador')
+                  const versionLabel = /jugador|player/i.test(v.version || '')
                       ? 'Versión Jugador'
-                      : v.version?.toLowerCase().includes('aficionado')
+                      : /aficionado|fan/i.test(v.version || '')
                       ? 'Versión Aficionado'
-                      : v.version;
+                      : 'Versión estándar';
 
                   return {
                       ...baseOffer,
@@ -131,25 +98,17 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string) {
               })
             : [{ ...baseOffer, price }];
 
-    const fullProductName =
-        teamName && teamName !== 'Catálogo' && !product.name.toLowerCase().includes(teamName.toLowerCase())
-            ? `${teamName} — ${product.name}`
-            : product.name;
-
     return {
         '@context': 'https://schema.org',
         '@type': 'Product',
-        name: fullProductName,
+        name: buildProductSeoName(product),
         ...(galleryImages.length > 0 && { image: galleryImages }),
-        description: enrichedDescription,
+        description: buildProductDescription(product),
         sku: product.id,
         productID: product.id,
         ...(product.model_group ? { inProductGroupWithID: product.model_group } : {}),
         ...(product.color_name ? { color: product.color_name } : {}),
-        brand: {
-            '@type': 'Brand',
-            name: product.brands?.name || product.teams?.name || SITE_CONFIG.name,
-        },
+        // Sin `brand`: la tienda no declara fabricante en los datos estructurados
         category: categoryName || 'Deportes',
         keywords: [
             product.teams?.name

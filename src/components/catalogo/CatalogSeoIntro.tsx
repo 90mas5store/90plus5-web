@@ -26,6 +26,16 @@ export default function CatalogSeoIntro({ content }: CatalogSeoIntroProps) {
                         <p key={i}>{p}</p>
                     ))}
                 </div>
+                {content.faqs.length > 0 && (
+                    <div className="mt-8 divide-y divide-white/[0.06]">
+                        {content.faqs.map(({ question, answer }) => (
+                            <div key={question} className="py-4">
+                                <h3 className="text-sm sm:text-base font-bold text-white">{question}</h3>
+                                <p className="mt-1.5 text-sm sm:text-base text-white/80 leading-relaxed">{answer}</p>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
         </section>
     );

@@ -454,7 +454,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                     </div>
                 </div>
 
-                {/* Camisetas Oficiales de los Equipos en Cancha */}
+                {/* Camisetas de Fútbol de los Equipos en Cancha */}
                 {matchProducts.length > 0 ? (
                     <div>
                         <div className="flex items-center justify-between mb-3 sm:mb-4">
@@ -492,7 +492,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                 ¿Buscas la camiseta de {homeName} o {awayName}?
                             </h4>
                             <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-                                Podemos traerte cualquier equipación oficial de esta temporada o temporadas anteriores bajo pedido en {formatLeadTime()}.
+                                Podemos traerte cualquier equipación de esta temporada o temporadas anteriores bajo pedido en {formatLeadTime()}.
                             </p>
                         </div>
                         <a

@@ -3,6 +3,9 @@ import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
 
+// Slugs renombrados que Google todavía conoce (los del catálogo los resuelve el middleware)
+const legacySlugs = require("./src/lib/config/legacySlugs.json");
+
 // Bundle analyzer (activate with: ANALYZE=true npm run build)
 const withBundleAnalyzer = require("@next/bundle-analyzer")({
   enabled: process.env.ANALYZE === "true",
@@ -90,6 +93,14 @@ const nextConfig = {
     loaderFile: './src/lib/images/imageLoader.ts',
     deviceSizes: [640, 828, 1080, 1200], // Breakpoints esenciales (se mapean a las versiones generadas)
     imageSizes: [64, 128, 256, 384], // Tamaños de íconos/miniaturas esenciales
+  },
+
+  async redirects() {
+    return Object.entries(legacySlugs.producto).map(([oldSlug, newSlug]) => ({
+      source: `/producto/${oldSlug}`,
+      destination: `/producto/${newSlug}`,
+      statusCode: 301,
+    }));
   },
 
   /**

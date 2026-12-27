@@ -23,7 +23,7 @@ export default function StoreGeoAuthoritySection() {
             icon: <Sparkles className="w-5 h-5 text-[#E50914]" />,
             badge: "Calidad de Jugador",
             title: "Versión Jugador y Personalización",
-            desc: "Equipaciones oficiales de la Colección con tela transpirable profesional y estampados oficiales con tu número favorito o tu propio nombre.",
+            desc: "Equipaciones con tela transpirable profesional y estampados con tu número favorito o tu propio nombre.",
         },
         {
             icon: <MessageCircle className="w-5 h-5 text-[#E50914]" />,
@@ -65,7 +65,7 @@ export default function StoreGeoAuthoritySection() {
                 </h2>
 
                 <p className="mt-3.5 text-sm sm:text-base text-white/60 leading-relaxed font-normal">
-                    Viví la pasión del fútbol con las mejores prendas del país. Atendemos <strong>100% online bajo pedido</strong> desde Tegucigalpa: te traemos tu prenda favorita en <strong>3 a 5 semanas</strong> con personalización oficial, anticipo del 50% y <strong>envíos seguros a toda Honduras</strong>.
+                    Viví la pasión del fútbol con las mejores prendas del país. Atendemos <strong>100% online bajo pedido</strong> desde Tegucigalpa: te traemos tu prenda favorita en <strong>3 a 5 semanas</strong> con personalización, anticipo del 50% y <strong>envíos seguros a toda Honduras</strong>.
                 </p>
             </div>
 

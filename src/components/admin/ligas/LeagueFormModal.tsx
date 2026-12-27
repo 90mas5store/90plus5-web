@@ -151,7 +151,7 @@ export function LeagueFormModal({
                                         value={formData.season}
                                         onChange={(e) => setFormData((prev) => ({ ...prev, season: e.target.value }))}
                                         className="w-full bg-black/40 border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-neutral-500 outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all"
-                                        placeholder="Ej: Colección Oficial o Retro"
+                                        placeholder="Ej: Nueva Colección o Retro"
                                     />
                                 </div>
 

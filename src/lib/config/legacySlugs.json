@@ -1,0 +1,20 @@
+{
+  "equipo": {
+    "all-nassr": "al-nassr",
+    "internatzionale": "inter-milan",
+    "cdolimpa": "cdolimpia"
+  },
+  "liga": {
+    "saud-pro-league": "saudi-pro-league"
+  },
+  "categoria": {
+    "retro": "streetwear-retro"
+  },
+  "marca": {},
+  "producto": {
+    "motagua-local-25-26": "motagua-local-2025-26-futbol-hombre",
+    "olimpia-1ra-equipacion-25-26": "cd-olimpia-1ra-equipacion-2025-26-futbol-hombre",
+    "atletico-madrid-1ra-equipacion-25-26": "atletico-de-madrid-1ra-equipacion-2025-26-futbol-hombre",
+    "argentina-2026": "argentina-1ra-equipacion-2026-futbol-hombre"
+  }
+}

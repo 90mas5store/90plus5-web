@@ -6,7 +6,7 @@ import type { BestSellerItem, ShareStatItem } from '@/components/admin/reportes/
 import { getStoreRangeDateStrings } from '@/lib/analytics/range';
 import useToastMessage from '@/hooks/useToastMessage';
 
-export type AnalyticsSubView = 'overview' | 'catalog' | 'audience';
+export type AnalyticsSubView = 'overview' | 'catalog' | 'audience' | 'google';
 
 function aggregateShareRows(rows: Array<{
     product_name: string;
@@ -41,11 +41,17 @@ function aggregateShareRows(rows: Array<{
 export function useAnalyticsData(initialRange: AnalyticsRange = '7d') {
     const toast = useToastMessage();
     const [range, setRange] = useState<AnalyticsRange>(initialRange);
-    const [activeView, setActiveView] = useState<AnalyticsSubView>('overview');
+    const [activeView, setActiveViewState] = useState<AnalyticsSubView>('overview');
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState<AnalyticsSummary | null>(null);
     const [bestSellers, setBestSellers] = useState<BestSellerItem[]>([]);
     const [kitShares, setKitShares] = useState<ShareStatItem[]>([]);
+
+    const setActiveView = useCallback((view: AnalyticsSubView) => {
+        setActiveViewState(view);
+        // Google publica con días de retraso: "Hoy" no existe en esa vista.
+        if (view === 'google') setRange((current) => (current === 'today' ? '7d' : current));
+    }, []);
 
     const loadAll = useCallback(async () => {
         setLoading(true);

@@ -3,8 +3,12 @@
 ## Reglas de Redacción y Copy
 1. **NO PONER AÑOS DE TEMPORADA EN COPIES NI TÍTULOS**:
    - Queda estrictamente prohibido hardcodear años o rangos de temporada (ej: `2024/25`, `2025/26`, `24/25`, `25/26`) en títulos, subtítulos, banners, héroes, badges, píldoras ni metadatos SEO.
-   - En su lugar, usar siempre términos perennes: *"Colección Oficial"*, *"Nueva Colección & Novedades"*, *"Camisetas Oficiales"*, *"Versión Jugador y Aficionado"*.
+   - En su lugar, usar siempre términos perennes: *"Nueva Colección & Novedades"*, *"Camisas y camisetas de fútbol"*, *"Versión Jugador y Aficionado"*.
    - Los años de temporada solo deben mostrarse si provienen de la base de datos de manera dinámica (`product.season`) o de textos que el dueño escribe en el admin (banners, temporada actual, marquesina, etc.). El admin SÍ puede contener años; el código NUNCA (ni en defaults, fallbacks, placeholders ni datos estructurados).
+2. **NO AFIRMAR QUE LOS PRODUCTOS SON OFICIALES U ORIGINALES**:
+   - Prohibido usar "oficial", "original", "auténtica" o "licenciada" para prendas, parches, dorsales o tipografías, y atribuirles tecnologías de marca (ej: Dri-FIT, HEAT.RDY), en textos, metadatos, correos o archivos para IA.
+   - No declarar `brand` en los datos estructurados ni en el feed de Meta.
+   - "Oficial" sí se puede usar para lo que lo es: cuentas bancarias, redes sociales o competiciones.
 
 ## Principios de Diseño y Posicionamiento
 - Estética deportiva de lujo oscura: fondo `#07080a`, acentos en rojo primario, biseles superiores de luz specular (`border-white/10`, `via-white/20`).

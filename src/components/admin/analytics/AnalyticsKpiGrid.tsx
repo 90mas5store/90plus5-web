@@ -10,7 +10,7 @@ interface AnalyticsKpiGridProps {
     loading: boolean;
 }
 
-function DeltaBadge({ value }: { value: number | null | undefined }) {
+export function DeltaBadge({ value }: { value: number | null | undefined }) {
     if (value === null || value === undefined) return null;
     const isPositive = value > 0;
     const isNeutral = value === 0;

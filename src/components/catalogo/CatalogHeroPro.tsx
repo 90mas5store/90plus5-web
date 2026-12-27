@@ -13,6 +13,8 @@ interface CatalogHeroProProps {
     categoryName?: string;
     leagueName?: string;
     teamName?: string | null;
+    /** El equipo de la ruta vende calzado, no camisas */
+    isShoeTeam?: boolean;
     brandName?: string | null;
     totalProducts?: number;
     leagueLogo?: string | null;
@@ -26,6 +28,7 @@ export default function CatalogHeroPro({
     categoryName,
     leagueName,
     teamName,
+    isShoeTeam = false,
     brandName,
     totalProducts,
     leagueLogo,
@@ -34,18 +37,19 @@ export default function CatalogHeroPro({
 }: CatalogHeroProProps) {
     const isFiltered = Boolean(teamName || leagueName || brandName || categorySlug);
     const isShoeCategory = Boolean(
-        (categorySlug && /tenis|calzado|zapato|sneaker/i.test(categorySlug)) ||
+        isShoeTeam ||
+            (categorySlug && /tenis|calzado|zapato|sneaker/i.test(categorySlug)) ||
             (categoryName && /tenis|calzado|zapato|sneaker/i.test(categoryName))
     );
 
     // Determinar título dinámico limpio
     const heroTitle = useMemo(() => {
-        // Títulos con la consulta que la gente busca ("camisetas de X"), salvo calzado
-        if (teamName) return isShoeCategory ? teamName : `Camisetas de ${teamName}`;
-        if (leagueName) return isShoeCategory ? leagueName : `Camisetas de ${leagueName}`;
+        // Títulos con la consulta que la gente busca ("camisas de X"), salvo calzado
+        if (teamName) return isShoeCategory ? teamName : `${SEO.jerseyPlural} de ${teamName}`;
+        if (leagueName) return isShoeCategory ? leagueName : `${SEO.jerseyPlural} de ${leagueName}`;
         if (brandName) return `Colección ${brandName}`;
         if (categoryName) return categoryName;
-        return "Catálogo Oficial";
+        return "Catálogo";
     }, [teamName, leagueName, brandName, categoryName, isShoeCategory]);
 
     const activeLogo = useMemo(() => {
@@ -101,8 +105,8 @@ export default function CatalogHeroPro({
                                     {typeof totalProducts === "number"
                                         ? isShoeCategory
                                             ? `${totalProducts} ${totalProducts === 1 ? "par disponible" : "pares disponibles"}`
-                                            : `${totalProducts} ${totalProducts === 1 ? "prenda oficial disponible" : "prendas oficiales disponibles"}`
-                                        : "Colección oficial"}
+                                            : `${totalProducts} ${totalProducts === 1 ? "prenda disponible" : "prendas disponibles"}`
+                                        : "Colección"}
                                 </p>
                             </div>
                         </div>
@@ -127,7 +131,7 @@ export default function CatalogHeroPro({
                         <div className="max-w-2xl">
                             <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-primary mb-2">
                                 <Sparkles className="w-3.5 h-3.5 text-primary" />
-                                <span>Colección Oficial & Novedades</span>
+                                <span>Nueva Colección & Novedades</span>
                             </div>
 
                             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
@@ -147,7 +151,7 @@ export default function CatalogHeroPro({
                             </div>
                             <div className="flex items-center gap-2">
                                 <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                                <span className="font-bold text-white">Dorsal & Parches <span className="font-normal text-white/40">· Tipografía oficial</span></span>
+                                <span className="font-bold text-white">Dorsal & Parches <span className="font-normal text-white/40">· Nombre y número</span></span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <Truck className="w-4 h-4 text-blue-400 shrink-0" />

@@ -100,7 +100,7 @@ export default function BentoSpotlightProduct({
         id,
     } = product;
 
-    const displayName = equipo || brand_name || "Camiseta Oficial";
+    const displayName = equipo || brand_name || "Camiseta";
     const displayLogo = logoEquipo || brand_logo;
     const productHref = `/producto/${slug || id}`;
 
@@ -202,7 +202,7 @@ export default function BentoSpotlightProduct({
                 <div className="pt-6 mt-4 border-t border-white/10 flex items-center justify-between gap-4">
                     <div>
                         <span className="text-[10px] text-white/40 uppercase font-bold tracking-wider block">
-                            Precio oficial
+                            Precio
                         </span>
                         <div className="text-xl sm:text-2xl font-black text-white flex items-baseline gap-1">
                             <span className="text-sm font-bold text-amber-400">L.</span>

@@ -142,7 +142,7 @@ export default function CollectionHero({ banner, totalProducts, onExploreClick }
 
                         {/* Especificaciones en texto */}
                         <p className="text-center lg:text-right text-[10.5px] sm:text-xs text-white/80">
-                            Versión Jugador & Fan · Dorsal oficial
+                            Versión Jugador & Fan · Dorsal personalizado
                         </p>
                     </div>
                 </div>

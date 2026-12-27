@@ -85,7 +85,7 @@ export default function FactoryExporterButton() {
                         pedido_ref: refNumber,
                         fecha: dateFormatted,
                         equipo: product?.teams?.name || '',
-                        camiseta: product?.name || 'Camiseta Oficial',
+                        camiseta: product?.name || 'Camiseta',
                         temporada: product?.season || '',
                         version: versionLabel,
                         talla: size?.label || '',

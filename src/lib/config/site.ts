@@ -77,13 +77,19 @@ export const SEO = {
   defaultOgImage: "/og-image.jpg",
   defaultOgImageAlt: "90+5 Store - Tienda Deportiva en Honduras",
   /** Título y descripción de la portada (también son los valores por defecto del sitio). */
-  homeTitle: "90+5 Store | Camisetas de Fútbol en Honduras · Tienda Deportiva en Tegucigalpa",
+  homeTitle: "90+5 Store | Camisas y Camisetas de Fútbol en Honduras",
   homeDescription:
-    "Camisetas de fútbol oficiales versión jugador y aficionado en Honduras. Personalización con dorsal y parches oficiales, pedidos desde Tegucigalpa y envíos seguros a los 18 departamentos.",
+    "Camisas y camisetas de fútbol versión jugador y aficionado en Honduras. Personalización con dorsal y parches, pedidos desde Tegucigalpa y envíos seguros a los 18 departamentos.",
   /** H1 de la portada: la consulta principal que queremos posicionar. */
-  homeH1: "Camisetas de fútbol oficiales en Honduras · Tienda deportiva en Tegucigalpa",
+  homeH1: "Camisas y camisetas de fútbol en Honduras · Tienda deportiva en Tegucigalpa",
   /** H1 por defecto del catálogo cuando no hay filtro activo. */
-  catalogH1: "Camisetas de fútbol y ropa deportiva en Honduras",
+  catalogH1: "Camisas y camisetas de fútbol y ropa deportiva en Honduras",
+  /** En Honduras se busca más "camisa" que "camiseta": los títulos usan las dos. */
+  jerseyTerm: "Camisas y camisetas",
+  jerseySingular: "Camisa",
+  jerseyPlural: "Camisas",
+  /** Complemento para categorías de ropa ("Fórmula 1 (F1): camisas y ropa en Honduras"). */
+  apparelSuffix: "camisas y ropa",
   /** Sufijo geográfico para títulos de listados filtrados. */
   geoSuffix: "en Honduras",
 } as const;

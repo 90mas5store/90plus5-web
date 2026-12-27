@@ -21,7 +21,7 @@ export default function EnviosPage() {
 
             <h2>2. Modalidad Bajo Pedido y Tiempos de Entrega</h2>
             <p>
-                En <strong>90+5 Store</strong> no disponemos de tienda física ni manejamos stock para venta inmediata. Operamos de manera 100% digital y principalmente <strong>bajo pedido (por encargo)</strong>. Este modelo nos permite ofrecerte cualquier camiseta del mundo, versión jugador o aficionado, talla exacta y personalización oficial sin las limitaciones de inventario físico de las tiendas convencionales.
+                En <strong>90+5 Store</strong> no disponemos de tienda física ni manejamos stock para venta inmediata. Operamos de manera 100% digital y principalmente <strong>bajo pedido (por encargo)</strong>. Este modelo nos permite ofrecerte cualquier camiseta del mundo, versión jugador o aficionado, talla exacta y personalización sin las limitaciones de inventario físico de las tiendas convencionales.
             </p>
             <ul>
                 <li>

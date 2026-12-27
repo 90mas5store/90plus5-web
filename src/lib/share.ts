@@ -46,7 +46,7 @@ export function buildMatchShareData({
             `*${homeName} ${homeScore} - ${awayScore} ${awayName}* (${status})`,
             `${leagueName || 'Matchday'}`,
             '',
-            `Mira las camisetas oficiales con ${MATCH_SHARE_PROMO.discountLabel} usando el código *${MATCH_SHARE_PROMO.code}* aquí:`,
+            `Mira las camisetas con ${MATCH_SHARE_PROMO.discountLabel} usando el código *${MATCH_SHARE_PROMO.code}* aquí:`,
         ].join('\n'),
         url: `${origin}/catalogo?match=${encodeURIComponent(homeName)}`,
     };

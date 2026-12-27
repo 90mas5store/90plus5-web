@@ -48,7 +48,7 @@ function getVersionMeta(label: string) {
         Icon: Sparkles,
         activeIconClass: 'text-primary',
         inactiveIconClass: 'text-primary/75',
-        tag: 'Edición oficial',
+        tag: 'Versión disponible',
     };
 }
 

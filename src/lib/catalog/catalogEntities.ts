@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin';
-import { SITE_CONFIG, formatLeadTime } from '@/lib/config/site';
+import { SEO, SITE_CONFIG, formatLeadTime } from '@/lib/config/site';
 import {
     catalogPathFor,
     entityUrlValue,
@@ -9,6 +9,8 @@ import {
     teamPathFor,
     type CatalogPrimaryKey,
 } from '@/lib/seo/catalogRoutes';
+import { describeVersions, formatPrice } from '@/lib/seo/productCopy';
+import { isShoeProduct } from '@/lib/utils/shoeSizes';
 
 /** Equipo, liga, categoría o marca que tiene su propia página limpia. */
 export interface CatalogEntity {
@@ -31,6 +33,8 @@ export interface CatalogEntity {
      * (define /categorias/{cat}/{liga}[/{equipo}]; si es null, usa /ligas o /camisetas).
      */
     categorySlug?: string | null;
+    /** Vende calzado (categoría Tenis o marcas cargadas como equipo): no se habla de camisas. */
+    isShoe?: boolean;
 }
 
 /** URL canónica de la página de una entidad siguiendo categoría → liga → equipo. */
@@ -40,9 +44,15 @@ export function entityCanonicalPath(entity: CatalogEntity): string {
     return catalogPathFor(entity.key, entity.slug);
 }
 
+export interface CatalogFaq {
+    question: string;
+    answer: string;
+}
+
 export interface CatalogSeoContent {
     heading: string;
     paragraphs: string[];
+    faqs: CatalogFaq[];
 }
 
 const ENTITY_TABLE: Record<CatalogPrimaryKey, { table: string; productColumn: string }> = {
@@ -189,6 +199,25 @@ export async function getCatalogEntity(key: CatalogPrimaryKey, slug: string): Pr
         }
     }
 
+    // Solo un "equipo" sin liga o una categoría/marca pueden ser de calzado
+    let isShoe = false;
+    if (key === 'categoria') {
+        isShoe = isShoeProduct({ categoryName: row.name, categorySlug: row.slug });
+    } else if (key === 'marca' || (key === 'equipo' && !league)) {
+        const { data: sample } = await supabase
+            .from('products')
+            .select('categories(name, slug)')
+            .in(productColumn, aliasIds)
+            .eq('active', true)
+            .is('deleted_at', null)
+            .limit(20);
+        const categories = ((sample || []) as unknown as { categories: { name: string; slug: string | null } | null }[])
+            .map((p) => p.categories);
+        isShoe =
+            categories.length > 0 &&
+            categories.every((c) => isShoeProduct({ categoryName: c?.name, categorySlug: c?.slug }));
+    }
+
     return {
         key,
         id: row.id,
@@ -199,14 +228,16 @@ export async function getCatalogEntity(key: CatalogPrimaryKey, slug: string): Pr
         leagueName: league?.name ?? null,
         leagueSlug: canonicalLeagueSlug,
         categorySlug: canonicalCategorySlug,
+        isShoe,
     };
 }
 
 interface EntityStats {
     productCount: number;
     minPrice: number | null;
-    hasPlayerVersion: boolean;
-    hasFanVersion: boolean;
+    maxPrice: number | null;
+    /** "versión jugador y versión aficionado", o '' */
+    versions: string;
     allowsPersonalization: boolean;
 }
 
@@ -228,7 +259,7 @@ async function getEntityStats(entity: CatalogEntity): Promise<EntityStats> {
 
     let query = supabase
         .from('products')
-        .select('id, allows_personalization, product_variants(version, price, active)')
+        .select('id, allows_customization, product_variants(version, price, active)')
         .eq('active', true)
         .is('deleted_at', null);
     if (extraProductIds.length) {
@@ -241,31 +272,60 @@ async function getEntityStats(entity: CatalogEntity): Promise<EntityStats> {
     const { data } = await query;
 
     const rows = (data || []) as Array<{
-        allows_personalization: boolean | null;
+        allows_customization: boolean | null;
         product_variants: { version: string | null; price: number | null; active: boolean | null }[] | null;
     }>;
     const variants = rows.flatMap((r) => (r.product_variants || []).filter((v) => v.active !== false));
     const prices = variants.map((v) => Number(v.price)).filter((p) => Number.isFinite(p) && p > 0);
-    const versions = variants.map((v) => (v.version || '').toLowerCase());
 
     return {
         productCount: rows.length,
         minPrice: prices.length ? Math.min(...prices) : null,
-        hasPlayerVersion: versions.some((v) => v.includes('jugador') || v.includes('player')),
-        hasFanVersion: versions.some((v) => v.includes('aficionado') || v.includes('fan')),
-        allowsPersonalization: rows.some((r) => r.allows_personalization !== false),
+        maxPrice: prices.length ? Math.max(...prices) : null,
+        versions: describeVersions(variants.map((v) => v.version || '')),
+        allowsPersonalization: rows.some((r) => r.allows_customization !== false),
     };
 }
 
-const HEADING_BY_KEY: Record<CatalogPrimaryKey, (name: string) => string> = {
-    equipo: (n) => `Camisetas de ${n} en ${SITE_CONFIG.country}`,
-    liga: (n) => `Camisetas de ${n} en ${SITE_CONFIG.country}`,
-    categoria: (n) => `${n} en ${SITE_CONFIG.country}`,
-    marca: (n) => `${n} en ${SITE_CONFIG.country}`,
-};
+/** Título de la página de una entidad (sin marca): "Camisas y camisetas de Motagua en Honduras". */
+export function entityTitle(entity: CatalogEntity): string {
+    const { key, name, isShoe } = entity;
+    if (isShoe) return `${name} ${SEO.geoSuffix}`;
+    if (key === 'equipo' || key === 'liga') return `${SEO.jerseyTerm} de ${name} ${SEO.geoSuffix}`;
+    return `${name}: ${SEO.apparelSuffix} ${SEO.geoSuffix}`;
+}
 
-function formatPrice(value: number): string {
-    return new Intl.NumberFormat('es-HN', { maximumFractionDigits: 0 }).format(value);
+/** Preguntas de compra respondidas con datos reales (mismo texto en pantalla y en FAQPage). */
+function buildEntityFaqs(entity: CatalogEntity, stats: EntityStats): CatalogFaq[] {
+    if (!stats.productCount || !stats.minPrice || !stats.maxPrice) return [];
+    const isJerseyPage = !entity.isShoe && (entity.key === 'equipo' || entity.key === 'liga');
+    const subject = isJerseyPage ? `camisas de ${entity.name}` : `productos de ${entity.name}`;
+    const range =
+        stats.minPrice === stats.maxPrice
+            ? formatPrice(stats.minPrice)
+            : `entre ${formatPrice(stats.minPrice)} y ${formatPrice(stats.maxPrice)}, según el modelo`;
+
+    const faqs: CatalogFaq[] = [
+        {
+            question: `¿Cuánto cuestan ${isJerseyPage ? 'las' : 'los'} ${subject} en ${SITE_CONFIG.country}?`,
+            answer: `En ${SITE_CONFIG.name} cuestan ${range}${stats.versions ? `. Hay modelos en ${stats.versions}` : ''}.`,
+        },
+        {
+            question: `¿Dónde comprar ${subject} en ${SITE_CONFIG.country}?`,
+            answer: `En ${SITE_CONFIG.name}, tienda en línea de ${SITE_CONFIG.location}. Pides desde la web o por WhatsApp y enviamos a los 18 departamentos; en Tegucigalpa coordinamos la entrega contigo.`,
+        },
+        {
+            question: '¿Cuánto tarda en llegar mi pedido?',
+            answer: `Trabajamos bajo pedido: llega a ${SITE_CONFIG.country} en ${formatLeadTime()} desde que confirmas el anticipo.`,
+        },
+    ];
+    if (isJerseyPage && stats.allowsPersonalization) {
+        faqs.push({
+            question: `¿Puedo ponerle nombre y número a la camisa de ${entity.name}?`,
+            answer: 'Sí, en los modelos que lo permiten eliges nombre, número y parches al hacer el pedido.',
+        });
+    }
+    return faqs;
 }
 
 /**
@@ -273,40 +333,36 @@ function formatPrice(value: number): string {
  * vacío, uno generado con datos reales del catálogo de esa entidad.
  */
 export async function getCatalogSeoContent(entity: CatalogEntity): Promise<CatalogSeoContent> {
-    const heading = HEADING_BY_KEY[entity.key](entity.name);
+    const heading = entityTitle(entity);
+    const stats = await getEntityStats(entity);
+    const faqs = buildEntityFaqs(entity, stats);
 
     if (entity.seoDescription) {
         return {
             heading,
+            faqs,
             paragraphs: entity.seoDescription.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean),
         };
     }
 
-    const stats = await getEntityStats(entity);
     const paragraphs: string[] = [];
 
     // 1. Qué hay y cuánto cuesta
-    const versions =
-        stats.hasPlayerVersion && stats.hasFanVersion
-            ? 'en versión jugador y versión aficionado'
-            : stats.hasPlayerVersion
-            ? 'en versión jugador'
-            : stats.hasFanVersion
-            ? 'en versión aficionado'
-            : '';
     const subject =
-        entity.key === 'equipo' || entity.key === 'liga' ? `camisetas de ${entity.name}` : `productos de ${entity.name}`;
+        !entity.isShoe && (entity.key === 'equipo' || entity.key === 'liga')
+            ? `${SEO.jerseyTerm.toLowerCase()} de ${entity.name}`
+            : entity.name;
     const leagueContext = entity.key === 'equipo' && entity.leagueName ? ` (${entity.leagueName})` : '';
     const countText =
         stats.productCount > 0
             ? `Tenemos ${stats.productCount} ${stats.productCount === 1 ? 'modelo' : 'modelos'} de ${subject}${leagueContext}`
             : `Encargamos ${subject}${leagueContext}`;
-    const priceText = stats.minPrice ? `, desde L ${formatPrice(stats.minPrice)}` : '';
-    paragraphs.push(`${countText}${versions ? ` ${versions}` : ''}${priceText}.`);
+    const priceText = stats.minPrice ? `, desde ${formatPrice(stats.minPrice)}` : '';
+    paragraphs.push(`${countText}${stats.versions ? ` en ${stats.versions}` : ''}${priceText}.`);
 
     // 2. Cómo se compra (bajo pedido + tiempos + personalización)
-    const personalization = stats.allowsPersonalization
-        ? ' Puedes personalizarla con nombre, número y parches oficiales.'
+    const personalization = stats.allowsPersonalization && !entity.isShoe
+        ? ' Puedes personalizarla con nombre, número y parches.'
         : '';
     paragraphs.push(
         `Trabajamos bajo pedido desde ${SITE_CONFIG.location}: haces tu pedido, lo confirmamos contigo y llega en ${formatLeadTime()}.${personalization}`
@@ -317,5 +373,5 @@ export async function getCatalogSeoContent(entity: CatalogEntity): Promise<Catal
         `Te ayudamos a elegir la talla por WhatsApp y enviamos a los 18 departamentos de ${SITE_CONFIG.country}.`
     );
 
-    return { heading, paragraphs };
+    return { heading, paragraphs, faqs };
 }

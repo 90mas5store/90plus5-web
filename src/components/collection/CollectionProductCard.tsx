@@ -30,7 +30,7 @@ export default function CollectionProductCard({
         product_variants = [],
     } = item;
 
-    const displayName = equipo || brand_name || "Colección Oficial";
+    const displayName = equipo || brand_name || "Nueva Colección";
     const displayLogo = logoEquipo || brand_logo || undefined;
     const productHref = `/producto/${item.slug || item.id}`;
 
@@ -120,7 +120,7 @@ export default function CollectionProductCard({
                 <div className="pt-2 sm:pt-3 border-t border-white/[0.08] flex items-center justify-between gap-1.5 sm:gap-2 mt-auto">
                     <div className="flex flex-col">
                         <span className="text-[8px] sm:text-[9px] text-neutral-400 uppercase tracking-widest font-semibold">
-                            Precio oficial
+                            Precio
                         </span>
                         <div className="flex items-baseline gap-0.5 sm:gap-1">
                             <span className="text-[10px] sm:text-xs font-bold text-neutral-400 font-mono">L</span>

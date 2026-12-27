@@ -35,16 +35,20 @@ const faqs = [
         answer: "Te atendemos por WhatsApp (+504 3248-8860) en cada paso: te asesoramos con la tabla de medidas para elegir tu talla exacta entre versión jugador y aficionado, te confirmamos el encargo, te notificamos cuando tu pedido llega al país y te brindamos garantía por cualquier defecto de fábrica comprobado.",
     },
     {
+        question: "¿Dónde comprar camisas de fútbol en Tegucigalpa y el resto de Honduras?",
+        answer: "En 90+5 Store puedes pedir camisas de clubes y selecciones desde la web o por WhatsApp. Somos una tienda en línea con sede en Tegucigalpa: ahí coordinamos la entrega contigo, y al resto de Honduras enviamos por mensajería.",
+    },
+    {
         question: "¿Dónde comprar camisetas versión jugador en Honduras?",
         answer: "En 90+5 Store puedes encargar camisetas versión jugador con tela ligera, corte ajustado y detalles termosellados. Disponibles bajo pedido con entrega en Tegucigalpa y envíos a todo Honduras.",
     },
     {
-        question: "¿Tienen camisetas de equipos hondureños como Olimpia y Motagua?",
-        answer: "Sí. Traemos equipaciones de los principales clubes de la Liga Hondubet: Club Deportivo Olimpia, Fútbol Club Motagua, Real España, Marathon, Platense, Victoria y la Selección Nacional de Honduras, disponibles bajo encargo.",
+        question: "¿Qué camisas de equipos hondureños tienen?",
+        answer: "De la liga hondureña tenemos camisas de Olimpia y Motagua, además de la Selección Nacional de Honduras. Todas se piden por encargo.",
     },
     {
         question: "¿Tienen camisetas de Real Madrid, Barcelona y otros clubes internacionales?",
-        answer: "Sí. Puedes encargar camisetas de los clubes más importantes del mundo: Real Madrid, FC Barcelona, Manchester City, Liverpool, Arsenal, PSG, Bayern Munich, Juventus, Inter de Milán y más, en versión aficionado y jugador de la Colección Oficial.",
+        answer: "Sí. Puedes encargar camisetas de los clubes más importantes del mundo: Real Madrid, FC Barcelona, Manchester City, Liverpool, Arsenal, PSG, Bayern Munich, Juventus, Inter de Milán y más, en versión aficionado y jugador.",
     },
     {
         question: "¿Tienen camisetas de selecciones para el Mundial?",
