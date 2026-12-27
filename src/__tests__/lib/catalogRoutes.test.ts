@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import legacySlugs from '@/lib/config/legacySlugs.json';
 import {
     buildCatalogHref,
     entityMatches,
@@ -10,6 +11,25 @@ import {
     resolveCatalogUrl,
     teamPathFor,
 } from '@/lib/seo/catalogRoutes';
+
+describe('slugs renombrados', () => {
+    const resolve = (path: string, query = '') => buildCatalogHref(resolveCatalogUrl(path, new URLSearchParams(query)));
+
+    it('lleva las URLs que Google conoce al slug vigente, sin perder filtros', () => {
+        expect(resolve('/catalogo', 'equipo=all-nassr')).toBe('/camisetas/al-nassr');
+        expect(resolve('/camisetas/internatzionale', 'talla=M')).toBe('/camisetas/inter-milan?talla=M');
+        expect(resolve('/catalogo', 'equipo=CDOlimpa')).toBe('/camisetas/cdolimpia');
+        expect(resolve('/ligas/saud-pro-league')).toBe('/ligas/saudi-pro-league');
+        expect(resolve('/catalogo', 'categoria=retro')).toBe('/categorias/streetwear-retro');
+    });
+
+    it('no toca slugs vigentes ni crea cadenas de redirecciones', () => {
+        expect(resolve('/camisetas/real-madrid')).toBe('/camisetas/real-madrid');
+        for (const map of Object.values(legacySlugs)) {
+            for (const target of Object.values(map)) expect(map).not.toHaveProperty(target);
+        }
+    });
+});
 
 describe('URLs limpias del catálogo (categoría → liga → equipo)', () => {
     it('construye la jerarquía natural categoria/liga/equipo sin query extra', () => {

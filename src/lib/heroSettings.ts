@@ -15,7 +15,7 @@ export interface HeroShowcaseSettings {
 }
 
 export const DEFAULT_HERO_SETTINGS: HeroShowcaseSettings = {
-    quickTagBadge: 'Prenda Oficial',
+    quickTagBadge: 'Nueva Colección',
     quickTagAction: 'Ver detalles y tallas',
     specsSizes: 'Tallas: S · M · L · XL · 2XL',
     specsVersion: 'Versión Jugador & Fan',

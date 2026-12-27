@@ -15,6 +15,8 @@
  * del middleware, los breadcrumbs, el canonical y el sitemap.
  */
 
+import legacySlugs from '@/lib/config/legacySlugs.json';
+
 export type CatalogPrimaryKey = 'equipo' | 'marca' | 'liga' | 'categoria';
 
 /** Prefijo de ruta de cada tipo de página. */
@@ -271,7 +273,21 @@ export function buildCatalogHref(values: CatalogUrlValues): string {
     return qs ? `${path}?${qs}` : path;
 }
 
+/**
+ * Cambia los slugs renombrados por el vigente, para no perder las URLs que Google ya conoce.
+ * Al renombrar un slug en el admin, agregar aquí el anterior: src/lib/config/legacySlugs.json
+ */
+function replaceLegacySlugs(values: CatalogUrlValues): CatalogUrlValues {
+    const result = { ...values };
+    for (const key of Object.keys(CATALOG_ROUTE_PREFIX) as CatalogPrimaryKey[]) {
+        const renamed: Record<string, string> = legacySlugs[key];
+        const slug = normalizePathSlug(result[key]);
+        if (slug && Object.hasOwn(renamed, slug)) result[key] = renamed[slug];
+    }
+    return result;
+}
+
 /** Valores efectivos del catálogo para una URL (ruta limpia + query). */
 export function resolveCatalogUrl(pathname: string, params: URLSearchParams): CatalogUrlValues {
-    return { ...readCatalogParams(params), ...parseCatalogPath(pathname) };
+    return replaceLegacySlugs({ ...readCatalogParams(params), ...parseCatalogPath(pathname) });
 }

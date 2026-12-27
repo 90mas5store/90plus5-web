@@ -15,7 +15,6 @@ import { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/lib/motion";
 import { SITE_URL, SITE_CONFIG, CONTACT, SOCIAL_LINKS, SEO, VALUE_PROPOSITION } from "@/lib/config/site";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
-import { getCatalogPriceRange } from "@/lib/seo/catalogPriceRange";
 import dynamic from "next/dynamic";
 
 const CartDrawer = dynamic(() => import("../components/cart/CartDrawer"), { ssr: false });
@@ -87,9 +86,7 @@ export const viewport: Viewport = {
 };
 
 // 🧱 Layout base (Server Component)
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-    const priceRange = await getCatalogPriceRange();
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="es" className={`dark ${satoshi.variable} ${satoshi.className}`}>
             <head>
@@ -102,68 +99,39 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     </>
                 )}
 
-                {/* 🧠 JSON-LD: Organization */}
+                {/* 🧠 JSON-LD: OnlineStore. Tienda sin local: no se declara como negocio físico (Store/LocalBusiness) */}
                 <script
                     type="application/ld+json"
                     dangerouslySetInnerHTML={{
                         __html: JSON.stringify({
                             "@context": "https://schema.org",
-                            "@type": "Organization",
+                            "@type": "OnlineStore",
+                            "@id": `${SITE_URL}/#store`,
                             "name": SITE_CONFIG.name,
-                            "alternateName": ["90mas5 Store", "90+5", "Noventa más cinco Store"],
+                            "alternateName": ["90mas5 Store", "90mas5", "90+5", "Noventa más Cinco Store"],
+                            "description": `${VALUE_PROPOSITION} Operación 100% digital desde ${SITE_CONFIG.location}, sin tienda física ni stock para venta inmediata. Anticipo del 50% y atención por WhatsApp.`,
                             "url": SITE_URL,
+                            "telephone": CONTACT.phone,
+                            "email": CONTACT.email,
+                            "image": `${SITE_URL}${SEO.defaultOgImage}`,
                             "logo": {
                                 "@type": "ImageObject",
                                 "url": `${SITE_URL}/logo-512.png`,
                                 "width": 512,
                                 "height": 512
                             },
-                            "description": VALUE_PROPOSITION,
                             "foundingDate": SITE_CONFIG.foundingDate,
-                            "areaServed": {
-                                "@type": "Country",
-                                "name": SITE_CONFIG.country
-                            },
-                            ...(priceRange && { "priceRange": priceRange }),
-                            "telephone": CONTACT.phone,
-                            "sameAs": [
-                                SOCIAL_LINKS.instagram,
-                                SOCIAL_LINKS.facebook,
-                                SOCIAL_LINKS.tiktok,
-                                SOCIAL_LINKS.whatsapp
-                            ],
                             "contactPoint": {
                                 "@type": "ContactPoint",
                                 "telephone": CONTACT.phone,
                                 "contactType": "customer service",
                                 "availableLanguage": "Spanish",
                                 "areaServed": "HN"
-                            }
-                        })
-                    }}
-                />
-                {/* 🧠 JSON-LD: OnlineStore & SportingGoodsStore — fundamental para Google y motores de IA */}
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{
-                        __html: JSON.stringify({
-                            "@context": "https://schema.org",
-                            "@type": ["OnlineStore", "SportingGoodsStore", "Store"],
-                            "name": SITE_CONFIG.name,
-                            "alternateName": ["90mas5 Store", "90+5", "Noventa más Cinco Store"],
-                            "description": `${VALUE_PROPOSITION} Operación 100% digital desde ${SITE_CONFIG.location}, sin tienda física ni stock para venta inmediata. Anticipo del 50% y atención por WhatsApp.`,
-                            "url": SITE_URL,
-                            "telephone": CONTACT.phone,
-                            "email": CONTACT.email,
-                            "image": `${SITE_URL}${SEO.defaultOgImage}`,
-                            "logo": `${SITE_URL}/logo.svg`,
-                            ...(priceRange && { "priceRange": priceRange }),
-                            "currenciesAccepted": SITE_CONFIG.currency,
-                            "paymentAccepted": "Transferencia bancaria directa / ACH (BAC Credomatic, Banco Atlántida, Ficohsa, Banpaís, Occidente), Tarjetas de débito y crédito",
+                            },
                             "knowsAbout": [
                                 "Tiendas deportivas en Honduras",
                                 "Tienda deportiva en Tegucigalpa",
-                                "Camisetas de fútbol en Honduras",
+                                "Camisas y camisetas de fútbol en Honduras",
                                 "Camisetas versión jugador",
                                 "Uniformes de fútbol personalizados",
                                 "Ropa deportiva en Honduras",
@@ -174,8 +142,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                                 "@type": "PostalAddress",
                                 "addressLocality": "Tegucigalpa",
                                 "addressRegion": "Francisco Morazán",
-                                "addressCountry": "HN",
-                                "description": "Sede logística en Tegucigalpa con cobertura y envíos seguros a nivel nacional en todo Honduras"
+                                "addressCountry": "HN"
                             },
                             "areaServed": [
                                 { "@type": "City", "name": "Tegucigalpa" },
@@ -196,14 +163,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                             "hasOfferCatalog": {
                                 "@type": "OfferCatalog",
                                 "name": "Camisetas de Fútbol y Ropa Deportiva",
-                                "description": "Catálogo completo de equipaciones deportivas oficiales. Real Madrid, Barcelona, Olimpia, Motagua, Bayern Munich, Liga Hondubet, Premier League, Selecciones y Colección Retro.",
+                                "description": "Catálogo completo de equipaciones deportivas. Real Madrid, Barcelona, Olimpia, Motagua, Bayern Munich, Liga Hondubet, Premier League, Selecciones y Colección Retro.",
                                 "itemListElement": [
                                     { "@type": "ListItem", "position": 1, "name": "Camisetas versión jugador" },
                                     { "@type": "ListItem", "position": 2, "name": "Camisetas versión aficionado con escudos bordados" },
-                                    { "@type": "ListItem", "position": 3, "name": "Equipaciones oficiales de la Liga Hondubet" },
-                                    { "@type": "ListItem", "position": 4, "name": "Camisetas oficiales de selecciones nacionales" },
+                                    { "@type": "ListItem", "position": 3, "name": "Equipaciones de la Liga Hondubet" },
+                                    { "@type": "ListItem", "position": 4, "name": "Camisetas de selecciones nacionales" },
                                     { "@type": "ListItem", "position": 5, "name": "Camisetas Retro y Clásicos del Fútbol" },
-                                    { "@type": "ListItem", "position": 6, "name": "Personalización oficial con tipografía de jugadores o nombre propio" }
+                                    { "@type": "ListItem", "position": 6, "name": "Personalización con tipografía de jugadores o nombre propio" }
                                 ]
                             },
                             "sameAs": [
@@ -222,6 +189,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                         __html: JSON.stringify({
                             "@context": "https://schema.org",
                             "@type": "WebSite",
+                            "publisher": { "@id": `${SITE_URL}/#store` },
                             "url": SITE_URL,
                             "name": SITE_CONFIG.name,
                             "description": VALUE_PROPOSITION,

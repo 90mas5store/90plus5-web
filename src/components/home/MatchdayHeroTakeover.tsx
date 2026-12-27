@@ -459,7 +459,7 @@ export default function MatchdayHeroTakeover() {
               {/* ──────── 3. BOTONES DE ACCIÓN APPLE STYLE ──────── */}
               <div className="mt-6 pt-5 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p className="text-xs text-white/60 text-center sm:text-left font-medium">
-                  Ponete la camiseta y viví la emoción del partido con los colores oficiales.
+                  Ponete la camiseta y viví la emoción del partido con los colores de tu equipo.
                 </p>
 
                 <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">

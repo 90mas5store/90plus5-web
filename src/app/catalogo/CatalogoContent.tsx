@@ -42,7 +42,7 @@ interface CatalogoContentProps {
     /** Texto de la página limpia (solo en /camisetas, /ligas, /categorias, /marcas) */
     seoContent?: CatalogSeoContent | null;
     /** Nombre real del equipo de la ruta limpia (/camisetas/{slug}), resuelto en el servidor */
-    routeTeam?: { slug: string; name: string } | null;
+    routeTeam?: { slug: string; name: string; isShoe?: boolean } | null;
 }
 
 export default function CatalogoContent({
@@ -389,6 +389,7 @@ export default function CatalogoContent({
                 categoryName={selectedCategoryObj?.nombre}
                 leagueName={selectedLeagueObj?.nombre || ligaSeleccionada || undefined}
                 teamName={activeTeamName}
+                isShoeTeam={Boolean(routeTeam?.isShoe && equipoSeleccionado === routeTeam.slug)}
                 brandName={activeBrandName}
                 totalProducts={totalProducts}
                 leagueLogo={selectedLeagueObj?.imagen}

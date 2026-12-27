@@ -18,8 +18,8 @@ export const DEFAULT_SEASON_SETTINGS: SeasonSettings = {
     season: '',
     seasonShort: '',
     badge: 'NOVEDADES',
-    title: 'Colección Oficial',
-    subtitle: 'Versión Jugador y Aficionado bajo pedido con personalización oficial.',
+    title: 'Nueva Colección',
+    subtitle: 'Versión Jugador y Aficionado bajo pedido con personalización.',
     buttonText: 'Explorar Catálogo',
 };
 

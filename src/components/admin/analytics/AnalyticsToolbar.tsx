@@ -7,6 +7,7 @@ import {
     Clock,
     Globe,
     RefreshCw,
+    Search,
     ShoppingBag,
 } from 'lucide-react';
 import type { AnalyticsRange, AnalyticsSummary } from '@/lib/analytics/types';
@@ -38,6 +39,7 @@ const VIEW_TABS: { id: AnalyticsSubView; label: string; shortLabel: string; icon
     { id: 'overview', label: 'Resumen & Embudo', shortLabel: 'Resumen', icon: BarChart3 },
     { id: 'catalog', label: 'Catálogo & Demanda', shortLabel: 'Catálogo', icon: ShoppingBag },
     { id: 'audience', label: 'Audiencia & Tráfico', shortLabel: 'Audiencia', icon: Globe },
+    { id: 'google', label: 'Google', shortLabel: 'Google', icon: Search },
 ];
 
 export default function AnalyticsToolbar({
@@ -53,6 +55,8 @@ export default function AnalyticsToolbar({
     kitShares,
 }: AnalyticsToolbarProps) {
     const activeVisitors = data?.realtimeActiveVisitors ?? 0;
+    const isGoogleView = activeView === 'google';
+    const rangeOptions = isGoogleView ? RANGE_OPTIONS.filter((opt) => opt.key !== 'today') : RANGE_OPTIONS;
 
     return (
         <div className="space-y-4">
@@ -137,7 +141,7 @@ export default function AnalyticsToolbar({
                         aria-label="Rango de tiempo"
                         className="inline-flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl sm:rounded-2xl border border-white/[0.06] overflow-x-auto"
                     >
-                        {RANGE_OPTIONS.map((opt) => {
+                        {rangeOptions.map((opt) => {
                             const isActive = range === opt.key;
                             return (
                                 <button
@@ -157,12 +161,14 @@ export default function AnalyticsToolbar({
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                        <AnalyticsExportButton
-                            data={data}
-                            range={range}
-                            bestSellers={bestSellers}
-                            kitShares={kitShares}
-                        />
+                        {!isGoogleView && (
+                            <AnalyticsExportButton
+                                data={data}
+                                range={range}
+                                bestSellers={bestSellers}
+                                kitShares={kitShares}
+                            />
+                        )}
 
                         <button
                             type="button"

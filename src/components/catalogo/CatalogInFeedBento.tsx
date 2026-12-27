@@ -65,7 +65,7 @@ export default function CatalogInFeedBento({ type, isShoeCategory = false }: InF
 
                 <div className="mt-4 pt-3.5 border-t border-white/[0.08] flex items-center justify-between">
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-white/50">
-                        Ambas con dorsal oficial opcional
+                        Ambas con dorsal opcional
                     </span>
                 </div>
             </div>

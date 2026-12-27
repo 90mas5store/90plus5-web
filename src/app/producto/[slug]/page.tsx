@@ -20,6 +20,8 @@ import {
     JsonLdProductInput,
     type BreadcrumbTrailItem,
 } from '@/lib/seo/productJsonLd';
+import { buildProductDescription, buildProductSeoName } from '@/lib/seo/productCopy';
+import { SEO } from '@/lib/config/site';
 import { SiblingColorOption } from '@/types/productCustomizer';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
 
@@ -276,23 +278,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     if (!data || 'redirect' in data) return { title: 'Producto no encontrado' };
 
-    const displayName = data.teams?.name || data.brands?.name || 'Catálogo Oficial';
-    const colorSuffix =
-        data.color_name && !data.name.toLowerCase().includes(data.color_name.toLowerCase())
-            ? ` (${data.color_name})`
-            : '';
-
-    const title = `${displayName} - ${data.name}${colorSuffix}`;
-    const description =
-        data.description ||
-        `Compra ${data.name}${colorSuffix} de ${displayName} al mejor precio. Envíos a todo Honduras.`;
+    const seoName = buildProductSeoName(data);
+    const title = `${seoName} ${SEO.geoSuffix}`;
+    const description = buildProductDescription(data);
 
     // La foto del producto es la imagen al compartir; si no hay, buildMetadata usa la OG por defecto
     return buildMetadata({
         title,
         description,
         path: `/producto/${params.slug}`,
-        images: [data.image_url ? { url: data.image_url, alt: `${displayName} ${data.name}` } : null],
+        images: [data.image_url ? { url: data.image_url, alt: seoName } : null],
     });
 }
 
@@ -306,7 +301,8 @@ export default async function ProductoPage({ params }: Props) {
         redirect(result.redirect);
     }
 
-    const productData = result as SupabaseProduct;
+    const found = result as SupabaseProduct;
+    const productData: SupabaseProduct = { ...found, description: buildProductDescription(found) };
     const siblingIds = (productData.sibling_colors || []).map((s) => s.id);
 
     // 🔄 Relacionados: mismo equipo → misma liga → temporada (sin los otros colores del mismo modelo)

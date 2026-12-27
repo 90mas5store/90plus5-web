@@ -13,6 +13,8 @@ import AnalyticsSearchInsightsCard from '@/components/admin/analytics/AnalyticsS
 import AnalyticsAcquisitionCard from '@/components/admin/analytics/AnalyticsAcquisitionCard';
 import AnalyticsGeoCard from '@/components/admin/analytics/AnalyticsGeoCard';
 import AnalyticsLiveFeedCard from '@/components/admin/analytics/AnalyticsLiveFeedCard';
+import GoogleSearchView from '@/components/admin/analytics/google/GoogleSearchView';
+import { useSearchConsole } from '@/components/admin/analytics/google/useSearchConsole';
 
 interface AdminAnaliticasPageProps {
     embedded?: boolean;
@@ -30,6 +32,8 @@ export default function AdminAnaliticasPage({ embedded = false }: AdminAnalitica
         kitShares,
         refresh,
     } = useAnalyticsData('7d');
+    const isGoogleView = activeView === 'google';
+    const google = useSearchConsole(range, isGoogleView);
 
     return (
         <div className={embedded ? 'space-y-4 sm:space-y-5' : 'space-y-4 sm:space-y-6 max-w-7xl mx-auto pb-20'}>
@@ -39,8 +43,8 @@ export default function AdminAnaliticasPage({ embedded = false }: AdminAnalitica
                 onRangeChange={setRange}
                 activeView={activeView}
                 onViewChange={setActiveView}
-                loading={loading}
-                onRefresh={refresh}
+                loading={isGoogleView ? google.loading : loading}
+                onRefresh={isGoogleView ? google.refresh : refresh}
                 data={data}
                 bestSellers={bestSellers}
                 kitShares={kitShares}
@@ -126,6 +130,11 @@ export default function AdminAnaliticasPage({ embedded = false }: AdminAnalitica
                         loading={loading}
                     />
                 </div>
+            )}
+
+            {/* VISTA 4: BÚSQUEDA DE GOOGLE (SEARCH CONSOLE) */}
+            {isGoogleView && (
+                <GoogleSearchView response={google.response} loading={google.loading} failed={google.failed} />
             )}
         </div>
     );

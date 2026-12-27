@@ -52,7 +52,7 @@ export default function TrackingOrderItems({ items }: TrackingOrderItemsProps) {
                                     </span>
                                 )}
                                 <h4 className="text-xs sm:text-sm font-extrabold text-white leading-snug line-clamp-2">
-                                    {item.product || "Camiseta Oficial"}
+                                    {item.product || "Camiseta"}
                                 </h4>
 
                                 {/* Especificaciones en una línea tipográfica limpia */}

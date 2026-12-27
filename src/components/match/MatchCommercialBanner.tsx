@@ -79,7 +79,7 @@ function MatchCommercialBannerComponent({
           </div>
           <div className="min-w-0">
             <h5 className="text-xs sm:text-sm font-bold text-white tracking-tight truncate">
-              {match.isUpcoming ? "Camisetas del partido" : "Camisetas Oficiales"}
+              {match.isUpcoming ? "Camisetas del partido" : "Camisetas de Fútbol"}
             </h5>
             <p className="text-[10px] text-white/50 truncate hidden sm:block">
               {match.isUpcoming
@@ -194,7 +194,7 @@ function MatchCommercialBannerComponent({
           ) : (
             <div className="py-4 text-center">
               <p className="text-xs text-white/60">
-                Camisetas disponibles en el catálogo oficial
+                Camisetas disponibles en el catálogo
               </p>
             </div>
           )}

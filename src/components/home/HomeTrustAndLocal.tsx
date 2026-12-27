@@ -14,7 +14,7 @@ const PILLARS = [
         desc: "Transferencia bancaria (BAC, Atlántida, Ficohsa, Banpaís) o tarjeta.",
     },
     {
-        title: "Dorsal oficial",
+        title: "Dorsal personalizado",
         desc: "Nombre y número de tu jugador favorito, con la tipografía del club.",
     },
     {

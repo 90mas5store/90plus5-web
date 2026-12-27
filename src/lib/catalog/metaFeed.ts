@@ -120,7 +120,6 @@ export async function generateMetaProductFeed(): Promise<string> {
             categorySlug: catObj?.slug,
             productName: product.name,
         });
-        const brand = brandObj?.name || teamObj?.name || SITE_CONFIG.name;
 
         const description = product.description
             ? product.description.trim()
@@ -150,7 +149,7 @@ export async function generateMetaProductFeed(): Promise<string> {
       <g:link>${escapeXml(productUrl)}</g:link>
       <g:image_link>${escapeXml(mainImage)}</g:image_link>
       ${additionalImages.map((imgUrl: string) => `<g:additional_image_link>${escapeXml(imgUrl)}</g:additional_image_link>`).join('\n      ')}
-      <g:brand><![CDATA[${cleanCdata(brand)}]]></g:brand>${colorTag}
+      <g:identifier_exists>no</g:identifier_exists>${colorTag}
       <g:condition>new</g:condition>
       <g:availability>in stock</g:availability>
       <g:price>${formattedPrice}</g:price>
@@ -165,9 +164,9 @@ export async function generateMetaProductFeed(): Promise<string> {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
-    <title><![CDATA[${SITE_CONFIG.name} — Catálogo Oficial]]></title>
+    <title><![CDATA[${SITE_CONFIG.name} — Catálogo]]></title>
     <link>${SITE_URL}</link>
-    <description><![CDATA[Catálogo de productos oficial de ${SITE_CONFIG.name} para Meta / Facebook / Instagram Shopping]]></description>
+    <description><![CDATA[Catálogo de productos de ${SITE_CONFIG.name} para Meta / Facebook / Instagram Shopping]]></description>
     ${itemsXml.join('')}
   </channel>
 </rss>`;

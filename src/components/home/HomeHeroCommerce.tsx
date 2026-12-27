@@ -62,7 +62,7 @@ export default function HomeHeroCommerce({
                 const isFirst = index === 0;
                 return {
                     id: sb.id,
-                    title: sb.title || (isFirst ? "CAMISETAS OFICIALES" : "COLECCIÓN ESPECIAL"),
+                    title: sb.title || (isFirst ? "CAMISETAS DE FÚTBOL" : "COLECCIÓN ESPECIAL"),
                     subtitle: sb.subtitle || (isFirst ? VALUE_PROPOSITION : "Versión jugador y aficionado, por encargo."),
                     linkUrl: sb.link_url && sb.link_url !== "/catalogo"
                         ? sb.link_url
@@ -100,7 +100,7 @@ export default function HomeHeroCommerce({
         return [
             {
                 id: "main-store-hero",
-                title: "CAMISETAS OFICIALES",
+                title: "CAMISETAS DE FÚTBOL",
                 subtitle: VALUE_PROPOSITION,
                 linkUrl: "/catalogo",
                 buttonText: "Comprar Ahora",

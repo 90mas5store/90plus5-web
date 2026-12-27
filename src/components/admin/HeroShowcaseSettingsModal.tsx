@@ -155,7 +155,7 @@ export default function HeroShowcaseSettingsModal({ isOpen, onClose }: HeroShowc
                                             type="text"
                                             value={settings.quickTagBadge}
                                             onChange={(e) => setSettings({ ...settings, quickTagBadge: e.target.value })}
-                                            placeholder="Ej. Colección Oficial (sin años de temporada)"
+                                            placeholder="Ej. Nueva Colección (sin años de temporada)"
                                             className="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-primary outline-none"
                                         />
                                     </div>
@@ -251,7 +251,7 @@ export default function HeroShowcaseSettingsModal({ isOpen, onClose }: HeroShowc
                                         type="text"
                                         value={settings.trustNotice}
                                         onChange={(e) => setSettings({ ...settings, trustNotice: e.target.value })}
-                                        placeholder="Prendas oficiales listas para despacho o pedido · Tegucigalpa & Honduras"
+                                        placeholder="Prendas listas para despacho o pedido · Tegucigalpa & Honduras"
                                         className="w-full bg-black/60 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-primary outline-none"
                                     />
                                 </div>

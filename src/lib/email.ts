@@ -539,7 +539,7 @@ export const sendPaymentReceivedEmail = async ({
           </tr>
         </table>
         <p style="margin-top:28px;color:#444;font-size:12px;text-align:center;">
-          <strong>90+5 STORE</strong> · Camisetas Oficiales
+          <strong>90+5 STORE</strong> · Camisetas de Fútbol
         </p>
       </td>
     </tr>

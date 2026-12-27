@@ -127,7 +127,7 @@ const STATIC_QUICK_ACTIONS: QuickActionItem[] = [
         href: '/admin/orders?tab=analiticas',
         category: 'Operaciones',
         icon: Activity,
-        keywords: ['analiticas', 'visitas', 'metricas', 'graficos', 'trafico', 'estadisticas'],
+        keywords: ['analiticas', 'visitas', 'metricas', 'graficos', 'trafico', 'estadisticas', 'google', 'search console', 'seo'],
     },
     {
         id: 'accounting',

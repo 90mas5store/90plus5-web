@@ -9,17 +9,22 @@ import { SEO, SITE_CONFIG } from '@/lib/config/site';
 import { buildMetadata } from '@/lib/seo/buildMetadata';
 import {
     buildCatalogHref,
+    catalogPathFor,
     isPathSlug,
+    leaguePathFor,
     readCatalogParams,
     type CatalogPrimaryKey,
     type CatalogUrlValues,
 } from '@/lib/seo/catalogRoutes';
 import {
     entityCanonicalPath,
+    entityTitle,
     getCatalogEntity,
     getCatalogSeoContent,
     type CatalogEntity,
 } from '@/lib/catalog/catalogEntities';
+import { buildFaqJsonLd, buildItemListJsonLd } from '@/lib/seo/catalogJsonLd';
+import { buildBreadcrumbJsonLd, type BreadcrumbTrailItem } from '@/lib/seo/productJsonLd';
 import { getSearchSettings } from '@/lib/search/searchSettings';
 import type { SearchExecutionMeta } from '@/lib/search/searchEngine';
 import type { SortOption } from '@/components/catalogo/CatalogFilterPanel';
@@ -46,14 +51,6 @@ export async function readCatalogValues(
 const normalize = (s: string) =>
     (s || '').toString().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
-/** Título (sin marca) según la entidad principal de la página. */
-const TITLE_BY_KEY: Record<CatalogPrimaryKey, (name: string) => string> = {
-    equipo: (n) => `Camisetas de ${n} ${SEO.geoSuffix}`,
-    liga: (n) => `Camisetas de ${n} ${SEO.geoSuffix}`,
-    categoria: (n) => `${n} ${SEO.geoSuffix}`,
-    marca: (n) => `Ropa deportiva y camisetas ${n} ${SEO.geoSuffix}`,
-};
-
 const META_DESCRIPTION_MAX = 160;
 
 function truncate(text: string, max: number): string {
@@ -67,7 +64,7 @@ function truncate(text: string, max: number): string {
 export async function buildEntityMetadata(entity: CatalogEntity): Promise<Metadata> {
     const seo = await getCatalogSeoContent(entity);
     return buildMetadata({
-        title: TITLE_BY_KEY[entity.key](entity.name),
+        title: entityTitle(entity),
         description: truncate(seo.paragraphs.join(' '), META_DESCRIPTION_MAX),
         path: entityCanonicalPath(entity),
     });
@@ -89,7 +86,7 @@ export async function buildGeneralCatalogMetadata(values: CatalogUrlValues): Pro
     }
 
     const title = displayName ? `${displayName} ${SEO.geoSuffix}` : SEO.catalogH1;
-    const description = `Explora nuestra colección de ${displayName || SEO.catalogH1.toLowerCase()}: prendas oficiales bajo pedido con envíos a todo ${SITE_CONFIG.country}.`;
+    const description = `Explora nuestra colección de ${displayName || SEO.catalogH1.toLowerCase()}: prendas bajo pedido con envíos a todo ${SITE_CONFIG.country}.`;
 
     // Canonical: solo el filtro principal (las combinaciones apuntan a la página base)
     const canonical = buildCatalogHref({
@@ -181,7 +178,35 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
         entity ? getCatalogSeoContent(entity) : Promise.resolve(null),
     ]);
 
+    // Datos estructurados de la página de entidad: ruta, productos y preguntas visibles
+    const jsonLd: object[] = [];
+    if (entity) {
+        const category = values.categoria
+            ? config?.categorias?.find((c) => c.slug && normalize(c.slug) === normalize(values.categoria!))
+            : undefined;
+        const league = values.liga
+            ? config?.ligas?.find((l) => l.slug && normalize(l.slug) === normalize(values.liga!))
+            : undefined;
+        const trail: BreadcrumbTrailItem[] = [];
+        if (category && entity.key !== 'categoria') {
+            trail.push({ label: category.nombre, href: catalogPathFor('categoria', values.categoria!) });
+        }
+        if (league && entity.key === 'equipo') {
+            trail.push({ label: league.nombre, href: leaguePathFor(values.liga!, values.categoria) });
+        }
+        trail.push({ label: entity.name });
+        jsonLd.push(buildBreadcrumbJsonLd(trail, entityCanonicalPath(entity)));
+
+        const slugs = (catalogResult.data || []).map((p) => p.slug).filter((s): s is string => Boolean(s));
+        if (slugs.length) jsonLd.push(buildItemListJsonLd(slugs));
+        if (seoContent?.faqs.length) jsonLd.push(buildFaqJsonLd(seoContent.faqs));
+    }
+
     return (
+        <>
+        {jsonLd.map((data, i) => (
+            <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
+        ))}
         <Suspense fallback={<CatalogPageSkeleton />}>
             <CatalogoContent
                 initialConfig={config}
@@ -190,9 +215,10 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
                 initialSearchMeta={catalogResult.searchMeta}
                 topSellerIds={topSellerIds}
                 seoContent={seoContent}
-                routeTeam={entity?.key === 'equipo' ? { slug: entity.slug, name: entity.name } : null}
+                routeTeam={entity?.key === 'equipo' ? { slug: entity.slug, name: entity.name, isShoe: entity.isShoe } : null}
             />
         </Suspense>
+        </>
     );
 }
 

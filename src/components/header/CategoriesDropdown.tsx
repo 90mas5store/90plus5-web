@@ -220,7 +220,7 @@ export default function CategoriesDropdown({
                                     </h3>
                                     <p className="text-[11px] text-white/70 mt-1 leading-relaxed">
                                         {currentCategory
-                                            ? `Explorá las camisetas oficiales y versiones de ${currentCategory.nombre}.`
+                                            ? `Explorá las camisetas y versiones de ${currentCategory.nombre}.`
                                             : seasonSettings.subtitle}
                                     </p>
                                 </div>

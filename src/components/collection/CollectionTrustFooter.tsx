@@ -19,8 +19,8 @@ export default function CollectionTrustFooter() {
         },
         {
             icon: Sparkles,
-            title: "Dorsal Oficial",
-            desc: "Personaliza tu camiseta con el número y tipografía oficial de tu jugador favorito.",
+            title: "Dorsal Personalizado",
+            desc: "Personaliza tu camiseta con el número y tipografía de tu jugador favorito.",
         },
         {
             icon: ShieldCheck,
@@ -73,7 +73,7 @@ export default function CollectionTrustFooter() {
                             ¿Buscas una versión o camiseta especial no listada?
                         </h3>
                         <p className="text-white/65 text-xs sm:text-sm mt-1 leading-relaxed">
-                            Envíanos la foto de la equipación por WhatsApp. Te confirmamos disponibilidad de talla, versión y dorsal oficial con nuestro equipo en Tegucigalpa.
+                            Envíanos la foto de la equipación por WhatsApp. Te confirmamos disponibilidad de talla, versión y dorsal con nuestro equipo en Tegucigalpa.
                         </p>
                     </div>
 

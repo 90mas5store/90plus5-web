@@ -100,7 +100,7 @@ export default function AdminSeasonSettingsPage() {
                     seasonShort: form.seasonShort.trim() || form.season.trim(),
                     badge: form.badge.trim() || 'NOVEDADES',
                     title: form.title.trim() || `Equipaciones ${form.season.trim()}`,
-                    subtitle: form.subtitle.trim() || 'Versión Jugador y Aficionado bajo pedido con personalización oficial.',
+                    subtitle: form.subtitle.trim() || 'Versión Jugador y Aficionado bajo pedido con personalización.',
                     buttonText: form.buttonText.trim() || 'Explorar Catálogo',
                 }),
             });
@@ -242,7 +242,7 @@ export default function AdminSeasonSettingsPage() {
                                     value={form.subtitle}
                                     onChange={(e) => setForm((p) => ({ ...p, subtitle: e.target.value }))}
                                     rows={2}
-                                    placeholder="Versión Jugador y Aficionado bajo pedido con personalización oficial."
+                                    placeholder="Versión Jugador y Aficionado bajo pedido con personalización."
                                     className="w-full bg-neutral-800/80 border border-neutral-700/80 rounded-xl px-4 py-3 text-white focus:border-primary focus:ring-1 focus:ring-primary outline-none text-sm transition-all resize-none"
                                 />
                             </div>
@@ -313,7 +313,7 @@ export default function AdminSeasonSettingsPage() {
                                     {form.title || `Equipaciones ${form.season}`}
                                 </h3>
                                 <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">
-                                    {form.subtitle || 'Versión Jugador y Aficionado bajo pedido con personalización oficial.'}
+                                    {form.subtitle || 'Versión Jugador y Aficionado bajo pedido con personalización.'}
                                 </p>
                             </div>
 
