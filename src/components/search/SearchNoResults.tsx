@@ -53,7 +53,7 @@ export default function SearchNoResults({
                     <span className="text-white font-bold">&quot;{cleanQuery}&quot;</span>
                 </p>
                 <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto leading-relaxed">
-                    Escríbenos y te decimos si podemos traerla por encargo, en qué talla y a qué precio.
+                    Escribinos y te decimos si podemos traerla por encargo, en qué talla y a qué precio.
                 </p>
             </div>
 

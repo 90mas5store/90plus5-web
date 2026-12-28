@@ -27,7 +27,7 @@ export default function PurchaseTerms({ price, isPersonalized }: PurchaseTermsPr
         {
             label: 'Hoy pagás',
             value: deposit,
-            detail: `${policy.depositPercent}% de anticipo, más tu envío. El resto, cuando llega.`,
+            detail: `${policy.depositPercent}% de anticipo. El resto y el envío, cuando llega.`,
         },
         {
             label: 'Llega',

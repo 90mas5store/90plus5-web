@@ -6,7 +6,7 @@ import type { BestSellerItem, ShareStatItem } from '@/components/admin/reportes/
 import { getStoreRangeDateStrings } from '@/lib/analytics/range';
 import useToastMessage from '@/hooks/useToastMessage';
 
-export type AnalyticsSubView = 'overview' | 'catalog' | 'audience' | 'google';
+export type AnalyticsSubView = 'overview' | 'catalog' | 'audience' | 'monthly' | 'google';
 
 function aggregateShareRows(rows: Array<{
     product_name: string;

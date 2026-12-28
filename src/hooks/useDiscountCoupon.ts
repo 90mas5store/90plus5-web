@@ -1,11 +1,15 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { useClientValue } from '@/hooks/useClientValue';
+import { readSavedCoupon, saveCoupon, subscribeToSavedCoupon } from '@/lib/cart/savedCoupon';
 import { DiscountState } from '@/types/checkout';
 import { CartItem } from '@/context/CartContext';
 
 export function useDiscountCoupon() {
-    const [discountCode, setDiscountCode] = useState('');
+    const savedCoupon = useClientValue(readSavedCoupon, '', subscribeToSavedCoupon);
+    const [typedCode, setDiscountCode] = useState<string | null>(null);
+    const discountCode = typedCode ?? savedCoupon;
     const [discountState, setDiscountState] = useState<DiscountState | null>(null);
     const [discountLoading, setDiscountLoading] = useState(false);
     const [discountError, setDiscountError] = useState<string | null>(null);
@@ -13,7 +17,7 @@ export function useDiscountCoupon() {
     const applyDiscount = useCallback(async (customerEmail: string, items: CartItem[]) => {
         if (!discountCode.trim()) return;
         if (!customerEmail || !customerEmail.includes('@')) {
-            setDiscountError('Ingresa tu correo primero para validar el código');
+            setDiscountError('Ingresá tu correo primero para validar el código');
             return;
         }
 
@@ -59,6 +63,7 @@ export function useDiscountCoupon() {
     const removeDiscount = useCallback(() => {
         setDiscountState(null);
         setDiscountCode('');
+        saveCoupon(null);
         setDiscountError(null);
     }, []);
 

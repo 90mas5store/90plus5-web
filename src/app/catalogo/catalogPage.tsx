@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import CatalogoContent from './CatalogoContent';
+import CatalogAlertSignup from '@/components/alerts/CatalogAlertSignup';
 import { CatalogPageSkeleton } from '@/components/skeletons/ProductSkeletons';
 import { getConfig, getCatalogPaginated } from '@/lib/api';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -102,7 +103,7 @@ export async function buildGeneralCatalogMetadata(values: CatalogUrlValues): Pro
     }
 
     const title = displayName ? `${displayName} ${SEO.geoSuffix}` : SEO.catalogH1;
-    const description = `Explora nuestra colección de ${displayName || SEO.catalogH1.toLowerCase()}: prendas bajo pedido con envíos a todo ${SITE_CONFIG.country}.`;
+    const description = `Explorá nuestra colección de ${displayName || SEO.catalogH1.toLowerCase()}: prendas bajo pedido con envíos a todo ${SITE_CONFIG.country}.`;
 
     // Canonical: solo el filtro principal (las combinaciones apuntan a la página base)
     const canonical = buildCatalogHref({
@@ -247,6 +248,7 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
                 topSellerIds={topSellerIds}
                 rankedIds={rankedIds}
                 seoContent={seoContent}
+                alertSignup={<CatalogAlertSignup team={entity?.key === 'equipo' ? { slug: entity.slug, name: entity.name } : null} />}
                 routeTeam={entity?.key === 'equipo' ? { slug: entity.slug, name: entity.name, isShoe: entity.isShoe } : null}
             />
         </Suspense>

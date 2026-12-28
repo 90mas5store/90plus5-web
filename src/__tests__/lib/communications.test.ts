@@ -75,8 +75,8 @@ describe('communications templates', () => {
             unsubscribeUrl: 'https://90mas5.store/desuscribir?email=a@b.com&token=abc',
         });
 
-        expect(marketing.html).toContain('Dejar de recibir promociones');
-        expect(transactional.html).not.toContain('Dejar de recibir promociones');
+        expect(marketing.html).toContain('Dejar de recibir estos correos');
+        expect(transactional.html).not.toContain('Dejar de recibir estos correos');
         expect(transactional.html).toContain('#11111111');
         expect(transactional.html).toContain('/rastreo?order=11111111-2222-3333-4444-555555555555');
     });

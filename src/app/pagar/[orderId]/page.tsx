@@ -21,7 +21,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
                 <div className="max-w-md w-full text-center space-y-4 p-6 rounded-3xl bg-[#0a0c10]/85 border border-white/[0.08]">
                     <h1 className="text-xl font-black tracking-tight">Enlace de pedido inválido</h1>
                     <p className="text-xs sm:text-sm text-neutral-400">
-                        Verifica el enlace o ingresa tu código en el rastreador para consultar tu saldo.
+                        Verificá el enlace o ingresá tu código en el rastreador para consultar tu saldo.
                     </p>
                     <Link
                         href="/rastreo"
@@ -76,7 +76,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
                 <div className="max-w-md w-full text-center space-y-4 p-6 rounded-3xl bg-[#0a0c10]/85 border border-white/[0.08]">
                     <h1 className="text-xl font-black tracking-tight">Pedido no encontrado</h1>
                     <p className="text-xs sm:text-sm text-neutral-400">
-                        No encontramos un pedido asociado a ese identificador. Revisa tu correo de confirmación o consulta desde Rastreo.
+                        No encontramos un pedido asociado a ese identificador. Revisá tu correo de confirmación o consultá desde Rastreo.
                     </p>
                     <Link
                         href="/rastreo"

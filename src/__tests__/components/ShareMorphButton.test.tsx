@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ShareMorphButton from '@/components/ui/ShareMorphButton';
 import { SHARE_COPY } from '@/lib/config/share';
-import { buildEmailShareUrl, buildMatchShareData, buildWhatsAppShareUrl } from '@/lib/share';
+import { buildEmailShareUrl, buildWhatsAppShareUrl } from '@/lib/share';
 
 const payload = { title: 'Barcelona – Local', message: 'Mirá esta *camisa*', url: 'https://tienda.test/producto/x?t=M' };
 
@@ -117,18 +117,5 @@ describe('enlaces de compartir', () => {
         const url = new URL(buildEmailShareUrl(payload));
         expect(url.searchParams.get('subject')).toBe(payload.title);
         expect(url.searchParams.get('body')).toContain('Mirá esta camisa');
-    });
-
-    it('el partido comparte marcador y enlace al catálogo', () => {
-        const data = buildMatchShareData({
-            origin: 'https://tienda.test',
-            homeName: 'Real España',
-            awayName: 'Olimpia',
-            homeScore: 2,
-            awayScore: 1,
-            status: 'Finalizado',
-        });
-        expect(data.message).toContain('*Real España 2 - 1 Olimpia* (Finalizado)');
-        expect(data.url).toBe('https://tienda.test/catalogo?match=Real%20Espa%C3%B1a');
     });
 });

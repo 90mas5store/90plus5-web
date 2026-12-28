@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
         const { allowed, retryAfterMs } = await checkRateLimit(`discount-validate:${ip}`, 20, 10 * 60_000);
         if (!allowed) {
             return NextResponse.json(
-                { valid: false, message: 'Demasiados intentos. Intenta más tarde.' },
+                { valid: false, message: 'Demasiados intentos. Intentá más tarde.' },
                 { status: 429, headers: { 'Retry-After': String(Math.ceil(retryAfterMs / 1000)) } }
             );
         }

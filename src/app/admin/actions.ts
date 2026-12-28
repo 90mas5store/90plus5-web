@@ -694,8 +694,8 @@ export async function updateOrderItemPriceAction(input: {
             const effectiveDiscount = Math.min(oldDiscount, newSubtotal);
             newTotal = Math.round((Math.max(0, newSubtotal - effectiveDiscount) + preservedShipping) * 100) / 100;
             const newDepositAmount = recalcDeposit(
-                newTotal,
-                { total: oldTotal, deposit: Number(order.deposit_amount) || 0 },
+                newSubtotal - effectiveDiscount,
+                { products: oldSubtotal - oldDiscount, deposit: Number(order.deposit_amount) || 0 },
                 await getOrderPolicy()
             );
 
@@ -810,18 +810,11 @@ export async function updateOrderShippingCostAction(input: {
         }
 
         const newTotal = Math.round((Math.max(0, subtotal - discountAmount) + newShipping) * 100) / 100;
-        const newDepositAmount = recalcDeposit(
-                newTotal,
-                { total: oldTotal, deposit: Number(order.deposit_amount) || 0 },
-                await getOrderPolicy()
-            );
 
+        // El envío se paga con el saldo: el anticipo no cambia
         const { error: updateError } = await supabase
             .from('orders')
-            .update({
-                total_amount: newTotal,
-                deposit_amount: newDepositAmount,
-            })
+            .update({ total_amount: newTotal })
             .eq('id', orderId);
 
         if (updateError) {

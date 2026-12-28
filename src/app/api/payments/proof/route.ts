@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     const { allowed, retryAfterMs } = await checkRateLimit(`proof-upload:${ip}`, 5, 10 * 60_000);
     if (!allowed) {
         return NextResponse.json(
-            { error: 'Demasiados intentos. Espera unos minutos.' },
+            { error: 'Demasiados intentos. Esperá unos minutos.' },
             { status: 429, headers: { 'Retry-After': String(Math.ceil(retryAfterMs / 1000)) } }
         );
     }
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
 
     const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
     if (!ALLOWED_TYPES.includes(file.type) || !ALLOWED_EXTENSIONS.includes(ext)) {
-        return NextResponse.json({ error: 'Formato no permitido. Usa JPG, PNG o WEBP.' }, { status: 400 });
+        return NextResponse.json({ error: 'Formato no permitido. Usá JPG, PNG o WEBP.' }, { status: 400 });
     }
 
     if (file.size > MAX_FILE_SIZE) {
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
 
     if (uploadError) {
         console.error('❌ Storage upload error:', uploadError);
-        return NextResponse.json({ error: 'Error al subir la imagen. Intenta de nuevo.' }, { status: 500 });
+        return NextResponse.json({ error: 'Error al subir la imagen. Intentá de nuevo.' }, { status: 500 });
     }
 
     const noteParts = [

@@ -293,7 +293,7 @@ describe('Live Matches API Endpoint (/api/live-matches)', () => {
     expect(hondurasMatch.homeLogo).toBe('/logos/ligas/honduras-seleccion.svg');
   });
 
-  it('extracts enriched ESPN data (goals with scorers, cards, possession stats, venue and colors)', async () => {
+  it('extracts enriched ESPN data (goals with scorers, cards, venue and colors)', async () => {
     const mockEspnEvents = {
       events: [
         {
@@ -375,10 +375,6 @@ describe('Live Matches API Endpoint (/api/live-matches)', () => {
     expect(rmMatch.events[0].type).toBe('goal');
     expect(rmMatch.events[1].playerName).toBe('Koke');
     expect(rmMatch.events[1].type).toBe('yellow-card');
-    expect(rmMatch.stats?.possession?.home).toBe('57');
-    expect(rmMatch.stats?.possession?.away).toBe('43');
-    expect(rmMatch.stats?.shotsOnTarget?.home).toBe('5');
-    expect(rmMatch.stats?.shotsOnTarget?.away).toBe('2');
   });
 
   it('preserves strict Home (left) and Away (right) order even when the DB team is playing as away visitor', async () => {

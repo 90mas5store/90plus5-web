@@ -40,9 +40,11 @@ export interface RateLimitConfig {
 export const RATE_LIMIT_TIERS = {
     // 🔒 Estricto: Rutas sensibles (pedidos, pagos, cupones, invitaciones)
     STRICT: { maxRequests: 5, windowMs: 60_000 },
+    // 🔎 Consulta de un pedido por su código: suficiente para quien se equivoca, poco para quien adivina
+    LOOKUP: { maxRequests: 10, windowMs: 60_000 },
     // 🛡️ Admin: Operaciones y reportes administrativos
     ADMIN: { maxRequests: 30, windowMs: 60_000 },
-    // 🌐 General: Consultas públicas (partidos en vivo, cuentas bancarias, rastreo)
+    // 🌐 General: Consultas públicas (partidos en vivo, formas de pago)
     GENERAL: { maxRequests: 60, windowMs: 60_000 },
 } as const;
 
@@ -64,6 +66,10 @@ export function getRateLimitTierForPath(pathname: string): { tier: keyof typeof 
         pathname === '/api/admin/invite'
     ) {
         return { tier: 'STRICT', config: RATE_LIMIT_TIERS.STRICT };
+    }
+
+    if (pathname === '/api/orders/track') {
+        return { tier: 'LOOKUP', config: RATE_LIMIT_TIERS.LOOKUP };
     }
 
     // Rutas de administración (/api/admin/*)

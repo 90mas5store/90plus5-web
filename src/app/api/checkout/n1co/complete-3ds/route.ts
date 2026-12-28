@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
         const { allowed } = await checkRateLimit(`n1co-3ds:${ip}`, 20, 60_000);
         if (!allowed) {
             return NextResponse.json(
-                { success: false, error: 'Demasiadas solicitudes. Intenta en un momento.' },
+                { success: false, error: 'Demasiadas solicitudes. Intentá en un momento.' },
                 { status: 429 }
             );
         }
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
         const challenge = verifyN1coChallengeToken(challengeToken);
         if (!challenge) {
             return NextResponse.json(
-                { success: false, error: 'La sesión de verificación 3DS expiró o es inválida. Intenta nuevamente.' },
+                { success: false, error: 'La sesión de verificación 3DS expiró o es inválida. Intentá nuevamente.' },
                 { status: 400 }
             );
         }
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
             chargeResponse.error?.detail ||
             chargeResponse.error?.message ||
             chargeResponse.message ||
-            'La verificación 3D Secure no fue aprobada por el banco. Intenta con otra tarjeta.';
+            'La verificación 3D Secure no fue aprobada por el banco. Intentá con otra tarjeta.';
 
         await markN1coOrderPaymentFailed(supabase, challenge.orderId, failureMessage);
 

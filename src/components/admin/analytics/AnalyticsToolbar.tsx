@@ -4,6 +4,7 @@ import React from 'react';
 import {
     Activity,
     BarChart3,
+    CalendarDays,
     Clock,
     Globe,
     RefreshCw,
@@ -39,6 +40,7 @@ const VIEW_TABS: { id: AnalyticsSubView; label: string; shortLabel: string; icon
     { id: 'overview', label: 'Resumen & Embudo', shortLabel: 'Resumen', icon: BarChart3 },
     { id: 'catalog', label: 'Catálogo & Demanda', shortLabel: 'Catálogo', icon: ShoppingBag },
     { id: 'audience', label: 'Audiencia & Tráfico', shortLabel: 'Audiencia', icon: Globe },
+    { id: 'monthly', label: 'Mes a mes', shortLabel: 'Meses', icon: CalendarDays },
     { id: 'google', label: 'Google', shortLabel: 'Google', icon: Search },
 ];
 
@@ -134,8 +136,8 @@ export default function AnalyticsToolbar({
                     )}
                 </div>
 
-                {/* Derecha: Filtro de Rango + Descarga JSON/CSV + Refresh */}
-                <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
+                {/* Derecha (Mes a mes muestra siempre los mismos meses): Filtro de Rango + Descarga JSON/CSV + Refresh */}
+                {activeView !== 'monthly' && <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
                     <div
                         role="group"
                         aria-label="Rango de tiempo"
@@ -181,7 +183,7 @@ export default function AnalyticsToolbar({
                             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-white' : ''}`} />
                         </button>
                     </div>
-                </div>
+                </div>}
             </div>
         </div>
     );

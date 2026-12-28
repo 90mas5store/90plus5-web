@@ -106,16 +106,11 @@ export default function CatalogHeroPro({
                     /* VISTA PRINCIPAL (Catálogo Completo) */
                     <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
                         <div className="max-w-2xl">
-                            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-primary mb-2">
-                                <Sparkles className="w-3.5 h-3.5 text-primary" />
-                                <span>Nueva Colección & Novedades</span>
-                            </div>
-
                             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
                                 {SEO.catalogH1}
                             </h1>
 
-                            <p className="mt-1.5 text-xs sm:text-sm text-white/60 font-medium max-w-xl">
+                            <p className="mt-1.5 text-xs sm:text-sm text-neutral-300 font-medium max-w-xl">
                                 {valueProposition}
                             </p>
                         </div>

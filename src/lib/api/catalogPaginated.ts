@@ -97,8 +97,6 @@ export async function getCatalogPaginated(
         page = 1,
         limit = 24,
         query: searchQuery,
-        categoryId,
-        leagueId,
         teamId,
         brandId,
         gender,
@@ -117,6 +115,8 @@ export async function getCatalogPaginated(
         resolveTeamIdsBySlugOrId(teamId),
         resolveBrandSlugOrId(brandId),
     ]);
+    // La página de un equipo muestra todo lo suyo: su liga y categoría son la ruta, no un filtro
+    const { categoryId, leagueId } = resolvedTeamIds.length > 0 ? {} as CatalogParams : params;
 
     const isClient = typeof window !== 'undefined';
     const cacheKey =
@@ -246,7 +246,7 @@ export async function getCatalogPaginated(
             ? 'id, name, slug, image_url, team_id, brand_id, season, gender, model_group, color_name, color_hex, teams ( name ), brands ( name ), product_leagues ( league_id )'
             : 'id, name, slug, image_url, team_id, brand_id, season, gender, teams ( name ), brands ( name ), product_leagues ( league_id )';
 
-        let q = supabase.from('products').select(selectStr).eq('active', true);
+        let q = supabase.from('products').select(selectStr).eq('active', true).is('deleted_at', null);
         if (categoryId) q = q.eq('category_id', categoryId);
         if (resolvedTeamIds.length === 1) q = q.eq('team_id', resolvedTeamIds[0]);
         else if (resolvedTeamIds.length > 1) q = q.in('team_id', resolvedTeamIds);
@@ -392,7 +392,8 @@ export async function getCatalogPaginated(
                     `
             )
             .in('id', batchIds)
-            .eq('active', true);
+            .eq('active', true)
+            .is('deleted_at', null);
 
         if (productsError) throw productsError;
         if (productsData) allProducts.push(...(productsData as unknown as SupabaseRawProduct[]));

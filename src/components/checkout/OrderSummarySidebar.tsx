@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { CartItem } from '@/context/CartContext';
 import { DiscountState } from '@/types/checkout';
-import { balancePercent, calcDeposit } from '@/lib/config/orderPolicy';
+import { balancePercent, quoteOrder } from '@/lib/config/orderPolicy';
 import { PaymentMethodConfig } from '@/lib/config/banks';
 import { describeCartItem, formatCartSize } from '@/lib/cart/cartItem';
 import TermsCheckbox from './TermsCheckbox';
@@ -53,9 +53,7 @@ export default function OrderSummarySidebar({
     const isCard = metodoPago === 'tarjeta' || selectedMethod?.type === 'tarjeta';
 
     const discountAmount = discountState?.amount ?? 0;
-    const discountedSubtotal = total - discountAmount;
-    const orderTotal = discountedSubtotal + shippingCost;
-    const anticipo = calcDeposit(orderTotal, policy);
+    const { total: orderTotal, deposit: anticipo } = quoteOrder({ subtotal: total, discount: discountAmount, shipping: shippingCost }, policy);
     const chargeAmount = isCard && paymentType === 'full' ? orderTotal : anticipo;
 
     return (
@@ -152,7 +150,7 @@ export default function OrderSummarySidebar({
                                 {isCard && paymentType === 'full' ? 'Total a pagar hoy' : `Anticipo hoy (${policy.depositPercent}%)`}
                             </span>
                             <span className="text-xs text-zinc-400">
-                                {isCard && paymentType === 'full' ? 'Liquidación completa' : `Restante ${balancePercent(policy)}% al llegar tu pedido`}
+                                {isCard && paymentType === 'full' ? 'Liquidación completa' : `Sin envío. El ${balancePercent(policy)}% restante${shippingCost > 0 ? ' y el envío, antes de la entrega' : ', antes de la entrega'}`}
                             </span>
                         </div>
                         <span className="text-xl font-black font-mono text-white shrink-0">

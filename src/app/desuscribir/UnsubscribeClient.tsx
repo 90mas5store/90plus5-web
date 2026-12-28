@@ -63,7 +63,7 @@ export default function UnsubscribeClient({
                         Enlace incompleto
                     </h1>
                     <p className="text-sm text-neutral-400 leading-relaxed">
-                        Este enlace de baja no contiene la verificación necesaria. Usa el enlace incluido al pie de cualquiera de nuestros correos promocionales.
+                        Este enlace de baja no contiene la verificación necesaria. Usá el enlace incluido al pie de cualquiera de nuestros correos promocionales.
                     </p>
                     <Link
                         href="/"
@@ -83,7 +83,7 @@ export default function UnsubscribeClient({
                             Preferencia actualizada
                         </h1>
                         <p className="text-sm text-neutral-300 leading-relaxed">
-                            <span className="font-mono text-white">{email}</span> dejará de recibir correos promocionales de {SITE_CONFIG.name}.
+                            <span className="font-mono text-white">{email}</span> dejará de recibir promociones y avisos de {SITE_CONFIG.name}.
                         </p>
                         <p className="text-xs text-neutral-400 leading-relaxed">
                             Seguirás recibiendo únicamente correos importantes sobre pedidos activos, confirmaciones de pago y actualizaciones de entrega.
@@ -136,7 +136,7 @@ export default function UnsubscribeClient({
                         </span>
                         <div>
                             <h1 className="text-lg sm:text-xl font-black tracking-tight text-white">
-                                Dejar de recibir promociones
+                                Dejar de recibir correos
                             </h1>
                             <p className="text-xs text-neutral-400 font-mono truncate max-w-[260px]">
                                 {email}
@@ -145,7 +145,7 @@ export default function UnsubscribeClient({
                     </div>
 
                     <p className="text-sm text-neutral-300 leading-relaxed">
-                        Si confirmas, ya no te enviaremos correos de promociones ni lanzamientos. Los avisos importantes sobre tus pedidos activos seguirán llegando normalmente.
+                        Si confirmás, ya no te enviaremos promociones ni los avisos que pediste. Los avisos importantes sobre tus pedidos activos seguirán llegando normalmente.
                     </p>
 
                     <div className="space-y-1.5">

@@ -320,6 +320,15 @@ describe('Unified Algorithmic Search Engine (Propuesta B)', () => {
         expect(searchCatalog(index, 'parissaintgermain').products[0]?.product.id).toBe('p-psg');
     });
 
+    it('las palabras genéricas no cuentan como coincidencia', () => {
+        const withWord = searchCatalog(index, 'camisa nedved');
+        expect(withWord.products).toHaveLength(searchCatalog(index, 'nedved').products.length);
+    });
+
+    it('entiende los apodos de la selección de Honduras', () => {
+        expect(searchCatalog(index, 'la bicolor').products[0]?.product.equipo).toMatch(/Honduras/);
+    });
+
     it('resuelve sinónimos administrables de atributos ("America dama", "America away", "Honduras kids")', () => {
         const damaRes = searchCatalog(index, 'America dama');
         expect(damaRes.meta.matchQuality).toBe('exact');

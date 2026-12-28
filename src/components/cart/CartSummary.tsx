@@ -10,6 +10,7 @@ import { calcDeposit, formatFreeZones, formatLeadTime } from "@/lib/config/order
 import { formatPrice } from "@/lib/products/price";
 import { buttonClass } from "@/lib/ui/button";
 import { getWhatsappLink } from "@/lib/whatsapp";
+import EmailCart from "./EmailCart";
 
 /** Qué paga hoy, cuánto cuesta el envío y cuándo llega, antes de pasar a los datos. */
 export default function CartSummary() {
@@ -55,6 +56,8 @@ export default function CartSummary() {
                 <span>Continuar</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
+
+            <EmailCart />
 
             <div className="mt-2 flex items-center justify-between text-xs text-neutral-400">
                 <a href={getWhatsappLink({ message: buildCartHelpMessage(items) })} target="_blank" rel="noopener noreferrer" className="py-2 hover:text-white transition-colors">

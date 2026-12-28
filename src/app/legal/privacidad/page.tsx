@@ -5,9 +5,11 @@ import LegalContact from '@/components/legal/LegalContact';
 import LegalDocument from '@/components/legal/LegalDocument';
 import { getPublicPaymentInfo } from '@/lib/config/banks.server';
 import { getEssentialTools, getMeasurementTools } from '@/lib/config/dataTools';
+import { SAVED_CART_DAYS } from '@/lib/config/customerAlerts';
 import { INFO_ROUTES } from '@/lib/config/routes';
 import { CONTACT, SITE_CONFIG } from '@/lib/config/site';
 import { getStoreIdentity } from '@/lib/helpSettings';
+import { ORDERS_SESSION_DAYS } from '@/lib/orders/customerAccess';
 import { buildMetadata } from '@/lib/seo/buildMetadata';
 import { buttonClass } from '@/lib/ui/button';
 
@@ -52,6 +54,11 @@ export default async function PrivacidadPage() {
                             <li>Avisarte por correo o WhatsApp en qué va.</li>
                             <li>Prevenir fraudes y resolver reclamos.</li>
                             <li>Enviarte novedades de la tienda por correo. Podés darte de baja desde el enlace que trae cada uno.</li>
+                            <li>
+                                Recordarte tu carrito o avisarte de cierres y modelos nuevos, solo si lo pedís. El carrito guardado se borra a los{' '}
+                                {SAVED_CART_DAYS} días.
+                            </li>
+                            <li>Mostrarte tus pedidos anteriores cuando entrás con el enlace que enviamos a tu correo.</li>
                         </ul>
                     ),
                 },
@@ -87,6 +94,7 @@ export default async function PrivacidadPage() {
                             <li><strong>Carrito:</strong> se vacía a los 7 días sin cambios.</li>
                             <li><strong>Búsquedas recientes y tu decisión sobre la medición:</strong> hasta que las borrés del navegador.</li>
                             <li><strong>Resumen de tu última compra:</strong> hasta que cerrés la pestaña.</li>
+                            <li><strong>Acceso a Mis pedidos:</strong> una cookie que vence a los {ORDERS_SESSION_DAYS} días o al salir.</li>
                             <li><strong>Cookies de medición:</strong> solo si aceptaste. Al retirar el permiso borramos las de esta tienda.</li>
                         </ul>
                     ),
