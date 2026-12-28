@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-import { calcDeposit, calcShippingCost } from '@/lib/config/orderPolicy';
+import { quoteOrder, calcShippingCost } from '@/lib/config/orderPolicy';
 import { requireOrderPolicy } from '@/lib/orderPolicySettings';
 import { SITE_URL } from '@/lib/config/site';
 import { createPixelPayHostedCheckout, PixelPayCheckoutError } from '@/lib/pixelpay/client';
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
         const ip = getClientIp(req);
         const { allowed } = await checkRateLimit(`pixelpay-init:${ip}`, 15, 60_000);
         if (!allowed) {
-            return NextResponse.json({ error: 'Demasiadas solicitudes. Intenta en un momento.' }, { status: 429 });
+            return NextResponse.json({ error: 'Demasiadas solicitudes. Intentá en un momento.' }, { status: 429 });
         }
 
         const body = await req.json().catch(() => null);
@@ -65,9 +65,12 @@ export async function POST(req: NextRequest) {
             orderPayload.shipping_municipality ?? '',
             policy
         );
-        const effectiveSubtotal = calculatedSubtotal - discountAmount;
-        let total_amount = effectiveSubtotal + shippingCost;
-        const deposit_amount = calcDeposit(total_amount, policy);
+        const quote = quoteOrder(
+            { subtotal: calculatedSubtotal, discount: discountAmount, shipping: shippingCost },
+            policy
+        );
+        let total_amount = quote.total;
+        const deposit_amount = quote.deposit;
 
         // Monto a cobrar en PixelPay hoy
         let chargeAmount = paymentType === 'full' ? total_amount : deposit_amount;
@@ -149,7 +152,7 @@ export async function POST(req: NextRequest) {
             if (registeredErr) throw new Error(`Error consultando el cobro registrado: ${registeredErr.message}`);
             if (!registered || registered.status !== 'pending') {
                 return NextResponse.json(
-                    { error: `El pedido #${orderNumber} ya fue registrado. Consulta su estado en Rastreo.` },
+                    { error: `El pedido #${orderNumber} ya fue registrado. Consultá su estado en Rastreo.` },
                     { status: 409 }
                 );
             }
@@ -200,7 +203,7 @@ export async function POST(req: NextRequest) {
         if (err instanceof PixelPayCheckoutError) {
             console.error('❌ [PixelPay initiate] Cobro no creado:', err.message);
             return NextResponse.json(
-                { error: 'No pudimos conectar con la pasarela de pago. Intenta de nuevo o elige otro método.' },
+                { error: 'No pudimos conectar con la pasarela de pago. Intentá de nuevo o elegí otro método.' },
                 { status: 502 }
             );
         }

@@ -63,7 +63,7 @@ export default function UnsubscribeClient({
                         Enlace incompleto
                     </h1>
                     <p className="text-sm text-neutral-400 leading-relaxed">
-                        Este enlace de baja no contiene la verificación necesaria. Usa el enlace incluido al pie de cualquiera de nuestros correos promocionales.
+                        Este enlace de baja no contiene la verificación necesaria. Usá el enlace incluido al pie de cualquiera de nuestros correos promocionales.
                     </p>
                     <Link
                         href="/"
@@ -145,7 +145,7 @@ export default function UnsubscribeClient({
                     </div>
 
                     <p className="text-sm text-neutral-300 leading-relaxed">
-                        Si confirmas, ya no te enviaremos promociones ni los avisos que pediste. Los avisos importantes sobre tus pedidos activos seguirán llegando normalmente.
+                        Si confirmás, ya no te enviaremos promociones ni los avisos que pediste. Los avisos importantes sobre tus pedidos activos seguirán llegando normalmente.
                     </p>
 
                     <div className="space-y-1.5">

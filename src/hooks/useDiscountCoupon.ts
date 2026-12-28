@@ -13,7 +13,7 @@ export function useDiscountCoupon() {
     const applyDiscount = useCallback(async (customerEmail: string, items: CartItem[]) => {
         if (!discountCode.trim()) return;
         if (!customerEmail || !customerEmail.includes('@')) {
-            setDiscountError('Ingresa tu correo primero para validar el código');
+            setDiscountError('Ingresá tu correo primero para validar el código');
             return;
         }
 

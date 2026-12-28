@@ -230,8 +230,8 @@ function MatchCommercialBannerComponent({
             <span className="text-xs text-white font-bold block">
               No tenemos camisetas de estos equipos publicadas
             </span>
-            <span className="text-xs text-white/50 block">
-              Encarga por equipo, versión, talla y dorsal
+            <span className="text-xs text-neutral-400 block">
+              Encargá por equipo, versión, talla y dorsal
             </span>
           </div>
           <Link

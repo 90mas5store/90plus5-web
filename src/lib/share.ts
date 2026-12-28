@@ -45,13 +45,13 @@ export function buildMatchShareData({
     return {
         title: `${homeName} vs ${awayName}`,
         message: [
-            `¡Sigue el partido en vivo en ${SITE_CONFIG.name}!`,
+            `¡Seguí el partido en vivo en ${SITE_CONFIG.name}!`,
             `*${homeName} ${homeScore} - ${awayScore} ${awayName}* (${status})`,
             `${leagueName || 'Matchday'}`,
             '',
             promo
-                ? `Mira las camisetas con ${formatDiscountLabel(promo.discountPct)} usando el código *${promo.code}* aquí:`
-                : 'Mira las camisetas aquí:',
+                ? `Mirá las camisetas con ${formatDiscountLabel(promo.discountPct)} usando el código *${promo.code}* aquí:`
+                : 'Mirá las camisetas aquí:',
         ].join('\n'),
         url: `${origin}/catalogo?match=${encodeURIComponent(homeName)}`,
     };

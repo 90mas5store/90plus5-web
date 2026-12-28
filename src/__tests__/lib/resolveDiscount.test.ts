@@ -49,7 +49,7 @@ describe('resolveDiscount', () => {
 
     it('al crear el pedido avisa en vez de cobrar de más', async () => {
         live.matches = {};
-        await expect(run()).rejects.toThrow(/Quita el cupón para continuar/);
+        await expect(run()).rejects.toThrow(/Quitá el cupón para continuar/);
         live.matches = { x: { homeTeamId: 'otro', eventTimestamp: Date.now() - 60_000 } };
         await expect(run()).rejects.toThrow(/equipos que están jugando/);
         tables.discount_code_usage = { data: { id: 'u' }, error: null };

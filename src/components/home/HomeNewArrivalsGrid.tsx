@@ -25,7 +25,7 @@ export default function HomeNewArrivalsGrid({ products = [] }: HomeNewArrivalsGr
                         Recién agregados al catálogo
                     </h2>
                     <p className="text-white/80 text-xs sm:text-sm font-medium mt-1">
-                        Los últimos modelos que puedes encargar, con nombre, número y parches si los quieres.
+                        Los últimos modelos que podés encargar, con nombre, número y parches si los querés.
                     </p>
                 </div>
 

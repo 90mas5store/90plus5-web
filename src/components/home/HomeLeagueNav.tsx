@@ -36,7 +36,7 @@ export default function HomeLeagueNav({ ligas = [], categorias = [] }: HomeLeagu
                 {/* Header de la sección */}
                 <div className="flex items-center justify-between mb-4 sm:mb-5">
                     <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wider text-white">
-                        Explora por Competición
+                        Explorá por Competición
                     </h2>
 
                     <Link

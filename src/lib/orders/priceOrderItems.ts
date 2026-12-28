@@ -28,7 +28,7 @@ export class OrderItemsError extends Error {
 }
 
 const UNAVAILABLE_MESSAGE =
-    'Uno de los artículos de tu carrito ya no está disponible. Quítalo y vuelve a agregarlo desde el catálogo.';
+    'Uno de los artículos de tu carrito ya no está disponible. Quitalo y volvé a agregarlo desde el catálogo.';
 
 const uniqueIds = (ids: Array<string | null | undefined>): string[] => [
     ...new Set(ids.filter((id): id is string => Boolean(id))),
@@ -48,11 +48,11 @@ export async function priceOrderItems<T extends PriceableItem>(
     const sizeIds = uniqueIds(items.map((i) => i.size_id));
 
     if (items.some((i) => !i.variant_id)) {
-        throw new OrderItemsError('Uno de los artículos no tiene versión seleccionada. Vuelve a agregarlo desde el catálogo.');
+        throw new OrderItemsError('Uno de los artículos no tiene versión seleccionada. Volvé a agregarlo desde el catálogo.');
     }
 
     const [productsRes, variantsRes, sizesRes] = await Promise.all([
-        supabase.from('products').select('id, category_id, team_id, active').in('id', productIds),
+        supabase.from('products').select('id, category_id, team_id, active, deleted_at').in('id', productIds),
         supabase.from('product_variants').select('id, price, product_id, active').in('id', variantIds),
         sizeIds.length > 0
             ? supabase.from('sizes').select('id, additional_cost').in('id', sizeIds)
@@ -74,6 +74,7 @@ export async function priceOrderItems<T extends PriceableItem>(
         if (
             !product ||
             product.active !== true ||
+            product.deleted_at ||
             !variant ||
             variant.active !== true ||
             variant.product_id !== product.id ||

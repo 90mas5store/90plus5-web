@@ -47,10 +47,10 @@ export default function HomeTrustAndLocal({ payment }: { payment: PublicPaymentI
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6">
                     <div className="max-w-2xl">
                         <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
-                            ¿Buscas una camiseta difícil de conseguir?
+                            ¿Buscás una camiseta difícil de conseguir?
                         </h2>
                         <p className="text-white/80 text-sm sm:text-base mt-2 leading-relaxed">
-                            Mándanos una foto de la prenda por WhatsApp. Te decimos si podemos traerla, en qué talla y cuánto cuesta.
+                            Mandanos una foto de la prenda por WhatsApp. Te decimos si podemos traerla, en qué talla y cuánto cuesta.
                         </p>
                     </div>
 

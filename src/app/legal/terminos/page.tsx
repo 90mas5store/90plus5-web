@@ -56,8 +56,8 @@ export default async function TerminosPage() {
                         <>
                             <p>Los precios y cobros son en <strong>lempiras (HNL)</strong>.</p>
                             <ul>
-                                <li><strong>Anticipo:</strong> {policy.depositPercent}% para procesar el encargo.</li>
-                                <li><strong>Saldo:</strong> el {balancePercent(policy)}% restante se paga antes del despacho o, si coordinamos una entrega local y elegiste efectivo, al recibir. Podés abonar en cualquier momento desde <Link href={INFO_ROUTES.tracking}>Rastreo</Link>.</li>
+                                <li><strong>Anticipo:</strong> {policy.depositPercent}% del valor de los productos, sin el envío, para procesar el encargo.</li>
+                                <li><strong>Saldo:</strong> el {balancePercent(policy)}% restante y el envío se pagan antes del despacho o, si coordinamos una entrega local y elegiste efectivo, al recibir. Podés abonar en cualquier momento desde <Link href={INFO_ROUTES.tracking}>Rastreo</Link>.</li>
                                 {payment.banks.length > 0 && <li><strong>Transferencia:</strong> a nuestras cuentas de {formatBankList(payment.banks)}, o por ACH desde otro banco de {SITE_CONFIG.country}.</li>}
                                 {payment.cardEnabled && <li><strong>Tarjeta:</strong> Visa y Mastercard, por el anticipo o el total, con autenticación 3D Secure. No guardamos el número ni el código de seguridad.</li>}
                                 <li><strong>Comprobante:</strong> si pagás por transferencia y no lo recibimos en {SERVICE_TIMES.proofDeadline}, podemos cancelar el pedido.</li>

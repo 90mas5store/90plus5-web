@@ -10,6 +10,7 @@ import {
     tokenizeDocument,
     stemSpanish,
     damerauLevenshtein,
+    typoDistance,
     maxTyposForLength,
     buildAdjacentCompounds,
     extractJoinedCompounds,
@@ -493,8 +494,8 @@ function matchTokenAgainstField(
         // Evitar emparejar números con palabras o números distintos
         if (/^\d+$/.test(qToken) || /^\d+$/.test(dt)) continue;
 
-        const dist = damerauLevenshtein(qToken, dt, maxDist);
-        if (dist <= maxDist) {
+        const dist = typoDistance(qToken, dt, maxDist);
+        if (dist !== null) {
             const quality = dist === 1 ? 0.72 : 0.56;
             if (!bestFuzzy || quality > bestFuzzy.quality) {
                 bestFuzzy = { quality, matchedWord: dt, isFuzzy: true, isExactOrStem: false };
@@ -563,8 +564,8 @@ function tokenExistsInCatalog(token: string, index: SearchIndex): { exists: bool
     const maxDist = maxTyposForLength(token.length);
     if (maxDist > 0 && !/^\d+$/.test(token)) {
         for (const v of index.vocabulary) {
-            if (v.length < 4 || /^\d+$/.test(v)) continue;
-            if (damerauLevenshtein(token, v, maxDist) <= maxDist) {
+            if (/^\d+$/.test(v)) continue;
+            if (typoDistance(token, v, maxDist) !== null) {
                 return { exists: true, bestMatch: v };
             }
         }

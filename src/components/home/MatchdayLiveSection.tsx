@@ -15,6 +15,7 @@ import { motion, AnimatePresence } from "@/lib/motion";
 import { BUSINESS_LOGIC } from "@/lib/constants";
 import { buttonClass } from "@/lib/ui/button";
 import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { isLiveMatch, sortMatches } from "@/lib/live-matches/matchQueue";
 import { formatLeadTime } from '@/lib/config/orderPolicy';
 
 const MatchCenterModal = dynamic(() => import("@/components/match/MatchCenterModal"), {
@@ -37,70 +38,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
     const toast = useToastMessage();
     const tabsContainerRef = useRef<HTMLDivElement>(null);
 
-    // Deduplicar partidos únicos
-    const activeEntries = useMemo(() => {
-        const rawEntries = Object.entries(liveMatches);
-        const uniqueMatchMap = new Map<string, [string, LiveMatchData]>();
-        for (const [id, match] of rawEntries) {
-            const fixtureKey = [match.homeTeam, match.awayTeam]
-                .map((t) => (t || "").toLowerCase().trim())
-                .sort()
-                .join(" vs ");
-
-            if (!uniqueMatchMap.has(fixtureKey)) {
-                uniqueMatchMap.set(fixtureKey, [id, match]);
-            }
-        }
-
-        return Array.from(uniqueMatchMap.values()).sort((a, b) => {
-            const matchA = a[1];
-            const matchB = b[1];
-
-            // 1. Prioridad de Estado: EN JUEGO (3) > PRÓXIMO (2) > FINALIZADO (1)
-            const getStatusScore = (m: LiveMatchData) => {
-                if (!m.isFinished && !m.isUpcoming) return 3; // En juego
-                if (m.isUpcoming) return 2;                    // Próximo a jugarse hoy
-                return 1;                                      // Finalizado
-            };
-
-            const scoreDiff = getStatusScore(matchB) - getStatusScore(matchA);
-            if (scoreDiff !== 0) return scoreDiff;
-
-            // 1.1 Si ambos están EN JUEGO: del que viene iniciando al que ya está por terminar (minuto menor a mayor)
-            const isLiveA = !matchA.isFinished && !matchA.isUpcoming;
-            const isLiveB = !matchB.isFinished && !matchB.isUpcoming;
-            if (isLiveA && isLiveB) {
-                const getMinute = (m: LiveMatchData) => {
-                    if (m.minute != null && !isNaN(m.minute)) return m.minute;
-                    if (m.isHalftime) return 45;
-                    if (m.displayClock) {
-                        const parsed = m.displayClock.match(/^(\d+)/);
-                        if (parsed) return parseInt(parsed[1], 10);
-                    }
-                    return 0;
-                };
-                const minA = getMinute(matchA);
-                const minB = getMinute(matchB);
-                if (minA !== minB) return minA - minB;
-            }
-
-            // 2. Si ambos son PRÓXIMOS: orden cronológico por hora (del más cercano a empezar al último del día)
-            if (matchA.isUpcoming && matchB.isUpcoming) {
-                const timeA = matchA.eventTimestamp || (matchA.rawDate ? new Date(matchA.rawDate).getTime() : 0);
-                const timeB = matchB.eventTimestamp || (matchB.rawDate ? new Date(matchB.rawDate).getTime() : 0);
-                if (timeA && timeB && timeA !== timeB) return timeA - timeB;
-            }
-
-            // 3. Si ambos son FINALIZADOS: por hora de finalización (el más recientemente finalizado primero)
-            if (matchA.isFinished && matchB.isFinished) {
-                const timeA = matchA.eventTimestamp || (matchA.rawDate ? new Date(matchA.rawDate).getTime() : 0);
-                const timeB = matchB.eventTimestamp || (matchB.rawDate ? new Date(matchB.rawDate).getTime() : 0);
-                if (timeA && timeB && timeA !== timeB) return timeB - timeA;
-            }
-
-            return 0;
-        });
-    }, [liveMatches]);
+    const activeEntries = useMemo(() => sortMatches(liveMatches), [liveMatches]);
 
     // Ajustar índice de forma segura si la cantidad de partidos cambia
     if (activeEntries.length > 0 && activeMatchIndex >= activeEntries.length) {
@@ -258,30 +196,30 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
         return null;
     }
 
-    const isLive = !currentMatch.isFinished && !currentMatch.isUpcoming;
+    const isLive = isLiveMatch(currentMatch);
     const homeName = translateTeamNameToSpanish(currentMatch.homeTeam);
     const awayName = translateTeamNameToSpanish(currentMatch.awayTeam);
     const homeShort = translateTeamShortName(homeName, currentMatch.homeShortTeam);
     const awayShort = translateTeamShortName(awayName, currentMatch.awayShortTeam);
-    const competitionName = currentMatch.leagueName || "Competición Oficial";
+    const competitionName = currentMatch.leagueName;
 
     return (
         <section
-            aria-label="Matchday Live"
+            aria-label="Partidos de hoy"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
             onTouchStart={() => setIsPaused(true)}
             onTouchEnd={() => {
                 setTimeout(() => setIsPaused(false), 6000);
             }}
-            className="py-8 sm:py-14 my-6 sm:my-8 border-y border-white/[0.08] bg-gradient-to-b from-[#0b0c11] via-[#0d0f18] to-[#0b0c11] relative overflow-hidden"
+            className="py-8 sm:py-14 my-6 sm:my-8 border-y border-white/[0.08] bg-[#0b0c11] relative overflow-hidden"
         >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
                 {/* Header de la sección */}
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-7">
                     <div>
                         <h2 className="text-xl sm:text-3xl font-black text-white tracking-tight">
-                            {isLive ? "Partidos en juego ahora" : "Partidos de hoy"}
+                            {isLive ? "Partidos en juego ahora" : currentMatch.isFinished ? "Resultados de hoy" : "Partidos de hoy"}
                         </h2>
                         <p className="text-white/75 text-xs sm:text-sm font-medium mt-0.5">
                             Marcador del partido y las camisetas de los dos equipos.
@@ -309,7 +247,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                             setIsPaused(true);
                                             setTimeout(() => setIsPaused(false), 8000);
                                         }}
-                                        className="relative px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors select-none"
+                                        className="relative min-h-9 px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors select-none"
                                     >
                                         {active && (
                                             <motion.div
@@ -342,14 +280,13 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                             className="w-full"
                         >
-                            {/* COMPETENCIA - Tipografía limpia sin píldora */}
-                            <div className="flex items-center justify-center gap-1.5 mb-3 sm:mb-4 text-white/80 text-xs font-semibold uppercase tracking-widest">
-                                <span>{competitionName}</span>
-                            </div>
+                            {competitionName && (
+                                <p className="mb-3 sm:mb-4 text-center text-xs font-semibold text-neutral-300">{competitionName}</p>
+                            )}
 
                             <div className="flex items-center justify-between gap-2 sm:gap-6">
                                 {/* EQUIPO LOCAL */}
-                                <div className="flex items-center gap-2 sm:gap-4 flex-1 justify-start min-w-0">
+                                <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-4 flex-1 sm:justify-start text-center sm:text-left min-w-0">
                                     <div className="w-10 h-10 sm:w-16 sm:h-16 flex items-center justify-center shrink-0">
                                         {currentMatch.homeLogo ? (
                                             <Image
@@ -364,7 +301,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                         )}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="text-xs sm:text-lg font-black text-white truncate sm:whitespace-normal">
+                                        <p className="text-sm sm:text-lg font-black leading-tight text-white">
                                             <span className="sm:hidden">{homeShort}</span>
                                             <span className="hidden sm:inline">{homeName}</span>
                                         </p>
@@ -397,7 +334,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                     {isLive && (
                                         <div className="flex items-center gap-1.5 text-xs font-bold text-red-400 mt-1 sm:mt-1.5">
                                             <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
-                                            <span>{currentMatch.displayClock || "En Vivo"}</span>
+                                            <span>{currentMatch.displayClock || "En vivo"}</span>
                                         </div>
                                     )}
                                     {currentMatch.isFinished && (
@@ -408,9 +345,9 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                 </div>
 
                                 {/* EQUIPO VISITANTE */}
-                                <div className="flex items-center gap-2 sm:gap-4 flex-1 justify-end text-right min-w-0">
+                                <div className="flex flex-col-reverse sm:flex-row items-center gap-1.5 sm:gap-4 flex-1 justify-end text-center sm:text-right min-w-0">
                                     <div className="min-w-0">
-                                        <p className="text-xs sm:text-lg font-black text-white truncate sm:whitespace-normal">
+                                        <p className="text-sm sm:text-lg font-black leading-tight text-white">
                                             <span className="sm:hidden">{awayShort}</span>
                                             <span className="hidden sm:inline">{awayName}</span>
                                         </p>
@@ -451,7 +388,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                             }}
                             className={buttonClass('secondary')}
                         >
-                            <span>Ver Estadísticas & Alineaciones</span>
+                            <span>Ver el partido</span>
                         </button>
                     </div>
                 </div>
@@ -491,10 +428,10 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                     <div className="border-t border-white/10 pt-5 sm:pt-7 text-center max-w-lg mx-auto space-y-3">
                         <div className="space-y-1">
                             <h4 className="text-xs sm:text-sm font-bold text-white">
-                                ¿Buscas la camiseta de {homeName} o {awayName}?
+                                ¿Buscás la camiseta de {homeName} o {awayName}?
                             </h4>
                             <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-                                Podemos traerte cualquier equipación de esta temporada o temporadas anteriores bajo pedido en {formatLeadTime(policy)}.
+                                Te traemos la actual o una de otra temporada, por encargo, en {formatLeadTime(policy)}.
                             </p>
                         </div>
                         <a
@@ -512,7 +449,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                             rel="noopener noreferrer"
                             className={buttonClass('primary')}
                         >
-                            <span>Cotizar esta camiseta por WhatsApp</span>
+                            <span>Cotizar por WhatsApp</span>
                         </a>
                     </div>
                 )}

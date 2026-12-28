@@ -664,7 +664,7 @@ export default function QuickSaleSheet({ isOpen, onClose, onSuccess }: QuickSale
                                                         setPayFull(false);
                                                         setPaidInput(
                                                             draftTotals.total > 0
-                                                                ? String(calcDeposit(draftTotals.total, policy))
+                                                                ? String(calcDeposit(draftTotals.total - parsedShipping, policy))
                                                                 : ''
                                                         );
                                                     }}

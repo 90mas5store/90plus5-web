@@ -20,7 +20,7 @@ export interface HomeStylesSettings {
 export const DEFAULT_HOME_STYLES_SETTINGS: HomeStylesSettings = {
     enabled: true,
     title: '¿Qué versión te conviene?',
-    subtitle: 'Cambian el corte, la tela y el escudo. Elige según cómo la vas a usar.',
+    subtitle: 'Cambian el corte, la tela y el escudo. Elegí según cómo la vas a usar.',
     card1: {
         id: 'jugador',
         title: 'Versión Jugador',

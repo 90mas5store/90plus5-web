@@ -99,6 +99,7 @@ export async function getFeaturedServer(): Promise<Product[]> {
         .from("products")
         .select(COMMON_PRODUCT_SELECT)
         .eq("active", true)
+        .is("deleted_at", null)
         .eq("featured", true)
         .order("sort_order", { ascending: true });
 
@@ -139,7 +140,8 @@ export async function getBestSellersServer(): Promise<Product[]> {
             .from("products")
             .select(COMMON_PRODUCT_SELECT)
             .in("id", topIds)
-            .eq("active", true);
+            .eq("active", true)
+            .is("deleted_at", null);
 
         if (error || !data) return [];
 
@@ -159,6 +161,7 @@ export async function getNewArrivalsServer(): Promise<Product[]> {
             .from("products")
             .select(COMMON_PRODUCT_SELECT)
             .eq("active", true)
+            .is("deleted_at", null)
             .order("created_at", { ascending: false })
             .limit(12);
 
@@ -177,6 +180,7 @@ export async function getOnSaleServer(): Promise<Product[]> {
             .from("products")
             .select(COMMON_PRODUCT_SELECT)
             .eq("active", true)
+            .is("deleted_at", null)
             .order("created_at", { ascending: false });
 
         if (error || !data) return [];
@@ -335,7 +339,8 @@ export async function getSpecialBannerCollectionServer(slug: string): Promise<{
             .from("products")
             .select(COMMON_PRODUCT_SELECT)
             .in("id", productIds)
-            .eq("active", true);
+            .eq("active", true)
+            .is("deleted_at", null);
 
         if (prodError || !rawProducts) {
             return {

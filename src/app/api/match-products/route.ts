@@ -91,7 +91,8 @@ export async function GET(req: NextRequest) {
           league_id
         )
       `)
-      .eq('active', true);
+      .eq('active', true)
+      .is('deleted_at', null);
 
     if (teamUuid && UUID_REGEX.test(teamUuid)) {
       productsQuery = productsQuery.eq('team_id', teamUuid);

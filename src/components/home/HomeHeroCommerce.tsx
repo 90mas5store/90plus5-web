@@ -340,32 +340,31 @@ export default function HomeHeroCommerce({
                 <>
                     <button
                         onClick={handlePrev}
-                        aria-label="Hero anterior"
+                        aria-label="Portada anterior"
                         className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 text-white items-center justify-center backdrop-blur-md transition-all active:scale-90"
                     >
                         <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
                         onClick={handleNext}
-                        aria-label="Hero siguiente"
+                        aria-label="Portada siguiente"
                         className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 border border-white/15 text-white items-center justify-center backdrop-blur-md transition-all active:scale-90"
                     >
                         <ChevronRight className="w-5 h-5" />
                     </button>
 
                     {/* Indicadores de diapositiva */}
-                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/10">
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center px-1.5 rounded-full bg-black/40 backdrop-blur-md">
                         {slides.map((s, idx) => (
                             <button
                                 key={s.id}
                                 onClick={() => setCurrentIndex(idx)}
-                                aria-label={`Slide ${idx + 1}`}
-                                className={`transition-all duration-300 rounded-full ${
-                                    idx === currentIndex
-                                        ? "w-6 h-1.5 bg-white shadow-sm"
-                                        : "w-1.5 h-1.5 bg-white/30 hover:bg-white/60"
-                                }`}
-                            />
+                                aria-label={`Ver portada ${idx + 1}`}
+                                aria-current={idx === currentIndex}
+                                className="flex h-6 min-w-6 items-center justify-center"
+                            >
+                                <span className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentIndex ? "w-5 bg-white" : "w-1.5 bg-white/50"}`} />
+                            </button>
                         ))}
                     </div>
                 </>

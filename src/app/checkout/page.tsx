@@ -7,8 +7,8 @@ import { ArrowLeft, ShoppingBag, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from '@/lib/motion';
 import { useCart } from '@/context/CartContext';
 import useToastMessage from '@/hooks/useToastMessage';
-import { calcDeposit, calcShippingCost } from '@/lib/config/orderPolicy';
-import type { PaymentMethodConfig, BankAccountRecord } from '@/lib/config/banks';
+import { quoteOrder, calcShippingCost } from '@/lib/config/orderPolicy';
+import type { PaymentMethodConfig } from '@/lib/config/banks';
 import { CreateOrderPayload, ToastHook } from '@/types/checkout';
 import { useCheckoutForm } from '@/hooks/useCheckoutForm';
 import { useDiscountCoupon } from '@/hooks/useDiscountCoupon';
@@ -90,7 +90,7 @@ export default function CheckoutPage() {
     const [metodoPago, setMetodoPago] = useState('');
     const [paymentType, setPaymentType] = useState<'deposit' | 'full'>('deposit');
     const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>([]);
-    const [bankAccounts, setBankAccounts] = useState<BankAccountRecord[]>([]);
+    const [banks, setBanks] = useState<string[]>([]);
     const [paymentsLoaded, setPaymentsLoaded] = useState(false);
     const [aceptoTerminos, setAceptoTerminos] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -154,9 +154,7 @@ export default function CheckoutPage() {
                         if (data.methods && Array.isArray(data.methods)) {
                             setPaymentMethods(filterMethods(data.methods));
                         }
-                        if (data.bankAccounts && Array.isArray(data.bankAccounts)) {
-                            setBankAccounts([...data.bankAccounts].sort((a, b) => (a.orden || 99) - (b.orden || 99)));
-                        }
+                        if (Array.isArray(data.banks)) setBanks(data.banks);
                     }
                 }
             } catch {
@@ -211,9 +209,7 @@ export default function CheckoutPage() {
 
     const shippingCost = calcShippingCost(formData.departamento, formData.municipio, policy);
     const discountAmount = discountState?.amount ?? 0;
-    const discountedSubtotal = total - discountAmount;
-    const orderTotal = discountedSubtotal + shippingCost;
-    const anticipo = calcDeposit(orderTotal, policy);
+    const { total: orderTotal, deposit: anticipo } = quoteOrder({ subtotal: total, discount: discountAmount, shipping: shippingCost }, policy);
 
     const selectedMethod = paymentMethods.find((m) => (m.code || m.id) === metodoPago);
     const isCardPayment = isCardGatewayEnabled && (metodoPago === 'tarjeta' || selectedMethod?.type === 'tarjeta');
@@ -299,7 +295,7 @@ export default function CheckoutPage() {
     const handleN1co3DSCancel = useCallback(() => {
         setN1co3DSState(null);
         setIsFinalizing3DS(false);
-        toastMsg.warning('Verificación cancelada. Puedes intentarlo nuevamente.');
+        toastMsg.warning('Verificación cancelada. Podés intentarlo nuevamente.');
     }, [toastMsg]);
 
     // Validación de secciones
@@ -408,7 +404,7 @@ export default function CheckoutPage() {
             if (Object.keys(cErrors).length > 0) {
                 setCardErrors(cErrors);
                 goToStep('payment');
-                toastMsg.error('Verifica los datos de tu tarjeta antes de continuar');
+                toastMsg.error('Verificá los datos de tu tarjeta antes de continuar');
                 return;
             }
         }
@@ -524,7 +520,7 @@ export default function CheckoutPage() {
             router.push(confirmationPath(result.order_number));
         } catch (error: unknown) {
             console.error('Checkout error:', error);
-            toastMsg.error((error as Error).message || 'Error al procesar el pedido. Intenta nuevamente.');
+            toastMsg.error((error as Error).message || 'Error al procesar el pedido. Intentá nuevamente.');
         } finally {
             setIsSubmitting(false);
             submitLock.current = false;
@@ -651,7 +647,7 @@ export default function CheckoutPage() {
                                                 </span>
                                             </div>
                                             <div className="flex justify-between font-bold text-white">
-                                                <span>{isCardPayment && paymentType === 'full' ? 'Total hoy' : `Anticipo hoy (${policy.depositPercent}%)`}</span>
+                                                <span>{isCardPayment && paymentType === 'full' ? 'Total hoy' : `Anticipo hoy (${policy.depositPercent}%, sin envío)`}</span>
                                                 <span className="font-mono">
                                                     L {chargeAmount.toLocaleString('es-HN', { minimumFractionDigits: 2 })}
                                                 </span>
@@ -705,7 +701,7 @@ export default function CheckoutPage() {
                             setMetodoPago={setMetodoPago}
                             paymentMethods={paymentMethods}
                             paymentsLoaded={paymentsLoaded}
-                            bankAccounts={bankAccounts}
+                            banks={banks}
                             paymentType={paymentType}
                             setPaymentType={setPaymentType}
                             depositAmount={anticipo}

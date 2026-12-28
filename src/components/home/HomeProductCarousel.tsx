@@ -73,7 +73,7 @@ export default function HomeProductCarousel({
                     </h2>
                     <p className="text-white/80 text-xs sm:text-sm font-medium mt-1">
                         {activeTab === "destacados"
-                            ? "Modelos que elegimos del catálogo. Entra a uno para escoger versión, talla y dorsal."
+                            ? "Modelos que elegimos del catálogo. Entrá a uno para escoger versión, talla y dorsal."
                             : "Ordenados por la cantidad de pedidos que han recibido."}
                     </p>
                 </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import Image from 'next/image';
 import { motion, AnimatePresence } from '@/lib/motion';
 import {
     CreditCard,
@@ -9,12 +8,11 @@ import {
     ExternalLink,
     DollarSign,
     Lock,
-    Copy,
     Check,
 } from 'lucide-react';
-import { PaymentMethodConfig, BankAccountRecord } from '@/lib/config/banks';
+import { PaymentMethodConfig } from '@/lib/config/banks';
 import { fillPolicyVariables } from '@/lib/config/orderPolicy';
-import { NO_BANK_ACCOUNTS_MESSAGE } from '@/lib/config/paymentCopy';
+import { NO_BANK_ACCOUNTS_MESSAGE, formatBankList } from '@/lib/config/paymentCopy';
 import TermsCheckbox from './TermsCheckbox';
 import PaymentTypeSelector from './PaymentTypeSelector';
 import N1coCardForm, {
@@ -22,7 +20,7 @@ import N1coCardForm, {
     type N1coCardFormErrors,
 } from './N1coCardForm';
 import { CardBrandLogos } from './CardBrandLogos';
-import { buttonClass } from '@/lib/ui/button';
+import { formatPrice } from '@/lib/products/price';
 import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
 interface PaymentMethodSectionProps {
@@ -31,7 +29,8 @@ interface PaymentMethodSectionProps {
     paymentMethods: PaymentMethodConfig[];
     /** Ya respondió el admin (aunque no haya métodos). */
     paymentsLoaded: boolean;
-    bankAccounts: BankAccountRecord[];
+    /** Bancos con cuenta activa. */
+    banks: string[];
     paymentType?: 'deposit' | 'full';
     setPaymentType?: (type: 'deposit' | 'full') => void;
     depositAmount?: number;
@@ -51,7 +50,7 @@ export default function PaymentMethodSection({
     setMetodoPago,
     paymentMethods,
     paymentsLoaded,
-    bankAccounts,
+    banks,
     paymentType = 'deposit',
     setPaymentType,
     depositAmount = 0,
@@ -66,16 +65,7 @@ export default function PaymentMethodSection({
     onToggle,
 }: PaymentMethodSectionProps) {
     const policy = useOrderPolicy();
-    const [copiedAccountId, setCopiedAccountId] = useState<string | null>(null);
     const optionRefs = useRef<Record<string, HTMLDivElement | null>>({});
-
-    const handleCopyNumber = (accountNumber: string, id: string) => {
-        if (typeof navigator !== 'undefined' && navigator.clipboard) {
-            navigator.clipboard.writeText(accountNumber);
-            setCopiedAccountId(id);
-            setTimeout(() => setCopiedAccountId(null), 2000);
-        }
-    };
 
     const isN1coEnabled = process.env.NEXT_PUBLIC_ENABLE_N1CO === 'true';
     const isCardGatewayEnabled = isN1coEnabled || process.env.NEXT_PUBLIC_ENABLE_PIXELPAY === 'true';
@@ -168,7 +158,7 @@ export default function PaymentMethodSection({
                             {visibleMethods.length === 0 && (
                                 <p role="status" className="px-4 sm:px-6 py-5 text-sm text-zinc-300">
                                     {paymentsLoaded
-                                        ? 'No pudimos cargar las formas de pago. Recarga la página o escríbenos por WhatsApp.'
+                                        ? 'No pudimos cargar las formas de pago. Recargá la página o escribinos por WhatsApp.'
                                         : 'Cargando formas de pago...'}
                                 </p>
                             )}
@@ -302,70 +292,10 @@ export default function PaymentMethodSection({
                                                 >
                                                     <div className="px-4 sm:px-6 pb-5 pt-1 space-y-2.5">
                                                         <p className="text-xs text-zinc-400">
-                                                            {bankAccounts.length > 0
-                                                                ? `Transfiere el ${policy.depositPercent}% de anticipo a cualquiera de nuestras cuentas y sube tu comprobante al confirmar${isCashOption ? '. El saldo lo pagas en efectivo al recibir' : ''}:`
+                                                            {banks.length > 0
+                                                                ? `Transferís L ${formatPrice(depositAmount)} de anticipo. Tenemos cuenta en ${formatBankList(banks)}: al confirmar te mostramos los números y subís el comprobante.${isCashOption ? ' El saldo lo pagás en efectivo al recibir.' : ''}`
                                                                 : NO_BANK_ACCOUNTS_MESSAGE}
                                                         </p>
-
-                                                        <div className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
-                                                            {bankAccounts
-                                                                .filter((b) => b.activo)
-                                                                .map((bank) => {
-                                                                    const isCopied = copiedAccountId === bank.id;
-                                                                    return (
-                                                                        <div
-                                                                            key={bank.id}
-                                                                            className="py-3 first:pt-2.5 last:pb-0 flex items-center justify-between gap-3"
-                                                                        >
-                                                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                                                {bank.logo && (
-                                                                                    <div className="relative w-7 h-7 rounded-lg bg-white p-1 shrink-0 overflow-hidden">
-                                                                                        <Image
-                                                                                            src={bank.logo}
-                                                                                            alt={bank.banco}
-                                                                                            fill
-                                                                                            sizes="28px"
-                                                                                            className="object-contain p-0.5"
-                                                                                        />
-                                                                                    </div>
-                                                                                )}
-                                                                                <div className="min-w-0">
-                                                                                    <p className="text-xs font-bold text-white truncate">
-                                                                                        {bank.banco}{' '}
-                                                                                        <span className="text-zinc-400 font-normal">
-                                                                                            · {bank.tipo}
-                                                                                        </span>
-                                                                                    </p>
-                                                                                    <p className="text-sm font-mono font-black text-white select-all mt-0.5">
-                                                                                        {bank.numero}
-                                                                                    </p>
-                                                                                    <p className="text-xs text-zinc-400 truncate">
-                                                                                        {bank.titular}
-                                                                                    </p>
-                                                                                </div>
-                                                                            </div>
-
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => handleCopyNumber(bank.numero, bank.id)}
-                                                                                className={buttonClass('secondary', 'sm', 'shrink-0')}
-                                                                            >
-                                                                                {isCopied ? (
-                                                                                    <>
-                                                                                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                                                                        <span className="text-emerald-400">Listo</span>
-                                                                                    </>
-                                                                                ) : (
-                                                                                    <>
-                                                                                        <Copy className="w-3.5 h-3.5" />
-                                                                                        <span>Copiar</span>
-                                                                                    </>
-                                                                                )}
-                                                                            </button>
-                                                                        </div>
-                                                                    );
-                                                                })}
-                                                        </div>
                                                     </div>
                                                 </motion.div>
                                             )}
