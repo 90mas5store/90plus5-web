@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback, Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { m as motion, AnimatePresence, useReducedMotion } from "@/lib/motion";
 import { AlertCircle, Search, ArrowLeft } from "lucide-react";
 import type { HelpItem } from "@/lib/config/helpCenter";
+import { INFO_ROUTES } from "@/lib/config/routes";
 import type { TrackingOrder } from "@/components/rastreo/TrackingTypes";
 import TrackingSearchBar from "@/components/rastreo/TrackingSearchBar";
 import TrackingHeroStatus from "@/components/rastreo/TrackingHeroStatus";
@@ -100,6 +102,12 @@ function TrackingContent({ helpItems }: { helpItems: HelpItem[] }) {
                         onSearch={fetchOrder}
                         loading={loading}
                     />
+                    <p className="mt-4 text-center text-sm text-neutral-400">
+                        ¿No tenés el código?{" "}
+                        <Link href={INFO_ROUTES.orders} className="font-semibold text-white underline decoration-white/40 underline-offset-4">
+                            Entrá a tus pedidos con tu correo
+                        </Link>
+                    </p>
                 </>
             )}
 

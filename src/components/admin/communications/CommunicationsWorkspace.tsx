@@ -16,6 +16,7 @@ import {
     type EmailCampaignSummary,
     type UnsubscribeRow,
 } from '@/lib/communications/types';
+import AutomaticAlertsTab from './AutomaticAlertsTab';
 import AudienceSelector from './AudienceSelector';
 import MessageComposer from './MessageComposer';
 import EmailPreviewCard from './EmailPreviewCard';
@@ -23,7 +24,7 @@ import CampaignHistoryList from './CampaignHistoryList';
 import UnsubscribesManager from './UnsubscribesManager';
 import FluidSegmentedControl from './FluidSegmentedControl';
 
-type WorkspaceTab = 'compose' | 'history' | 'unsubscribes';
+type WorkspaceTab = 'compose' | 'alerts' | 'history' | 'unsubscribes';
 
 const INITIAL_PRESET = COMMUNICATION_PRESETS.delay_apology;
 
@@ -313,6 +314,7 @@ export default function CommunicationsWorkspace() {
                 onChange={setActiveTab}
                 options={[
                     { value: 'compose', label: 'Redactar envío' },
+                    { value: 'alerts', label: 'Avisos automáticos' },
                     { value: 'history', label: `Historial (${campaigns.length})` },
                     { value: 'unsubscribes', label: `Bajas (${unsubscribedCount})` },
                 ]}
@@ -374,6 +376,12 @@ export default function CommunicationsWorkspace() {
                                 onRequestSendCampaign={() => setConfirmOpen(true)}
                             />
                         </div>
+                    </motion.div>
+                )}
+
+                {activeTab === 'alerts' && (
+                    <motion.div key="tab-alerts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}>
+                        <AutomaticAlertsTab />
                     </motion.div>
                 )}
 

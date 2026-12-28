@@ -12,6 +12,7 @@ import type { PaymentMethodConfig, BankAccountRecord } from '@/lib/config/banks'
 import { CreateOrderPayload, ToastHook } from '@/types/checkout';
 import { useCheckoutForm } from '@/hooks/useCheckoutForm';
 import { useDiscountCoupon } from '@/hooks/useDiscountCoupon';
+import { useCartReminder } from '@/hooks/useCartReminder';
 import EmptyCartState from '@/components/checkout/EmptyCartState';
 import PersonalInfoSection from '@/components/checkout/PersonalInfoSection';
 import ShippingDetailsSection from '@/components/checkout/ShippingDetailsSection';
@@ -32,6 +33,7 @@ import { buildCartHelpMessage, describeCartItem, formatCartSize } from '@/lib/ca
 import { formatPrice } from '@/lib/products/price';
 import { getWhatsappLink } from '@/lib/whatsapp';
 import { useBackNavigation } from '@/hooks/useBackNavigation';
+import CheckField from '@/components/checkout/CheckField';
 import CouponField from '@/components/checkout/CouponField';
 import { useOrderPolicy } from '@/context/OrderPolicyContext';
 
@@ -82,6 +84,8 @@ export default function CheckoutPage() {
         applyDiscount,
         removeDiscount,
     } = useDiscountCoupon();
+
+    const cartReminder = useCartReminder(formData.correo, items);
 
     const [metodoPago, setMetodoPago] = useState('');
     const [paymentType, setPaymentType] = useState<'deposit' | 'full'>('deposit');
@@ -672,7 +676,13 @@ export default function CheckoutPage() {
                             isOpen={activeStep === 'contact'}
                             onToggle={() => setActiveStep((prev) => (prev === 'contact' ? 'shipping' : 'contact'))}
                             onContinue={() => goToStep('shipping')}
-                        />
+                        >
+                            {cartReminder.available && (
+                                <CheckField checked={cartReminder.accepted} onChange={cartReminder.change}>
+                                    Si no termino, mandame un recordatorio por correo con mi carrito. Es uno solo.
+                                </CheckField>
+                            )}
+                        </PersonalInfoSection>
 
                         {/* Paso 2: Lugar de Entrega */}
                         <ShippingDetailsSection

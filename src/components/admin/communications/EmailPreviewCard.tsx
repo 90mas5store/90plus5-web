@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Send, FlaskConical, Loader2, AlertTriangle } from 'lucide-react';
 import { renderCommunicationHtml } from '@/lib/communications/templates';
+import EmailFrame from './EmailFrame';
 import {
     RESEND_DAILY_QUOTA_REFERENCE,
     type CommunicationComposePayload,
@@ -82,14 +83,7 @@ export default function EmailPreviewCard({
             </div>
 
             {/* Vista previa aislada del HTML real */}
-            <div className="rounded-2xl overflow-hidden border border-white/[0.08] bg-[#07080a]">
-                <iframe
-                    title="Vista previa del correo"
-                    srcDoc={preview.html}
-                    sandbox=""
-                    className="w-full h-[460px] sm:h-[520px] bg-[#07080a] block"
-                />
-            </div>
+            <EmailFrame html={preview.html} />
 
             {/* Envío de prueba */}
             <div className="pt-2 space-y-2">

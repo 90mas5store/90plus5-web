@@ -44,6 +44,8 @@ interface CatalogoContentProps {
     initialPage?: number;
     /** Textos de versiones que se editan en el admin */
     productDetails: ProductDetailsSettings;
+    /** Formulario para pedir avisos por correo, si están encendidos en el admin. */
+    alertSignup?: React.ReactNode;
     topSellerIds?: string[];
     rankedIds?: string[];
     /** Texto de la página limpia (solo en /camisetas, /ligas, /categorias, /marcas) */
@@ -60,6 +62,7 @@ export default function CatalogoContent({
     initialFacets = null,
     initialPage = 1,
     productDetails,
+    alertSignup,
     topSellerIds = [],
     rankedIds,
     seoContent = null,
@@ -527,6 +530,8 @@ export default function CatalogoContent({
                 previousHref={firstPage > 1 ? pageHref(firstPage - 1) : null}
                 nextHref={pageHref(lastPage + 1)}
             />
+
+            {alertSignup}
 
             {/* 6. TEXTO DE LA PÁGINA (equipo/liga/categoría/marca): contexto para el cliente y para Google */}
             {seoContent && <CatalogSeoIntro content={seoContent} />}

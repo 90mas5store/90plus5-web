@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { INFO_ROUTES } from '@/lib/config/routes';
 import { EMAIL_SITE_URL } from '@/lib/config/site';
 
 function getSigningSecret(): string {
@@ -49,5 +50,5 @@ export function buildUnsubscribeUrl(email: string, campaignId?: string | null): 
     if (campaignId) {
         params.set('c', campaignId);
     }
-    return `${EMAIL_SITE_URL}/desuscribir?${params.toString()}`;
+    return `${EMAIL_SITE_URL}${INFO_ROUTES.unsubscribe}?${params.toString()}`;
 }

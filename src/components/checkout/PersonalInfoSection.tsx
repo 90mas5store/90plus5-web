@@ -13,6 +13,8 @@ interface PersonalInfoSectionProps {
     isOpen: boolean;
     onToggle: () => void;
     onContinue?: () => void;
+    /** Va entre los datos y el botón (ej. permiso para el recordatorio). */
+    children?: React.ReactNode;
 }
 
 export default function PersonalInfoSection({
@@ -23,6 +25,7 @@ export default function PersonalInfoSection({
     isOpen,
     onToggle,
     onContinue,
+    children,
 }: PersonalInfoSectionProps) {
     const isComplete = Boolean(
         formData.nombre.trim() &&
@@ -186,6 +189,8 @@ export default function PersonalInfoSection({
                                     </div>
                                 </div>
                             </div>
+
+                            {children}
 
                             {onContinue && (
                                 <div className="pt-1 flex justify-end">
