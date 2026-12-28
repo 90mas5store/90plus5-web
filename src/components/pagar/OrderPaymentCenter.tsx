@@ -189,7 +189,7 @@ export default function OrderPaymentCenter({
             toast.error(
                 selectedAmount < minCardAllowed
                     ? `El abono mínimo con tarjeta es ${formatL(minCardAllowed)}`
-                    : `Ingresa un monto entre ${formatL(minCardAllowed)} y ${formatL(remainingBalance)}`
+                    : `Ingresá un monto entre ${formatL(minCardAllowed)} y ${formatL(remainingBalance)}`
             );
             return;
         }
@@ -197,7 +197,7 @@ export default function OrderPaymentCenter({
         const cErrors = validateN1coCardForm(cardData);
         if (Object.keys(cErrors).length > 0) {
             setCardErrors(cErrors);
-            toast.error('Revisa los datos de tu tarjeta');
+            toast.error('Revisá los datos de tu tarjeta');
             return;
         }
 
@@ -286,13 +286,13 @@ export default function OrderPaymentCenter({
     const handle3DSCancel = useCallback(() => {
         setChallenge3DS(null);
         setFinalizing3DS(false);
-        toast('Verificación cancelada. Puedes intentarlo de nuevo.');
+        toast('Verificación cancelada. Podés intentarlo de nuevo.');
     }, []);
 
     // Handlers comprobante transferencia
     const handleProofFile = useCallback((file: File) => {
         if (!ALLOWED_PROOF_TYPES.includes(file.type)) {
-            toast.error('Formato no permitido. Usa JPG, PNG o WEBP.');
+            toast.error('Formato no permitido. Usá JPG, PNG o WEBP.');
             return;
         }
         if (file.size > MAX_PROOF_MB * 1024 * 1024) {
@@ -307,7 +307,7 @@ export default function OrderPaymentCenter({
         e.preventDefault();
         if (!proofFile || proofUploading) return;
         if (!isAmountValid) {
-            toast.error(`Ingresa un monto válido (máximo ${formatL(remainingBalance)})`);
+            toast.error(`Ingresá un monto válido (máximo ${formatL(remainingBalance)})`);
             return;
         }
 
@@ -432,7 +432,7 @@ export default function OrderPaymentCenter({
                                 </div>
 
                                 {pendingProofCount > 0 && !isFullyPaid && (
-                                    <p className="text-[11px] text-amber-300/90 pt-1">
+                                    <p className="text-xs text-amber-300/90 pt-1">
                                         Tienes {pendingProofCount}{' '}
                                         {pendingProofCount === 1 ? 'comprobante' : 'comprobantes'} de transferencia en verificación. Plazo de revisión: {SERVICE_TIMES.proofReview}.
                                     </p>
@@ -442,7 +442,7 @@ export default function OrderPaymentCenter({
                             {/* Artículos del pedido (resumen compacto en flujo limpio) */}
                             {items.length > 0 && (
                                 <div className="mt-5 pt-4 border-t border-white/[0.06] space-y-2">
-                                    <span className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                                    <span className="block text-xs font-bold uppercase tracking-wider text-neutral-400">
                                         Resumen del pedido
                                     </span>
                                     <div className="divide-y divide-white/[0.06]">
@@ -451,7 +451,7 @@ export default function OrderPaymentCenter({
                                                 <span className="text-neutral-200 font-medium truncate">
                                                     {item.label}
                                                     {item.size && (
-                                                        <span className="text-neutral-500"> · Talla {item.size}</span>
+                                                        <span className="text-neutral-400"> · Talla {item.size}</span>
                                                     )}
                                                 </span>
                                                 <span className="font-mono text-neutral-400 shrink-0">
@@ -473,7 +473,7 @@ export default function OrderPaymentCenter({
                                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-400 hover:text-emerald-400 transition-colors"
                             >
                                 <MessageCircle className="w-3.5 h-3.5" />
-                                <span>¿Tienes dudas con tu pago? Escribir por WhatsApp</span>
+                                <span>¿Tenés dudas con tu pago? Escribir por WhatsApp</span>
                             </a>
                         </div>
                     </div>
@@ -558,9 +558,9 @@ export default function OrderPaymentCenter({
                                     <ShieldCheck className="w-6 h-6" />
                                 </div>
                                 <div className="space-y-1">
-                                    <h2 className="text-lg font-black text-white">No tienes pagos pendientes</h2>
+                                    <h2 className="text-lg font-black text-white">No tenés pagos pendientes</h2>
                                     <p className="text-xs sm:text-sm text-neutral-400">
-                                        Tu pedido está 100% saldado y saldrá directo hacia ti en cuanto esté listo.
+                                        Tu pedido está 100% saldado y va hacia vos en cuanto esté listo.
                                     </p>
                                 </div>
                                 <Link
@@ -575,8 +575,8 @@ export default function OrderPaymentCenter({
                             <section className="rounded-2xl sm:rounded-3xl bg-[#0a0c10]/85 border border-white/[0.08] p-5 sm:p-6 backdrop-blur-xl relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent space-y-5">
                         {/* 1. Monto a pagar hoy (Saldar todo o Abono parcial) */}
                         <div className="space-y-3">
-                            <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                                ¿Cuánto deseas pagar hoy?
+                            <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400">
+                                ¿Cuánto querés pagar hoy?
                             </label>
 
                             <div className={`grid gap-1.5 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] ${showDepositPreset ? 'grid-cols-3' : 'grid-cols-2'}`}>
@@ -640,10 +640,10 @@ export default function OrderPaymentCenter({
                                             placeholder={remainingBalance.toFixed(2)}
                                             value={customAmountStr}
                                             onChange={(e) => setCustomAmountStr(e.target.value)}
-                                            className="w-full bg-black/50 border border-white/[0.1] rounded-xl pl-9 pr-4 py-3 text-xl font-black font-mono text-white placeholder:text-neutral-600 outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all"
+                                            className="w-full bg-black/50 border border-white/[0.1] rounded-xl pl-9 pr-4 py-3 text-xl font-black font-mono text-white placeholder:text-neutral-400 outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all"
                                         />
                                     </div>
-                                    <div className="flex items-center justify-between text-[11px] text-neutral-400">
+                                    <div className="flex items-center justify-between text-xs text-neutral-400">
                                         <span>
                                             {activeTab === 'card' ? `Mínimo ${formatL(minCardAllowed)} · ` : ''}
                                             Máximo {formatL(remainingBalance)}
@@ -715,7 +715,7 @@ export default function OrderPaymentCenter({
                                                 <span>
                                                     {isAmountValid
                                                         ? `Pagar ${formatL(selectedAmount)} con Tarjeta`
-                                                        : 'Ingresa un monto válido'}
+                                                        : 'Ingresá un monto válido'}
                                                 </span>
                                             </>
                                         )}
@@ -729,14 +729,14 @@ export default function OrderPaymentCenter({
                                     {/* Cuentas oficiales */}
                                     <div className="space-y-2.5">
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                                            <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
                                                 Cuentas bancarias oficiales
                                             </span>
                                             {isAmountValid && (
                                                 <button
                                                     type="button"
                                                     onClick={() => handleCopy(selectedAmount.toFixed(2), 'monto', 'Monto')}
-                                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-300 hover:text-white cursor-pointer"
+                                                    className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-300 hover:text-white cursor-pointer"
                                                 >
                                                     {copiedKey === 'monto' ? (
                                                         <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -783,7 +783,7 @@ export default function OrderPaymentCenter({
                                                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                                                                     )}
                                                                 </p>
-                                                                <p className="text-[11px] text-neutral-400 truncate">
+                                                                <p className="text-xs text-neutral-400 truncate">
                                                                     {bank.tipo} · {bank.titular}
                                                                 </p>
                                                                 <p className="font-mono text-sm font-black text-white tracking-wide mt-0.5 select-all">
@@ -821,8 +821,8 @@ export default function OrderPaymentCenter({
 
                                     {/* Subir comprobante */}
                                     <div className="space-y-2.5">
-                                        <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                                            Adjunta tu comprobante de transferencia
+                                        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400">
+                                            Adjuntá tu comprobante de transferencia
                                         </label>
 
                                         <div
@@ -871,9 +871,9 @@ export default function OrderPaymentCenter({
                                                         <ImageIcon className="w-5 h-5" />
                                                     </div>
                                                     <p className="text-xs sm:text-sm font-bold text-white">
-                                                        Toca para subir captura o foto
+                                                        Tocá para subir captura o foto
                                                     </p>
-                                                    <p className="text-[11px] text-neutral-500">
+                                                    <p className="text-xs text-neutral-400">
                                                         JPG, PNG o WEBP · Máx. {MAX_PROOF_MB} MB
                                                     </p>
                                                 </button>
@@ -908,7 +908,7 @@ export default function OrderPaymentCenter({
                                                 <span>
                                                     {isAmountValid
                                                         ? `Enviar comprobante (${formatL(selectedAmount)})`
-                                                        : 'Ingresa un monto válido'}
+                                                        : 'Ingresá un monto válido'}
                                                 </span>
                                             </>
                                         )}
@@ -930,7 +930,7 @@ export default function OrderPaymentCenter({
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-400 hover:text-emerald-400 transition-colors"
                     >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        <span>¿Tienes dudas con tu pago? Escribir por WhatsApp</span>
+                        <span>¿Tenés dudas con tu pago? Escribir por WhatsApp</span>
                     </a>
                 </div>
             </div>

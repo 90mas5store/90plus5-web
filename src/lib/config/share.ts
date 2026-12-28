@@ -16,5 +16,3 @@ export const PRODUCT_SHARE_MESSAGE = `Encontré esto en ${SITE_CONFIG.nameShort}
 
 /** Cupón de día de partido. El porcentaje y su vigencia salen de la base de datos. */
 export const MATCH_PROMO_CODE = 'MATCHDAY';
-
-export const formatDiscountLabel = (discountPct: number) => `${discountPct}% OFF`;

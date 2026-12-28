@@ -124,7 +124,7 @@ export default function ProductColorwaySelector({
     if (colorName) {
         return (
             <div className="flex items-center justify-between text-xs py-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-white/50">
+                <span className="text-xs font-bold uppercase tracking-wider text-white/50">
                     Color
                 </span>
                 <span className="font-semibold text-white/90 flex items-center gap-2">

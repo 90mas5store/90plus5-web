@@ -18,6 +18,7 @@ import { getWhatsappLink } from '@/lib/whatsapp';
 const HELP_LINKS = [
     { label: 'Preguntas frecuentes', href: INFO_ROUTES.help },
     { label: 'Rastrear pedido', href: INFO_ROUTES.tracking },
+    { label: 'Mis pedidos', href: INFO_ROUTES.orders },
     { label: 'Envíos', href: INFO_ROUTES.shipping },
     { label: 'Cambios y reclamos', href: INFO_ROUTES.exchanges },
     { label: 'Contacto', href: INFO_ROUTES.contact },

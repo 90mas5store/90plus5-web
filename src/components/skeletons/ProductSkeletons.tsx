@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from '@/lib/motion';
 import { memo } from 'react';
 
 interface ProductGridSkeletonProps {
@@ -8,33 +7,15 @@ interface ProductGridSkeletonProps {
     gridCols?: string;
 }
 
+/** Mismas medidas que ProductCard: foto 4/5 y los datos debajo. */
 function ProductCardSkeleton() {
     return (
-        <div className="relative bg-[#0b0c10]/95 rounded-[1.6rem] md:rounded-[1.9rem] overflow-hidden border border-white/[0.08] aspect-[4/5]">
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none" />
-
-            {/* Fondo shimmer */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#11131a] via-[#0c0e14] to-[#08090c]">
-                <motion.div
-                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent"
-                    animate={{ x: ['-100%', '100%'] }}
-                    transition={{ duration: 1.6, repeat: Infinity, ease: 'linear' }}
-                />
-            </div>
-
-            {/* Escudo / Logo en la posición exacta de ProductCard (top-3.5 left-3.5 w-7 h-7 sm:w-8 sm:h-8) */}
-            <div className="absolute top-3.5 left-3.5 z-10">
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/[0.07]" />
-            </div>
-
-            {/* Contenido inferior coincidiendo con ProductCard (p-3 sm:p-4) */}
-            <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 space-y-1.5">
-                <div className="h-4 sm:h-5 bg-white/10 rounded-md w-2/3" />
-                <div className="h-3 bg-white/[0.06] rounded w-1/2" />
-                <div className="pt-2 flex items-center justify-between gap-2">
-                    <div className="h-6 sm:h-7 bg-white/[0.08] rounded-full w-20 border border-white/10" />
-                    <div className="h-6 sm:h-7 bg-white/[0.05] rounded-full w-24 sm:hidden" />
-                </div>
+        <div className="motion-safe:animate-pulse">
+            <div className="aspect-[4/5] rounded-2xl bg-white/[0.06]" />
+            <div className="space-y-2 px-0.5 pt-3">
+                <div className="h-4 w-2/3 rounded bg-white/10" />
+                <div className="h-3 w-1/2 rounded bg-white/[0.06]" />
+                <div className="h-4 w-1/3 rounded bg-white/[0.08]" />
             </div>
         </div>
     );

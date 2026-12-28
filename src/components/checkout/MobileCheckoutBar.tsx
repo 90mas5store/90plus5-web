@@ -34,7 +34,7 @@ export default function MobileCheckoutBar({
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#07080a]/95 backdrop-blur-2xl border-t border-white/10 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             <div className="flex items-center gap-4">
                 <div className="shrink-0">
-                    <p className="text-[11px] text-zinc-300">
+                    <p className="text-xs text-zinc-300">
                         Hoy pagás{isFullPayment ? ' el total' : ` (${policy.depositPercent}%)`}
                     </p>
                     <p className="text-lg font-black tabular-nums text-white leading-tight">L {formatPrice(chargeAmount)}</p>

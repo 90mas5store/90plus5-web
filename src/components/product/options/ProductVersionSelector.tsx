@@ -357,7 +357,7 @@ export default function ProductVersionSelector({
                                 </div>
 
                                 {!isShoe && (
-                                    <div className="relative z-10 flex items-center gap-1.5 mt-1.5 text-[10.5px] leading-tight">
+                                    <div className="relative z-10 flex items-center gap-1.5 mt-1.5 text-xs leading-tight">
                                         <Icon
                                             className={`w-3 h-3 shrink-0 ${
                                                 isSelected ? activeIconClass : inactiveIconClass
@@ -367,7 +367,7 @@ export default function ProductVersionSelector({
                                             className={`truncate ${
                                                 isSelected
                                                     ? 'text-black/65 font-semibold'
-                                                    : 'text-white/45 font-medium'
+                                                    : 'text-white/60 font-medium'
                                             }`}
                                         >
                                             {tag}

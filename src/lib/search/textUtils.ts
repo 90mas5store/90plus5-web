@@ -14,6 +14,19 @@ export const SPANISH_STOPWORDS = new Set([
     'lo', 'le', 'se', 'es', 'son',
 ]);
 
+/** Todo lo que se vende es una camisa: decirlo no distingue un producto de otro. */
+const GENERIC_WORDS = new Set([
+    'camisa', 'camisas', 'camiseta', 'camisetas', 'playera', 'playeras', 'jersey', 'jerseys',
+    'quiero', 'busco', 'comprar', 'precio',
+]);
+
+/** Quita conectores y palabras genéricas, salvo que la consulta no tenga nada más. */
+export function meaningfulTokens(tokens: string[]): string[] {
+    const meaningful = tokens.filter((t) => !SPANISH_STOPWORDS.has(t));
+    const specific = meaningful.filter((t) => !GENERIC_WORDS.has(t));
+    return [specific, meaningful, tokens].find((list) => list.length > 0) ?? [];
+}
+
 /**
  * Normaliza texto eliminando mayúsculas, tildes/diacríticos y puntuación.
  * Convierte guiones, barras y separadores en espacios para tokenizar slugs y temporadas.
@@ -89,8 +102,7 @@ export function tokenizeQuery(raw: string): string[] {
     const allTokens = split.split(/\s+/).filter(Boolean);
     if (allTokens.length === 0) return [];
 
-    const meaningful = allTokens.filter((t) => !SPANISH_STOPWORDS.has(t));
-    return meaningful.length > 0 ? meaningful : allTokens;
+    return meaningfulTokens(allTokens);
 }
 
 /**
@@ -179,6 +191,19 @@ export function damerauLevenshtein(a: string, b: string, maxDist = 2): number {
     }
 
     return prev[lenB];
+}
+
+/**
+ * Errores entre lo escrito y una palabra del catálogo, o null si no parece un error de escritura.
+ * Con cuatro letras, cambiar una casi siempre da otra palabra ("niño" → "Nico"): ahí solo se aceptan
+ * letras de más, de menos ("mesi") o intercambiadas.
+ */
+export function typoDistance(typed: string, word: string, maxDist = maxTyposForLength(typed.length)): number | null {
+    if (maxDist === 0 || word.length < 4) return null;
+    const dist = damerauLevenshtein(typed, word, maxDist);
+    if (dist > maxDist) return null;
+    const isSubstitution = typed.length === word.length && [...typed].sort().join('') !== [...word].sort().join('');
+    return dist > 0 && typed.length === 4 && isSubstitution ? null : dist;
 }
 
 /**

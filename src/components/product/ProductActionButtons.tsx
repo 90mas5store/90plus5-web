@@ -95,7 +95,7 @@ export default function ProductActionButtons({
                 <ShareMorphButton getShareData={getShareData} onShare={onShare} placement="top" />
 
                 {shareCount !== null && shareCount >= 5 && (
-                    <span className="text-[11px] text-white/40 font-medium">
+                    <span className="text-xs text-white/60 font-medium">
                         {shareCount} aleros ya {isShoe ? 'los' : 'la'} compartieron
                     </span>
                 )}

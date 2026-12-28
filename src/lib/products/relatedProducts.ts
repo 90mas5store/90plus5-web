@@ -127,6 +127,7 @@ export async function fetchRelatedProducts(
             'id, name, team_id, league_id, category_id, brand_id, season, gender, featured, teams (league_id), categories (name, slug), product_leagues (league_id)'
         )
         .eq('active', true)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false });
 
     if (error) {

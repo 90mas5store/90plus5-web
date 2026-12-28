@@ -65,3 +65,13 @@ describe('Player Search Matcher', () => {
         expect(buildPlayerProductHref('barca-local-2026', '')).toBe('/producto/barca-local-2026');
     });
 });
+
+it('no confunde palabras del catálogo con jugadores', () => {
+    const players = [
+        { id: 'a', name: 'NICO PAZ', number: '10', productIds: ['p'] },
+        { id: 'b', name: 'CAMAVINGA', number: '6', productIds: ['p'] },
+    ];
+    expect(matchPlayers(players, 'niño')).toEqual([]);
+    expect(matchPlayers(players, 'camisa roja')).toEqual([]);
+    expect(matchPlayers(players, 'nico')).toHaveLength(1);
+});

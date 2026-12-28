@@ -249,7 +249,7 @@ export async function tokenizeN1coCard(params: {
 
     if (!data?.success || !data?.id) {
         throw new N1coApiError(
-            data?.message || 'No se pudo validar la tarjeta. Verifica los datos e intenta de nuevo.',
+            data?.message || 'No se pudo validar la tarjeta. Verificá los datos e intentá de nuevo.',
             400,
             'TOKENIZATION_FAILED'
         );

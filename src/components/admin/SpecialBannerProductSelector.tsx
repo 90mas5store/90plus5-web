@@ -24,6 +24,9 @@ interface SpecialBannerProductSelectorProps {
     selectedProducts: SelectedCollectionProduct[];
     onChange: (products: SelectedCollectionProduct[]) => void;
     bannerTitle?: string;
+    /** Para qué se escogen, cuando no es un banner. */
+    title?: string;
+    subtitle?: string;
 }
 
 interface RawProductData {
@@ -45,7 +48,9 @@ export default function SpecialBannerProductSelector({
     onClose,
     selectedProducts,
     onChange,
-    bannerTitle
+    bannerTitle,
+    title = "Elegir Camisetas de la Colección",
+    subtitle = "Selecciona las prendas exactas que formarán esta colección"
 }: SpecialBannerProductSelectorProps) {
     const supabaseRef = useRef(createClient());
     const supabase = supabaseRef.current;
@@ -213,11 +218,11 @@ export default function SpecialBannerProductSelector({
                                 <Sparkles size={16} />
                             </span>
                             <h2 className="text-lg font-black uppercase text-white tracking-wide">
-                                Elegir Camisetas de la Colección
+                                {title}
                             </h2>
                         </div>
                         <p className="text-xs text-gray-400 mt-1">
-                            {bannerTitle ? `Banner: "${bannerTitle}"` : "Selecciona las prendas exactas que formarán esta colección"}
+                            {bannerTitle ? `Banner: "${bannerTitle}"` : subtitle}
                         </p>
                     </div>
 

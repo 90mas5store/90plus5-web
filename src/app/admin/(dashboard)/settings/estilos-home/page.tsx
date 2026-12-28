@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { buttonClass } from '@/lib/ui/button';
 import {
     Save,
     RefreshCw,
@@ -106,7 +107,7 @@ export default function AdminHomeStylesSettingsPage() {
                     <div className="flex items-center gap-2 text-xs font-semibold text-white/50 mb-1">
                         <Link href="/admin" className="hover:text-white transition-colors">Admin</Link>
                         <span>/</span>
-                        <Link href="/admin/settings/banners" className="hover:text-white transition-colors">Configuración</Link>
+                        <Link href="/admin/escaparate" className="hover:text-white transition-colors">Configuración</Link>
                         <span>/</span>
                         <span className="text-white">Guía de Estilos (Home)</span>
                     </div>
@@ -115,7 +116,7 @@ export default function AdminHomeStylesSettingsPage() {
                         <span>Guía de Estilos y Versiones</span>
                     </h1>
                     <p className="text-sm text-gray-400 mt-1">
-                        Edita el título, las descripciones y los enlaces de las 3 versiones que se listan en el Home.
+                        Editá el título y los tres accesos por tipo de camisa que salen en la portada.
                     </p>
                 </div>
 
@@ -148,7 +149,7 @@ export default function AdminHomeStylesSettingsPage() {
                 </div>
             ) : (
                 <form onSubmit={handleSave} className="space-y-6">
-                    {/* 🔴 PREVISUALIZACIÓN EN VIVO: misma estructura que HomeEditorialBento (lista con divisores) */}
+                    {/* 🔴 PREVISUALIZACIÓN EN VIVO: igual que HomeVersions */}
                     <div className="rounded-2xl border border-white/10 bg-[#07080a] p-5 sm:p-6 space-y-4 shadow-xl">
                         <div className="flex items-center justify-between text-xs">
                             <span className="font-bold text-white flex items-center gap-2">
@@ -160,36 +161,12 @@ export default function AdminHomeStylesSettingsPage() {
                             </span>
                         </div>
 
-                        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8 pt-2">
-                            <div>
-                                <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                                    {form.title}
-                                </h3>
-                                {form.subtitle && (
-                                    <p className="text-xs sm:text-sm text-white/80 mt-1.5 leading-relaxed">
-                                        {form.subtitle}
-                                    </p>
-                                )}
-                            </div>
-
-                            <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
-                                {CARD_KEYS.map((key) => (
-                                    <li key={key} className="grid gap-1 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-6">
-                                        <div>
-                                            <h4 className="text-base sm:text-lg font-black text-white uppercase tracking-tight">
-                                                {form[key].title}
-                                            </h4>
-                                            <p className="text-xs text-white/80 leading-relaxed mt-0.5 line-clamp-2">
-                                                {form[key].subtitle}
-                                            </p>
-                                        </div>
-                                        <span className="text-xs font-bold text-white underline decoration-white/30 underline-offset-4 whitespace-nowrap">
-                                            {form[key].buttonText} →
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
+                        <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">{form.title}</h3>
+                        <ul className="grid gap-2 sm:grid-cols-3">
+                            {CARD_KEYS.map((key) => (
+                                <li key={key} className={buttonClass('secondary')}>{form[key].title}</li>
+                            ))}
+                        </ul>
                     </div>
 
                     {/* ⚙️ CONTROLES GENERALES DE LA SECCIÓN */}
@@ -226,17 +203,6 @@ export default function AdminHomeStylesSettingsPage() {
                                     className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-primary"
                                 />
                             </div>
-                            <div>
-                                <label className="text-xs font-bold text-white/60 uppercase tracking-wider block mb-1">
-                                    Subtítulo de la Sección
-                                </label>
-                                <input
-                                    type="text"
-                                    value={form.subtitle}
-                                    onChange={(e) => setForm((prev) => ({ ...prev, subtitle: e.target.value }))}
-                                    className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-primary"
-                                />
-                            </div>
                         </div>
                     </div>
 
@@ -258,24 +224,6 @@ export default function AdminHomeStylesSettingsPage() {
                                         />
                                     </div>
                                     <div className="sm:col-span-12">
-                                        <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Descripción</label>
-                                        <textarea
-                                            rows={2}
-                                            value={form[key].subtitle}
-                                            onChange={(e) => updateCard(key, { subtitle: e.target.value })}
-                                            className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                        />
-                                    </div>
-                                    <div className="sm:col-span-6">
-                                        <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Texto del enlace</label>
-                                        <input
-                                            type="text"
-                                            value={form[key].buttonText}
-                                            onChange={(e) => updateCard(key, { buttonText: e.target.value })}
-                                            className="w-full bg-[#12131a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary"
-                                        />
-                                    </div>
-                                    <div className="sm:col-span-6">
                                         <label className="text-[11px] font-bold text-white/60 uppercase block mb-1">Enlace (URL)</label>
                                         <input
                                             type="text"

@@ -21,4 +21,4 @@ export function paymentPillarText({ cardEnabled, banks }: PublicPaymentInfo): st
 
 /** Cuando no hay cuentas activas o no se pudieron leer: nunca mostrar una cuenta de respaldo. */
 export const NO_BANK_ACCOUNTS_MESSAGE =
-    'Las cuentas no están disponibles en este momento. Escríbenos por WhatsApp y te las enviamos.';
+    'Las cuentas no están disponibles en este momento. Escribinos por WhatsApp y te las enviamos.';

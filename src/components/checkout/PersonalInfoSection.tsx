@@ -13,6 +13,8 @@ interface PersonalInfoSectionProps {
     isOpen: boolean;
     onToggle: () => void;
     onContinue?: () => void;
+    /** Va entre los datos y el botón (ej. permiso para el recordatorio). */
+    children?: React.ReactNode;
 }
 
 export default function PersonalInfoSection({
@@ -23,6 +25,7 @@ export default function PersonalInfoSection({
     isOpen,
     onToggle,
     onContinue,
+    children,
 }: PersonalInfoSectionProps) {
     const isComplete = Boolean(
         formData.nombre.trim() &&
@@ -95,16 +98,16 @@ export default function PersonalInfoSection({
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                 {/* Nombre Completo */}
                                 <div className="space-y-1.5 sm:col-span-2">
-                                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
+                                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
                                         <span>Nombre completo *</span>
                                         {errores.nombre && (
-                                            <span className="text-rose-400 text-[11px] font-semibold flex items-center gap-1 normal-case tracking-normal">
+                                            <span className="text-rose-400 text-xs font-semibold flex items-center gap-1 normal-case tracking-normal">
                                                 <AlertCircle className="w-3 h-3" /> Requerido
                                             </span>
                                         )}
                                     </label>
                                     <div className="relative">
-                                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
+                                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
                                         <input
                                             type="text"
                                             name="nombre"
@@ -124,17 +127,17 @@ export default function PersonalInfoSection({
 
                                 {/* WhatsApp / Teléfono */}
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
+                                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
                                         <span>WhatsApp / Teléfono *</span>
                                         {errores.telefono && (
-                                            <span className="text-rose-400 text-[11px] font-semibold flex items-center gap-1 normal-case tracking-normal">
+                                            <span className="text-rose-400 text-xs font-semibold flex items-center gap-1 normal-case tracking-normal">
                                                 <AlertCircle className="w-3 h-3" /> 8 dígitos
                                             </span>
                                         )}
                                     </label>
                                     <div className="relative flex items-center">
                                         <div className="absolute left-3.5 z-10 flex items-center gap-1 text-xs font-semibold text-zinc-400 pointer-events-none select-none font-mono">
-                                            <Phone className="w-3.5 h-3.5 text-zinc-500" />
+                                            <Phone className="w-3.5 h-3.5 text-zinc-400" />
                                             <span>+504</span>
                                         </div>
                                         <input
@@ -158,16 +161,16 @@ export default function PersonalInfoSection({
 
                                 {/* Correo Electrónico */}
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
+                                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
                                         <span>Correo electrónico *</span>
                                         {errores.correo && (
-                                            <span className="text-rose-400 text-[11px] font-semibold flex items-center gap-1 normal-case tracking-normal">
+                                            <span className="text-rose-400 text-xs font-semibold flex items-center gap-1 normal-case tracking-normal">
                                                 <AlertCircle className="w-3 h-3" /> Inválido
                                             </span>
                                         )}
                                     </label>
                                     <div className="relative">
-                                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
+                                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
                                         <input
                                             type="email"
                                             name="correo"
@@ -186,6 +189,8 @@ export default function PersonalInfoSection({
                                     </div>
                                 </div>
                             </div>
+
+                            {children}
 
                             {onContinue && (
                                 <div className="pt-1 flex justify-end">

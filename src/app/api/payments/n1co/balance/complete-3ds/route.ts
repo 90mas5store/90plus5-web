@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
         const { allowed } = await checkRateLimit(`n1co-balance-3ds:${ip}`, 20, 60_000);
         if (!allowed) {
             return NextResponse.json(
-                { success: false, error: 'Demasiadas solicitudes. Intenta en un momento.' },
+                { success: false, error: 'Demasiadas solicitudes. Intentá en un momento.' },
                 { status: 429 }
             );
         }
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
         const challenge = verifyN1coBalanceToken(challengeToken);
         if (!challenge) {
             return NextResponse.json(
-                { success: false, error: 'La sesión de verificación 3DS expiró. Intenta nuevamente.' },
+                { success: false, error: 'La sesión de verificación 3DS expiró. Intentá nuevamente.' },
                 { status: 400 }
             );
         }

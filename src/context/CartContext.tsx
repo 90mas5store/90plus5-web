@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { isSameCartItem as isSameItem } from "@/lib/cart/cartItem";
 
 export type CartItem = {
@@ -43,6 +43,8 @@ type CartContextType = {
     dorsalNumero?: string,
     dorsalNombre?: string
   ) => void;
+  /** Suma los que falten, sin duplicar los que ya están ni abrir el carrito. */
+  mergeItems: (items: CartItem[]) => void;
   clearCart: () => void;
   updateQty: (
     id: string,
@@ -136,6 +138,10 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const mergeItems = useCallback((incoming: CartItem[]) => {
+    setItems((prev) => [...prev, ...incoming.filter((item) => !prev.some((current) => isSameItem(current, item)))]);
+  }, []);
+
   // ❌ Eliminar item
   const removeItem = (
     id: string,
@@ -215,6 +221,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         openCart,
         closeCart,
         addItem,
+        mergeItems,
         removeItem,
         clearCart,
         updateQty,

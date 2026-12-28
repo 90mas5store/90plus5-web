@@ -10,7 +10,6 @@ import { useCategories } from "../hooks/useCategories";
 import { useState, useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "../hooks/useOptimization";
 import SearchTrigger from "@/components/search/SearchTrigger";
-import MatchdayHeaderBanner from "./ui/MatchdayHeaderBanner";
 import LinkItem from "./header/LinkItem";
 import CategoriesDropdown from "./header/CategoriesDropdown";
 import MobileBottomNav from "./header/MobileBottomNav";
@@ -87,8 +86,6 @@ export default function Header() {
             >
                 {/* Specular hairline superior */}
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
-
-                <MatchdayHeaderBanner />
 
                 <div className="max-w-7xl mx-auto px-4 sm:px-6">
                     <div className="flex items-center justify-between h-16 md:h-[72px]">
@@ -181,7 +178,7 @@ export default function Header() {
                                         initial={{ scale: 0 }}
                                         animate={{ scale: 1 }}
                                         transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                                        className="absolute -top-1 -right-1 bg-[#E50914] text-white text-[10px] font-mono font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center border border-[#0b0c10] shadow-[0_2px_8px_rgba(229,9,20,0.6)]"
+                                        className="absolute -top-1 -right-1 bg-[#E50914] text-white text-xs font-mono font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center border border-[#0b0c10] shadow-[0_2px_8px_rgba(229,9,20,0.6)]"
                                     >
                                         {totalQuantity}
                                     </motion.span>

@@ -81,10 +81,6 @@ export default function SocialLinksTab() {
                     <label htmlFor="social-title" className={LABEL}>Título de la franja</label>
                     <input id="social-title" required maxLength={40} value={settings.title} onChange={(e) => update({ title: e.target.value })} className={INPUT} />
                 </div>
-                <div>
-                    <label htmlFor="social-text" className={LABEL}>Texto de la franja</label>
-                    <input id="social-text" maxLength={90} value={settings.text} onChange={(e) => update({ text: e.target.value })} className={INPUT} />
-                </div>
                 {SOCIAL_NETWORKS.map(({ id, label, host }) => (
                     <div key={id}>
                         <label htmlFor={`social-${id}`} className={LABEL}>{label}</label>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-import { calcDeposit, calcShippingCost } from '@/lib/config/orderPolicy';
+import { quoteOrder, calcShippingCost } from '@/lib/config/orderPolicy';
 import { requireOrderPolicy } from '@/lib/orderPolicySettings';
 import {
     isN1coConfigured,
@@ -29,7 +29,7 @@ export const dynamic = 'force-dynamic';
 
 function validateCardInput(card: unknown): { valid: true; data: N1coCardInput } | { valid: false; error: string } {
     if (!card || typeof card !== 'object') {
-        return { valid: false, error: 'Ingresa los datos de tu tarjeta.' };
+        return { valid: false, error: 'Ingresá los datos de tu tarjeta.' };
     }
     const c = card as Record<string, unknown>;
     const number = typeof c.number === 'string' ? c.number.replace(/\D/g, '') : '';
@@ -42,7 +42,7 @@ function validateCardInput(card: unknown): { valid: true; data: N1coCardInput } 
         return { valid: false, error: 'Número de tarjeta inválido.' };
     }
     if (cardHolder.length < 3) {
-        return { valid: false, error: 'Ingresa el nombre del titular de la tarjeta.' };
+        return { valid: false, error: 'Ingresá el nombre del titular de la tarjeta.' };
     }
     const monthNum = parseInt(expirationMonth, 10);
     if (!Number.isFinite(monthNum) || monthNum < 1 || monthNum > 12) {
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
         const { allowed } = await checkRateLimit(`n1co-charge:${ip}`, 15, 60_000);
         if (!allowed) {
             return NextResponse.json(
-                { success: false, error: 'Demasiadas solicitudes. Intenta en un momento.' },
+                { success: false, error: 'Demasiadas solicitudes. Intentá en un momento.' },
                 { status: 429 }
             );
         }
@@ -133,9 +133,10 @@ export async function POST(req: NextRequest) {
             orderPayload.shipping_municipality ?? '',
             policy
         );
-        const effectiveSubtotal = calculatedSubtotal - discountAmount;
-        const totalAmount = effectiveSubtotal + shippingCost;
-        const depositAmount = calcDeposit(totalAmount, policy);
+        const { total: totalAmount, deposit: depositAmount } = quoteOrder(
+            { subtotal: calculatedSubtotal, discount: discountAmount, shipping: shippingCost },
+            policy
+        );
         const chargeAmount = Math.round((normalizedPaymentType === 'full' ? totalAmount : depositAmount) * 100) / 100;
 
         if (chargeAmount <= 0) {
@@ -299,7 +300,7 @@ export async function POST(req: NextRequest) {
             chargeResponse.error?.detail ||
             chargeResponse.error?.message ||
             chargeResponse.message ||
-            'El cobro fue rechazado por el banco emisor. Verifica tu tarjeta o intenta con otra.';
+            'El cobro fue rechazado por el banco emisor. Verificá tu tarjeta o intentá con otra.';
 
         await markN1coOrderPaymentFailed(supabase, orderId, failureMessage);
 

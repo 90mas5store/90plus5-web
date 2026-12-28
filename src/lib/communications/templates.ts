@@ -1,5 +1,7 @@
 import { EMAIL_LOGO_URL, EMAIL_SITE_URL, SITE_CONFIG } from '@/lib/config/site';
 import { getWhatsappLink } from '@/lib/whatsapp';
+import { getOptimizedImageUrl } from '@/lib/images/variants';
+import type { EmailProduct } from './storeEmail';
 import type { CampaignType, TemplateKey } from './types';
 
 export interface TemplatePreset {
@@ -31,7 +33,7 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
             '',
             'Queremos darte total tranquilidad: **tu pedido sigue activo y en seguimiento prioritario** junto con nuestro proveedor y transporte. Te mantendremos informado por este mismo medio en cuanto tengamos el siguiente movimiento confirmado.',
             '',
-            'Agradecemos de verdad tu paciencia y la confianza que depositaste en nosotros. Si tienes cualquier duda o prefieres hablar directamente con nuestro equipo, puedes responder a este correo o escribirnos por WhatsApp.',
+            'Agradecemos de verdad tu paciencia y la confianza que depositaste en nosotros. Si tenés cualquier duda o preferís hablar directamente con nuestro equipo, podés responder a este correo o escribirnos por WhatsApp.',
         ].join('\n'),
         ctaLabel: 'Ver estado de mi pedido',
         ctaUrl: '',
@@ -49,9 +51,9 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
             '',
             'Tal como nos comprometimos, te compartimos una actualización sobre el estado de tu pedido {{pedido}}:',
             '',
-            '**Estado actual:** [Describe aquí el avance real del lote, ej. ya fue despachado / se encuentra en tránsito hacia Honduras / llega esta semana].',
+            '**Estado actual:** [Describí aquí el avance real del lote, ej. ya fue despachado / se encuentra en tránsito hacia Honduras / llega esta semana].',
             '',
-            'En cuanto tu camiseta esté lista para entrega en tienda o envío, te notificaremos de inmediato para coordinar contigo.',
+            'En cuanto tu camiseta esté lista para entrega en tienda o envío, te notificaremos de inmediato para coordinar con vos.',
             '',
             'Gracias nuevamente por tu comprensión y apoyo.',
         ].join('\n'),
@@ -69,9 +71,9 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
         body: [
             'Hola {{nombre}},',
             '',
-            `Ya puedes explorar las novedades de nuestra **Nueva Colección** en ${SITE_CONFIG.name}, con versiones Jugador y Aficionado y personalización completa con dorsal y parches.`,
+            `Ya podés explorar las novedades de nuestra **Nueva Colección** en ${SITE_CONFIG.name}, con versiones Jugador y Aficionado y personalización completa con dorsal y parches.`,
             '',
-            'Aprovecha antes de que se agoten las tallas más buscadas y reserva con tu anticipo desde cualquier punto de Honduras.',
+            'Aprovechá antes de que se agoten las tallas más buscadas y reservá con tu anticipo desde cualquier punto de Honduras.',
         ].join('\n'),
         ctaLabel: 'Explorar catálogo',
         ctaUrl: `${EMAIL_SITE_URL}/catalogo`,
@@ -83,11 +85,11 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
         defaultCampaignType: 'transactional',
         badgeLabel: SITE_CONFIG.name,
         subject: `Comunicado de ${SITE_CONFIG.name}`,
-        heading: 'Información importante para ti',
+        heading: 'Información importante para vos',
         body: [
             'Hola {{nombre}},',
             '',
-            'Escribe aquí tu mensaje para los clientes.',
+            'Escribí aquí tu mensaje para los clientes.',
         ].join('\n'),
         ctaLabel: 'Ir a la tienda',
         ctaUrl: EMAIL_SITE_URL,
@@ -182,6 +184,39 @@ export interface RenderCommunicationOptions {
     couponCode?: string | null;
     couponDiscountPct?: number | null;
     unsubscribeUrl?: string | null;
+    /** Por qué llega este correo, cuando no es una promoción ni un pedido. */
+    footerNote?: string;
+    /** Tema del correo, arriba del título. Sin él se usa el de la plantilla. */
+    eyebrow?: string;
+    iconUrl?: string;
+    /** El dato que importa, en grande. */
+    highlight?: string;
+    products?: EmailProduct[];
+}
+
+/** Con más artículos que estos, el correo dice cuántos faltan. */
+const MAX_EMAIL_PRODUCTS = 6;
+const PRODUCT_IMAGE_WIDTH = 256;
+
+/** Tablas y no flex: es lo que entienden Outlook y Gmail. */
+function renderProducts(products: EmailProduct[]): string {
+    if (products.length === 0) return '';
+    const rows = products.slice(0, MAX_EMAIL_PRODUCTS).map(({ name, detail, image, path }) => {
+        const url = sanitizeEmailUrl(path);
+        const link = (content: string) => (url ? `<a href="${url}" style="color:#ffffff;text-decoration:none;">${content}</a>` : content);
+        const src = image ? sanitizeEmailUrl(getOptimizedImageUrl(image, PRODUCT_IMAGE_WIDTH)) : '';
+        return `<tr>
+                  ${src ? `<td width="88" valign="middle" style="padding:12px 16px 12px 0;border-top:1px solid #1e222b;">${link(`<img src="${src}" alt="" width="88" style="display:block;width:88px;height:auto;border:0;border-radius:12px;" />`)}</td>` : ''}
+                  <td valign="middle"${src ? '' : ' colspan="2"'} style="padding:12px 0;border-top:1px solid #1e222b;">
+                    <p style="margin:0;color:#ffffff;font-size:15px;line-height:1.4;font-weight:800;">${link(escapeHtml(name))}</p>
+                    ${detail ? `<p style="margin:4px 0 0;color:#a3a3a3;font-size:13px;line-height:1.5;">${escapeHtml(detail)}</p>` : ''}
+                  </td>
+                </tr>`;
+    });
+    const rest = products.length - MAX_EMAIL_PRODUCTS;
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border-bottom:1px solid #1e222b;">
+                ${rows.join('')}
+              </table>${rest > 0 ? `<p style="margin:-8px 0 24px;color:#a3a3a3;font-size:13px;">Y ${rest} más en la tienda.</p>` : ''}`;
 }
 
 export function renderCommunicationHtml(options: RenderCommunicationOptions): {
@@ -267,8 +302,13 @@ export function renderCommunicationHtml(options: RenderCommunicationOptions): {
             <td style="padding:34px 28px 32px;">
 
               <!-- Encabezado editorial limpio (sin píldoras) -->
+              ${
+                  options.iconUrl
+                      ? `<img src="${sanitizeEmailUrl(options.iconUrl)}" alt="" width="40" height="40" style="display:block;border:0;margin:0 0 14px;" />`
+                      : ''
+              }
               <p style="margin:0 0 10px;font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:${eyebrowColor};">
-                ${escapeHtml(preset.badgeLabel)}
+                ${escapeHtml(options.eyebrow || preset.badgeLabel)}
               </p>
 
               <!-- Título -->
@@ -285,10 +325,18 @@ export function renderCommunicationHtml(options: RenderCommunicationOptions): {
                       : ''
               }
 
+              ${
+                  options.highlight
+                      ? `<p style="margin:-8px 0 20px;font-size:36px;line-height:1.1;font-weight:900;color:#ffffff;letter-spacing:-0.02em;">${escapeHtml(options.highlight)}</p>`
+                      : ''
+              }
+
               <!-- Cuerpo del mensaje -->
               <div style="margin-bottom:24px;">
                 ${bodyHtml}
               </div>
+
+              ${renderProducts(options.products ?? [])}
 
               ${
                   safeCouponCode
@@ -322,10 +370,10 @@ export function renderCommunicationHtml(options: RenderCommunicationOptions): {
               <!-- Soporte WhatsApp -->
               <div style="margin-top:26px;padding-top:20px;border-top:1px solid #1e222b;text-align:center;">
                 <p style="margin:0 0 8px;color:#7b8190;font-size:13px;">
-                  ¿Tienes alguna consulta? Responde a este correo o escríbenos directo:
+                  ¿Dudas? Con responder este correo basta, o también por WhatsApp:
                 </p>
                 <a href="${whatsappHref}" style="color:#25D366;text-decoration:none;font-size:13px;font-weight:700;">
-                  Contactar por WhatsApp &rarr;
+                  Hablar por WhatsApp &rarr;
                 </a>
               </div>
 
@@ -340,11 +388,11 @@ export function renderCommunicationHtml(options: RenderCommunicationOptions): {
         ${
             safeUnsubscribeUrl
                 ? `<p style="margin:6px 0 0;color:#4a5060;font-size:11px;text-align:center;">
-          Recibes este correo porque compraste o te registraste en ${escapeHtml(SITE_CONFIG.name)}.
-          <a href="${safeUnsubscribeUrl}" style="color:#8a90a0;text-decoration:underline;">Dejar de recibir promociones</a>
+          ${escapeHtml(options.footerNote || `Recibís este correo porque compraste o te registraste en ${SITE_CONFIG.name}.`)}
+          <a href="${safeUnsubscribeUrl}" style="color:#8a90a0;text-decoration:underline;">Dejar de recibir estos correos</a>
         </p>`
                 : `<p style="margin:6px 0 0;color:#4a5060;font-size:11px;text-align:center;">
-          Este es un aviso operativo sobre tu pedido en ${escapeHtml(SITE_CONFIG.name)}.
+          ${escapeHtml(options.footerNote || `Este es un aviso operativo sobre tu pedido en ${SITE_CONFIG.name}.`)}
         </p>`
         }
 
@@ -359,6 +407,7 @@ export function renderCommunicationHtml(options: RenderCommunicationOptions): {
         shortOrder ? `Pedido: ${shortOrder}` : '',
         '',
         finalBody.replace(/\*\*([^*\n]+)\*\*/g, '$1'),
+        (options.products ?? []).map(({ name, detail }) => `• ${[name, detail].filter(Boolean).join(' · ')}`).join('\n'),
         safeCouponCode
             ? `\nCódigo de descuento: ${safeCouponCode}${options.couponDiscountPct ? ` (${options.couponDiscountPct}% OFF)` : ''}`
             : '',
@@ -367,7 +416,7 @@ export function renderCommunicationHtml(options: RenderCommunicationOptions): {
             : '',
         `\n${SITE_CONFIG.name} · ${SITE_CONFIG.location}`,
         options.campaignType === 'marketing' && options.unsubscribeUrl
-            ? `Dejar de recibir promociones: ${options.unsubscribeUrl}`
+            ? `Dejar de recibir estos correos: ${options.unsubscribeUrl}`
             : '',
     ].filter((part) => part !== '');
 

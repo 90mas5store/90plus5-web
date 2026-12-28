@@ -370,7 +370,7 @@ export default function ShoePrecisionDial({
                                                     ? 'text-xl text-white scale-105'
                                                     : dist === 1
                                                     ? 'text-[15px] text-white/65 group-hover:text-white/90'
-                                                    : 'text-xs text-white/35 group-hover:text-white/65'
+                                                    : 'text-xs text-white/60 group-hover:text-white/65'
                                             }`}
                                         >
                                             {conv.isShoeNumeric ? conv.primaryLabel : t.label}
@@ -381,8 +381,8 @@ export default function ShoePrecisionDial({
                                             <span
                                                 className={`font-mono leading-none mt-1 tabular-nums transition-all duration-150 ${
                                                     isCenter
-                                                        ? 'text-[10px] font-bold text-white/80'
-                                                        : 'text-[9px] font-medium text-white/35'
+                                                        ? 'text-xs font-bold text-white/80'
+                                                        : 'text-xs font-medium text-white/60'
                                                 }`}
                                             >
                                                 {conv.secondaryLabel}
@@ -412,7 +412,7 @@ export default function ShoePrecisionDial({
             </div>
 
             {/* Franja inferior de lectura óptica en vivo */}
-            <div className="px-3.5 py-2 border-t border-white/[0.07] bg-white/[0.025] flex items-center justify-between gap-2 text-[11px]">
+            <div className="px-3.5 py-2 border-t border-white/[0.07] bg-white/[0.025] flex items-center justify-between gap-2 text-xs">
                 {isLockedSelected ? (
                     <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
                         <Check className="w-3.5 h-3.5 shrink-0" />

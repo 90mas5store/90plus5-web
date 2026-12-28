@@ -85,7 +85,7 @@ const computeRanking = unstable_cache(
     async (): Promise<string[]> => {
         const db = createAdminClient();
         const [products, sales, views, priority] = await Promise.all([
-            db.from('products').select('id, slug, team_id, season, created_at').eq('active', true),
+            db.from('products').select('id, slug, team_id, season, created_at').eq('active', true).is('deleted_at', null),
             countSales(db),
             countViews(db),
             requireCatalogRanking().then(resolvePriorityTeamIds),

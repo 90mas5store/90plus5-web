@@ -7,6 +7,7 @@ import { getCatalogRanking } from '@/lib/catalog/ranking.server';
 import { requireProductDetails } from '@/lib/productDetailsSettings';
 import { PRODUCT_DETAILS_KEY, productDetailsSchema } from '@/lib/config/productDetails';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
+import { COLOR_PRESETS, MAX_COLOR_NAME } from '@/lib/config/colors';
 import { MAX_DESCRIPTION, MAX_NAME, MAX_TEXTS_PER_SAVE } from '@/lib/config/productTexts';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,7 @@ const productTextsSchema = z.object({
                 id: z.string().uuid(),
                 name: z.string().trim().min(1, 'El nombre no puede quedar vacío').max(MAX_NAME),
                 description: z.string().trim().max(MAX_DESCRIPTION),
+                color: z.string().trim().max(MAX_COLOR_NAME),
             })
         )
         .min(1)
@@ -39,7 +41,7 @@ export async function GET() {
             getCatalogRanking(),
             createAdminClient()
                 .from('products')
-                .select('id, slug, name, description, season, image_url, teams(name), brands(name), categories(name, slug)')
+                .select('id, slug, name, description, color_name, season, image_url, teams(name), brands(name), categories(name, slug)')
                 .eq('active', true)
                 .order('name'),
         ]);
@@ -56,6 +58,7 @@ export async function GET() {
                         slug: row.slug as string | null,
                         name: row.name as string,
                         description: (row.description as string | null) ?? '',
+                        color: (row.color_name as string | null) ?? '',
                         season: row.season as string | null,
                         image: row.image_url as string | null,
                         owner:
@@ -105,7 +108,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, details: parsed.data });
 }
 
-/** Guarda nombre y descripción de varios productos. Informa cuáles quedaron guardados. */
+/** Muestra del color: se conserva la que ya tenga un nombre propio de la tienda. */
+function colorFields(color: string) {
+    if (!color) return { color_name: null, color_hex: null };
+    const preset = COLOR_PRESETS.find(({ name }) => name.toLowerCase() === color.toLowerCase());
+    return preset ? { color_name: preset.name, color_hex: preset.hex } : { color_name: color };
+}
+
+/** Guarda nombre, descripción y color de varios productos. Informa cuáles quedaron guardados. */
 export async function PATCH(request: Request) {
     const unauthorized = await requireAdminApi();
     if (unauthorized) return unauthorized;
@@ -115,10 +125,10 @@ export async function PATCH(request: Request) {
 
     const db = createAdminClient();
     const results = await Promise.all(
-        parsed.data.products.map(async ({ id, name, description }) => {
+        parsed.data.products.map(async ({ id, name, description, color }) => {
             const { error } = await db
                 .from('products')
-                .update({ name, description: description || null })
+                .update({ name, description: description || null, ...colorFields(color) })
                 .eq('id', id);
             if (error) console.error('[admin/catalog/texts PATCH]', id, error);
             return { id, ok: !error };

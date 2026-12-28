@@ -15,22 +15,19 @@ export default function SocialBand() {
     return (
         <section
             aria-labelledby={titleId}
-            className="bg-[#0a0c10]/80 border border-white/[0.08] rounded-2xl sm:rounded-3xl p-4 sm:p-6 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent flex flex-wrap items-center gap-x-8 gap-y-3"
+            className="flex flex-wrap items-center justify-between gap-x-6 border-t border-white/[0.08] pt-4"
         >
-            <div className="flex-[1_1_16rem]">
-                <h2 id={titleId} className="text-base sm:text-lg font-black text-white tracking-tight">{settings.title}</h2>
-                {settings.text && <p className="mt-0.5 text-xs sm:text-sm text-neutral-400">{settings.text}</p>}
-            </div>
-            <ul className="flex flex-[1_1_18rem] max-w-md divide-x divide-white/[0.07]">
+            <h2 id={titleId} className="text-base font-black tracking-tight text-white">{settings.title}</h2>
+            <ul className="flex flex-wrap gap-x-5">
                 {networks.map(({ id, label, href }) => (
-                    <li key={id} className="flex-1 px-1">
+                    <li key={id}>
                         <a
                             href={href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex flex-col items-center gap-2 rounded-xl px-2 py-3 text-xs font-bold text-white hover:bg-white/[0.06] transition-colors"
+                            className="flex min-h-11 items-center gap-2 text-sm font-bold text-white hover:text-neutral-300 transition-colors"
                         >
-                            <span className="flex h-[22px] items-center"><SocialIcon network={id} /></span>
+                            <SocialIcon network={id} />
                             {label}
                         </a>
                     </li>

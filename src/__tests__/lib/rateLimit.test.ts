@@ -94,6 +94,14 @@ describe("getRateLimitTierForPath", () => {
         });
     });
 
+    it("limita más las consultas de pedidos, para que nadie adivine códigos", () => {
+        expect(getRateLimitTierForPath("/api/orders/track")).toEqual({
+            tier: "LOOKUP",
+            config: RATE_LIMIT_TIERS.LOOKUP,
+        });
+        expect(RATE_LIMIT_TIERS.LOOKUP.maxRequests).toBeLessThan(RATE_LIMIT_TIERS.GENERAL.maxRequests);
+    });
+
     it("retorna tier ADMIN para rutas de administración", () => {
         expect(getRateLimitTierForPath("/api/admin/reports/orders")).toEqual({
             tier: "ADMIN",

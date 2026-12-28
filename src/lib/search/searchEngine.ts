@@ -10,11 +10,13 @@ import {
     tokenizeDocument,
     stemSpanish,
     damerauLevenshtein,
+    typoDistance,
     maxTyposForLength,
     buildAdjacentCompounds,
     extractJoinedCompounds,
 } from './textUtils';
-import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
+import { colorSearchWords, isColorWord } from './colors';
+import { buildCatalogHref, leagueHref } from '@/lib/seo/catalogRoutes';
 
 export type SearchMatchQuality = 'exact' | 'partial' | 'empty';
 
@@ -112,6 +114,7 @@ const FIELD_WEIGHTS = {
     alias: 9.5,
     player: 9,
     model: 8,
+    color: 7.5,
     category: 7,
     league: 6.5,
     synonym: 6.5,
@@ -284,6 +287,8 @@ export function buildSearchIndex(input: BuildSearchIndexInput): SearchIndex {
                 prodLeagues.flatMap((l) => [l.nombre, l.slug]),
                 true
             ),
+            // Con una sola forma del color ya se considera cubierto el campo entero
+            { ...makeField('color', FIELD_WEIGHTS.color, colorSearchWords(p.color_name)), baseTokenCount: 1 },
             makeField('patch', FIELD_WEIGHTS.patch, p.patch_names || []),
             makeField('brand', FIELD_WEIGHTS.brand, [p.brand_name]),
             makeField('season', FIELD_WEIGHTS.season, [p.season]),
@@ -461,6 +466,9 @@ function matchTokenAgainstField(
         }
     }
 
+    // Un color se encuentra o no: «negra» nunca debe acabar en otra palabra parecida
+    if (isColorWord(qToken)) return null;
+
     // 3. Coincidencia por prefijo (ej: "barc" -> "barcelona", "motag" -> "motagua")
     let bestPrefix: TokenMatchDetail | null = null;
     if (qToken.length >= 2) {
@@ -486,8 +494,8 @@ function matchTokenAgainstField(
         // Evitar emparejar números con palabras o números distintos
         if (/^\d+$/.test(qToken) || /^\d+$/.test(dt)) continue;
 
-        const dist = damerauLevenshtein(qToken, dt, maxDist);
-        if (dist <= maxDist) {
+        const dist = typoDistance(qToken, dt, maxDist);
+        if (dist !== null) {
             const quality = dist === 1 ? 0.72 : 0.56;
             if (!bestFuzzy || quality > bestFuzzy.quality) {
                 bestFuzzy = { quality, matchedWord: dt, isFuzzy: true, isExactOrStem: false };
@@ -543,7 +551,7 @@ function resolveVocabularyMatch(word: string, index: SearchIndex): { word: strin
  * Determina si un token existe (exacto, stem, prefijo >= 3 o fuzzy dist 1) en el catálogo.
  */
 function tokenExistsInCatalog(token: string, index: SearchIndex): { exists: boolean; bestMatch?: string } {
-    if (index.tokenDf.has(token)) return { exists: true, bestMatch: token };
+    if (isColorWord(token) || index.tokenDf.has(token)) return { exists: true, bestMatch: token };
     const st = stemSpanish(token);
     if (token.length >= 4 && index.stemDf.has(st)) {
         return { exists: true, bestMatch: index.vocabularyStems.get(st) || token };
@@ -556,8 +564,8 @@ function tokenExistsInCatalog(token: string, index: SearchIndex): { exists: bool
     const maxDist = maxTyposForLength(token.length);
     if (maxDist > 0 && !/^\d+$/.test(token)) {
         for (const v of index.vocabulary) {
-            if (v.length < 4 || /^\d+$/.test(v)) continue;
-            if (damerauLevenshtein(token, v, maxDist) <= maxDist) {
+            if (/^\d+$/.test(v)) continue;
+            if (typoDistance(token, v, maxDist) !== null) {
                 return { exists: true, bestMatch: v };
             }
         }
@@ -1064,9 +1072,9 @@ export function searchCatalog(
                 suggestedAlternative = {
                     label: `Ver liga ${altLeagues[0].nombre}`,
                     query: altLeagues[0].nombre,
-                    href: buildCatalogHref({ liga: altLeagues[0].slug }),
+                    href: leagueHref(altLeagues[0], index.categories.map((c) => c.item)),
                 };
-            } else {
+            } else if (!unmatchedCatalogTokens.every((t) => isColorWord(t) && !index.tokenDf.has(t))) {
                 suggestedAlternative = {
                     label: `Ver prendas "${unmatchedQuery}"`,
                     query: unmatchedQuery,
@@ -1079,9 +1087,11 @@ export function searchCatalog(
     // 8. Detectar Club Hero (solo si realmente hay resultados para evitar contradicción con Sin Resultados)
     let matchedClub: QuickClub | null = null;
     if (selected.length > 0) {
-        const clubMatches = matchTaxonomyList(index.clubs, tokens, stems, normalizedFull, 1);
+        const clubMatches = matchTaxonomyList(index.clubs, tokens, stems, normalizedFull, 3);
+        const leadingTeam = selected[0].indexed.product.equipo;
         if (clubMatches.length > 0) {
-            matchedClub = clubMatches[0];
+            // «madrid» sirve para dos clubes: se destaca el del primer resultado
+            matchedClub = clubMatches.find((club) => club.name === leadingTeam) ?? clubMatches[0];
         } else {
             // Si los resultados principales pertenecen mayoritariamente a un mismo club
             const topTeam = selected[0].indexed.product.equipo;

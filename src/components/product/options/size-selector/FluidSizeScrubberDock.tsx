@@ -307,8 +307,8 @@ export default function FluidSizeScrubberDock({
 
                                 {shoeConv && shoeConv.isShoeNumeric && shoeConv.secondaryLabel ? (
                                     <span
-                                        className={`relative z-10 text-[9px] font-mono leading-none mt-1 font-bold tabular-nums ${
-                                            isSelected ? 'text-black/60' : 'text-white/40'
+                                        className={`relative z-10 text-xs font-mono leading-none mt-1 font-bold tabular-nums ${
+                                            isSelected ? 'text-black/60' : 'text-white/60'
                                         }`}
                                     >
                                         {shoeConv.secondaryLabel}
@@ -317,7 +317,7 @@ export default function FluidSizeScrubberDock({
 
                                 {t.additional_cost && t.additional_cost > 0 ? (
                                     <span
-                                        className={`relative z-10 text-[8.5px] font-mono leading-none mt-1 font-extrabold tabular-nums ${
+                                        className={`relative z-10 text-xs font-mono leading-none mt-1 font-extrabold tabular-nums ${
                                             isSelected ? 'text-red-600' : 'text-amber-400/90'
                                         }`}
                                     >
@@ -332,7 +332,7 @@ export default function FluidSizeScrubberDock({
 
             {/* Pista táctil sutil antes de elegir */}
             {!tallaSeleccionada && !isShoe && (
-                <p className="text-[10.5px] text-white/40 font-medium px-1">
+                <p className="text-xs text-white/60 font-medium px-1">
                     Tocá tu talla para elegirla
                 </p>
             )}

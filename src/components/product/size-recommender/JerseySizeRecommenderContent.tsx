@@ -152,7 +152,7 @@ export default function JerseySizeRecommenderContent({
                   onChange={(e) => setChildAgeYears(Number(e.target.value))}
                   className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-primary"
                 />
-                <div className="flex justify-between text-[10px] text-white/40 mt-1 font-mono">
+                <div className="flex justify-between text-xs text-white/60 mt-1 font-mono">
                   <span>2 años</span>
                   <span>8 años</span>
                   <span>14 años</span>
@@ -177,7 +177,7 @@ export default function JerseySizeRecommenderContent({
                   onChange={(e) => setHeightCm(Number(e.target.value))}
                   className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-primary"
                 />
-                <div className="flex justify-between text-[10px] text-white/40 mt-1 font-mono">
+                <div className="flex justify-between text-xs text-white/60 mt-1 font-mono">
                   <span>90 cm</span>
                   <span>130 cm</span>
                   <span>165 cm</span>
@@ -204,7 +204,7 @@ export default function JerseySizeRecommenderContent({
                   onChange={(e) => setHeightCm(Number(e.target.value))}
                   className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-primary"
                 />
-                <div className="flex justify-between text-[10px] text-white/40 mt-1 font-mono">
+                <div className="flex justify-between text-xs text-white/60 mt-1 font-mono">
                   <span>140 cm</span>
                   <span>175 cm</span>
                   <span>210 cm</span>
@@ -221,6 +221,7 @@ export default function JerseySizeRecommenderContent({
                       <button
                         key={unit}
                         type="button"
+                        aria-pressed={weightUnit === unit}
                         onClick={() => handleUnitToggle(unit)}
                         className={`px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
                           weightUnit === unit
@@ -238,6 +239,7 @@ export default function JerseySizeRecommenderContent({
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
+                      aria-label={`Tu peso en ${weightUnit}`}
                       placeholder="Ingresá tu peso"
                       value={weightInput}
                       onChange={(e) => setWeightInput(e.target.value)}
@@ -252,7 +254,7 @@ export default function JerseySizeRecommenderContent({
                     </span>
                   </div>
                   {!isWeightValid && (
-                    <p className="flex items-center gap-1 text-[11px] font-bold text-red-400 mt-1">
+                    <p className="flex items-center gap-1 text-xs font-bold text-red-400 mt-1">
                       <AlertCircle className="w-3 h-3 shrink-0" />
                       <span>Ingresá un peso válido</span>
                     </p>
@@ -273,6 +275,7 @@ export default function JerseySizeRecommenderContent({
                     <button
                       key={opt.id}
                       type="button"
+                      aria-pressed={fitPreference === opt.id}
                       onClick={() => setFitPreference(opt.id)}
                       className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer active:scale-95 ${
                         fitPreference === opt.id
@@ -281,7 +284,7 @@ export default function JerseySizeRecommenderContent({
                       }`}
                     >
                       <div className="text-xs font-bold leading-tight">{opt.title}</div>
-                      <div className="text-[10px] text-white/40 mt-0.5">{opt.sub}</div>
+                      <div className="text-xs text-white/60 mt-0.5">{opt.sub}</div>
                     </button>
                   ))}
                 </div>
@@ -294,7 +297,7 @@ export default function JerseySizeRecommenderContent({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-primary">
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-primary">
                   Talla recomendada
                 </span>
                 <div className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-baseline gap-2 mt-0.5">
@@ -351,7 +354,7 @@ export default function JerseySizeRecommenderContent({
       <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/40">
         {audienceGender === "kid" ? (
           <table className="w-full text-left text-xs">
-            <thead className="bg-white/5 text-white/60 font-bold uppercase tracking-wider text-[10px] border-b border-white/10">
+            <thead className="bg-white/5 text-white/60 font-bold uppercase tracking-wider text-xs border-b border-white/10">
               <tr>
                 <th className="p-2.5">Talla</th>
                 <th className="p-2.5">Edad</th>
@@ -377,7 +380,7 @@ export default function JerseySizeRecommenderContent({
                         {row.size}
                       </span>
                       {isRecommended && (
-                        <span className="text-[9px] text-primary font-black uppercase tracking-wider">
+                        <span className="text-xs text-primary font-black uppercase tracking-wider">
                           (Tu talla)
                         </span>
                       )}
@@ -394,7 +397,7 @@ export default function JerseySizeRecommenderContent({
           </table>
         ) : (
           <table className="w-full text-left text-xs">
-            <thead className="bg-white/5 text-white/60 font-bold uppercase tracking-wider text-[10px] border-b border-white/10">
+            <thead className="bg-white/5 text-white/60 font-bold uppercase tracking-wider text-xs border-b border-white/10">
               <tr>
                 <th className="p-2.5">Talla</th>
                 <th className="p-2.5">Versión Aficionado (Pecho × Largo)</th>
@@ -422,7 +425,7 @@ export default function JerseySizeRecommenderContent({
                         {row.size}
                       </span>
                       {isRecommended && (
-                        <span className="text-[9px] text-primary font-black uppercase tracking-wider">
+                        <span className="text-xs text-primary font-black uppercase tracking-wider">
                           (Tu talla)
                         </span>
                       )}
@@ -441,7 +444,7 @@ export default function JerseySizeRecommenderContent({
         )}
       </div>
 
-      <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-white/50 text-[11px] space-y-0.5">
+      <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-white/50 text-xs space-y-0.5">
         <div>
           • <strong>Pecho:</strong> Medida de axila a axila en plano.
         </div>

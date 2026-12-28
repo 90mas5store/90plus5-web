@@ -20,7 +20,7 @@ const KNOWN_LOCAL_LEAGUE_LOGOS: Record<string, string> = {
   'ucl': '/logos/ligas/UCL.svg',
   'champions-league': '/logos/ligas/UCL.svg',
   'uefa-champions-league': '/logos/ligas/UCL.svg',
-  'concacaf': '/logos/ligas/concacaf.svg',
+  'concacaf': '/logos/ligas/concacaf.webp',
   'conmebol': '/logos/ligas/conmebol.svg',
   'uefa': '/logos/ligas/uefa.svg',
   'mundial-2026': '/logos/ligas/Mundial2026.webp',

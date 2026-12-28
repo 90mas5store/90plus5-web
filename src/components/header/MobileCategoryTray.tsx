@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Sparkles, X, ArrowRight } from "lucide-react";
 import { m as motion, AnimatePresence } from "@/lib/motion";
 import { Category } from "@/lib/types";
+import { useModalDialog } from "@/hooks/useModalDialog";
 import { triggerHaptic } from "./haptics";
 import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 
@@ -24,6 +25,8 @@ export default function MobileCategoryTray({
     categoriaActual,
     isActive,
 }: MobileCategoryTrayProps) {
+    const dialogRef = useModalDialog<HTMLDivElement>(isOpen, onClose);
+
     return (
         <AnimatePresence>
             {isOpen && (
@@ -43,6 +46,11 @@ export default function MobileCategoryTray({
 
                     {/* Bandeja de Cristal anclada inmediatamente sobre el Dock */}
                     <motion.div
+                        ref={dialogRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="category-tray-title"
+                        tabIndex={-1}
                         initial={{ opacity: 0, y: 16, scale: 0.94 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 12, scale: 0.95 }}
@@ -51,7 +59,7 @@ export default function MobileCategoryTray({
                             bottom: "calc(5.25rem + env(safe-area-inset-bottom, 0px))",
                             transformOrigin: "bottom center",
                         }}
-                        className="fixed inset-x-3 sm:inset-x-6 max-w-sm mx-auto z-50 md:hidden bg-[#121319]/95 backdrop-blur-3xl border border-white/20 rounded-[2rem] p-3 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_1px_1px_rgba(255,255,255,0.12)] overflow-hidden select-none"
+                        className="fixed inset-x-3 sm:inset-x-6 max-w-sm mx-auto z-50 md:hidden bg-[#121319]/95 backdrop-blur-3xl border border-white/20 rounded-[2rem] p-3 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_1px_1px_rgba(255,255,255,0.12)] overflow-hidden select-none outline-none"
                     >
                         {/* Specular hairline superior */}
                         <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none" />
@@ -60,7 +68,7 @@ export default function MobileCategoryTray({
                         <div className="flex items-center justify-between px-2 pb-2.5 border-b border-white/[0.08]">
                             <div className="flex items-center gap-2">
                                 <span className="w-2 h-2 rounded-full bg-[#E50914] shadow-[0_0_8px_rgba(229,9,20,0.8)]" />
-                                <h3 className="text-xs font-bold text-white tracking-tight uppercase">
+                                <h3 id="category-tray-title" className="text-xs font-bold text-white tracking-tight uppercase">
                                     Explorar Categorías
                                 </h3>
                             </div>
@@ -71,7 +79,7 @@ export default function MobileCategoryTray({
                                     onClose();
                                 }}
                                 aria-label="Cerrar menú"
-                                className="w-6 h-6 rounded-full bg-white/10 active:scale-90 border border-white/15 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer backdrop-blur-md"
+                                className="w-9 h-9 rounded-full bg-white/10 active:scale-90 border border-white/15 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer backdrop-blur-md"
                             >
                                 <X className="w-3.5 h-3.5" />
                             </button>
@@ -130,7 +138,7 @@ export default function MobileCategoryTray({
                                                     {categoria.icon_url ? (
                                                         <Image
                                                             src={categoria.icon_url}
-                                                            alt={categoria.nombre}
+                                                            alt=""
                                                             width={18}
                                                             height={18}
                                                             className="object-contain brightness-0 invert max-w-full max-h-full"

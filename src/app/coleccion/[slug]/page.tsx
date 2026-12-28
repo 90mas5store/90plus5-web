@@ -16,18 +16,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { slug } = await params;
     const { banner } = await getSpecialBannerCollectionServer(slug);
 
-    if (!banner) {
-        return buildMetadata({
-            title: "Colección especial",
-            description: "Camisetas y artículos deportivos por encargo.",
-            path: `/coleccion/${slug}`,
-            noIndex: true,
-        });
-    }
+    if (!banner) notFound();
 
     const description =
         banner.subtitle ||
-        `Descubre la colección especial de ${banner.title} en ${SITE_CONFIG.name} ${SITE_CONFIG.country}. Prendas seleccionadas, personalización y envíos a todo el país.`;
+        `Mirá la colección ${banner.title} en ${SITE_CONFIG.name} ${SITE_CONFIG.country}. Prendas seleccionadas, personalización y envíos a todo el país.`;
 
     return buildMetadata({
         title: `${banner.title} · Colección en ${SITE_CONFIG.country}`,

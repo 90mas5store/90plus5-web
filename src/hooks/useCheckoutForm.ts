@@ -89,12 +89,12 @@ export function useCheckoutForm(toastMsg: ToastHook) {
 
         if (Object.keys(newErrors).length > 0) {
             setErrores(newErrors);
-            toastMsg.error('Por favor completa los campos requeridos correctamente');
+            toastMsg.error('Por favor completá los campos requeridos correctamente');
             return false;
         }
 
         if (!aceptoTerminos) {
-            toastMsg.warning('Debes aceptar los términos y condiciones');
+            toastMsg.warning('Tenés que aceptar los términos y condiciones');
             return false;
         }
 
@@ -142,7 +142,7 @@ export function useCheckoutForm(toastMsg: ToastHook) {
                         municipio: undefined,
                     }));
                 } else {
-                    toastMsg.info('No encontramos una zona cercana. Selecciona manualmente.');
+                    toastMsg.info('No encontramos una zona cercana. Seleccioná manualmente.');
                 }
             },
             (err) => {

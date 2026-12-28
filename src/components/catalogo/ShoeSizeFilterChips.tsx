@@ -50,7 +50,7 @@ export default function ShoeSizeFilterChips({
             <div className="relative flex items-center justify-between gap-3 mb-2">
                 <div className="flex items-center gap-1.5">
                     <Footprints className="w-3.5 h-3.5 text-primary shrink-0" />
-                    <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
+                    <span className="text-xs font-bold uppercase tracking-widest text-gray-400">
                         Filtrar por talla
                     </span>
                 </div>
@@ -66,8 +66,9 @@ export default function ShoeSizeFilterChips({
                             <button
                                 key={sys}
                                 type="button"
+                                aria-pressed={active}
                                 onClick={() => handleUnitChange(sys)}
-                                className={`px-2.5 py-0.5 rounded-md text-[10px] font-extrabold transition-all cursor-pointer active:scale-95 ${
+                                className={`px-2.5 py-0.5 rounded-md text-xs font-extrabold transition-all cursor-pointer active:scale-95 ${
                                     active
                                         ? 'bg-white text-black shadow-xs'
                                         : 'text-white/55 hover:text-white'
@@ -84,6 +85,7 @@ export default function ShoeSizeFilterChips({
             <div className="relative flex items-center gap-2 overflow-x-auto scrollbar-hide py-1">
                 <button
                     type="button"
+                    aria-pressed={!selectedSize}
                     onClick={() => onSelectSize(null)}
                     className={`relative shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-95 border ${
                         !selectedSize
@@ -103,7 +105,8 @@ export default function ShoeSizeFilterChips({
                             key={canonicalUs}
                             type="button"
                             onClick={() => onSelectSize(isSelected ? null : canonicalUs)}
-                            title={`${conv.usLabel} US / ${conv.euLabel} EU`}
+                            aria-pressed={isSelected}
+                            aria-label={`${conv.usLabel} US / ${conv.euLabel} EU`}
                             className={`relative shrink-0 min-w-[46px] px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold tabular-nums transition-all cursor-pointer active:scale-95 border ${
                                 isSelected
                                     ? 'bg-primary text-white border-primary shadow-[0_4px_14px_rgba(229,9,20,0.4)]'

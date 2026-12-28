@@ -52,10 +52,10 @@ export default function ProductEditorialFooter({
                 <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1.5 sm:gap-2.5 pr-1">
                     <Truck className="w-4 h-4 text-white/60 shrink-0 sm:mt-0.5" />
                     <div className="min-w-0">
-                        <span className="block text-[11px] font-bold text-white leading-tight">
+                        <span className="block text-xs font-bold text-white leading-tight">
                             Envíos a HN
                         </span>
-                        <span className="block text-[10px] text-white/45 mt-0.5 leading-tight">
+                        <span className="block text-xs text-white/60 mt-0.5 leading-tight">
                             Con rastreo
                         </span>
                     </div>
@@ -64,10 +64,10 @@ export default function ProductEditorialFooter({
                 <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1.5 sm:gap-2.5 pl-3 pr-1">
                     <ShieldCheck className="w-4 h-4 text-white/60 shrink-0 sm:mt-0.5" />
                     <div className="min-w-0">
-                        <span className="block text-[11px] font-bold text-white leading-tight">
+                        <span className="block text-xs font-bold text-white leading-tight">
                             Revisión previa
                         </span>
-                        <span className="block text-[10px] text-white/45 mt-0.5 leading-tight">
+                        <span className="block text-xs text-white/60 mt-0.5 leading-tight">
                             Antes del envío
                         </span>
                     </div>
@@ -76,10 +76,10 @@ export default function ProductEditorialFooter({
                 <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1.5 sm:gap-2.5 pl-3">
                     <Lock className="w-4 h-4 text-white/60 shrink-0 sm:mt-0.5" />
                     <div className="min-w-0">
-                        <span className="block text-[11px] font-bold text-white leading-tight">
+                        <span className="block text-xs font-bold text-white leading-tight">
                             Pago Seguro
                         </span>
-                        <span className="block text-[10px] text-white/45 mt-0.5 leading-tight">
+                        <span className="block text-xs text-white/60 mt-0.5 leading-tight">
                             {`${policy.depositPercent}% hoy, resto al llegar`}
                         </span>
                     </div>
