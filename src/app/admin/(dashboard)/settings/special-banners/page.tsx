@@ -9,12 +9,9 @@ import SpecialBannerCollectionSection from "@/components/admin/special-banners/S
 import SpecialBannerMediaSection from "@/components/admin/special-banners/SpecialBannerMediaSection";
 import SpecialBannerPreview from "@/components/admin/special-banners/SpecialBannerPreview";
 import SpecialBannerContentSection from "@/components/admin/special-banners/SpecialBannerContentSection";
-import HeroShowcaseSettingsModal from "@/components/admin/HeroShowcaseSettingsModal";
 import { useSpecialBannersManager } from "@/components/admin/special-banners/useSpecialBannersManager";
 
 export default function SpecialBannersPage() {
-    const [isHeroModalOpen, setIsHeroModalOpen] = React.useState(false);
-
     const {
         banners,
         loading,
@@ -62,7 +59,6 @@ export default function SpecialBannersPage() {
                 onDuplicate={handleDuplicate}
                 onDelete={handleDelete}
                 onToggleActive={handleToggleActive}
-                onOpenHeroSettings={() => setIsHeroModalOpen(true)}
             />
 
             {/* 2. Panel Principal de Detalle y Edición */}
@@ -133,6 +129,7 @@ export default function SpecialBannersPage() {
                                 {/* Sección 3: Live Preview Desktop / Mobile */}
                                 <SpecialBannerPreview
                                     formData={formData}
+                                    products={collectionProducts}
                                     previewOpen={previewOpen}
                                     onTogglePreview={() => setPreviewOpen(p => !p)}
                                     previewMode={previewMode}
@@ -144,6 +141,7 @@ export default function SpecialBannersPage() {
                                 {/* Sección 4: Textos, Badges, Slug y Enlaces */}
                                 <SpecialBannerContentSection
                                     formData={formData}
+                                    shirtNames={collectionProducts.map(({ team_name, name }) => [team_name, name].filter(Boolean).join(" "))}
                                     onTitleChange={handleTitleChange}
                                     onSlugChange={handleSlugChange}
                                     onUpdateField={updateField}
@@ -173,11 +171,6 @@ export default function SpecialBannersPage() {
                 bannerTitle={formData.title}
             />
 
-            {/* Modal para Editar Textos y Elementos del Hero sin nada hardcodeado */}
-            <HeroShowcaseSettingsModal
-                isOpen={isHeroModalOpen}
-                onClose={() => setIsHeroModalOpen(false)}
-            />
         </div>
     );
 }

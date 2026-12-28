@@ -27,6 +27,7 @@ async function fetchConfigFromSupabase(): Promise<Config> {
             .from('products')
             .select('league_id')
             .eq('active', true)
+            .is('deleted_at', null)
             .not('league_id', 'is', null),
     ]);
 
@@ -182,6 +183,7 @@ export async function getTeamsByLeague(leagueId: string): Promise<CatalogTeam[]>
         .select('team_id, teams!inner(id, name, slug, logo_url), product_leagues!inner(league_id)')
         .eq('product_leagues.league_id', leagueId)
         .eq('active', true)
+        .is('deleted_at', null)
         .not('team_id', 'is', null);
 
     if (error) {
@@ -213,12 +215,14 @@ export async function getLowestPrices(
     let query = supabase
         .from('products')
         .select('id, product_variants(price, active), product_leagues(league_id)')
-        .eq('active', true);
+        .eq('active', true)
+        .is('deleted_at', null);
     if (leagueId) {
         query = supabase
             .from('products')
             .select('id, product_variants(price, active), product_leagues!inner(league_id)')
             .eq('active', true)
+            .is('deleted_at', null)
             .eq('product_leagues.league_id', leagueId);
     }
     if (categoryId) query = query.eq('category_id', categoryId);
@@ -243,6 +247,7 @@ export async function getTeamsByCategory(categoryId: string): Promise<CatalogTea
         .select('team_id, teams!inner(id, name, slug, logo_url)')
         .eq('category_id', categoryId)
         .eq('active', true)
+        .is('deleted_at', null)
         .not('team_id', 'is', null);
 
     if (error) {
@@ -273,6 +278,7 @@ export async function getBrandsByCategory(categoryId: string): Promise<Brand[]> 
         .select('brand_id, brands!inner(id, name, slug, logo_url)')
         .eq('category_id', categoryId)
         .eq('active', true)
+        .is('deleted_at', null)
         .not('brand_id', 'is', null);
 
     if (error) {

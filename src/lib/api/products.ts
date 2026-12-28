@@ -61,6 +61,7 @@ async function fetchCatalogFromSupabase(): Promise<Product[]> {
                 allows_customization
             `)
             .eq('active', true)
+            .is('deleted_at', null)
             .order('name', { ascending: true }),
         fetchAllProductPatchRelations(),
         supabase
@@ -125,6 +126,7 @@ async function fetchFeaturedFromSupabase(): Promise<Product[]> {
             product_leagues ( league_id )
         `)
         .eq('active', true)
+        .is('deleted_at', null)
         .eq('featured', true)
         .order('sort_order', { ascending: true });
 
@@ -184,6 +186,7 @@ export async function fetchProductsByTeamIds(teamIds: string[]): Promise<Product
                 product_leagues ( league_id )
             `)
             .eq('active', true)
+            .is('deleted_at', null)
             .in('team_id', validTeamUuids)
             .order('featured', { ascending: false })
             .order('sort_order', { ascending: true });
@@ -337,7 +340,8 @@ export async function getProductById(idOrSlug: string): Promise<Product> {
                 active_original_price
             )
         `)
-        .eq('active', true);
+        .eq('active', true)
+        .is('deleted_at', null);
 
     if (isUUID) {
         const { data, error } = await query.eq('id', idOrSlug).single();

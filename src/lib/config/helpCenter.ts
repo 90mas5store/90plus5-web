@@ -147,7 +147,7 @@ export const INITIAL_HELP_CENTER: HelpCenter = {
             items: [
                 {
                     question: '¿Cómo pago mi pedido?',
-                    answer: 'Pagás el {anticipo} para encargar y el {saldo} restante antes de la entrega o al recibir, en lempiras. {formas_pago}',
+                    answer: 'Pagás el {anticipo} de los productos para encargar. El {saldo} restante y el envío, antes de la entrega o al recibir. Todo en lempiras. {formas_pago}',
                 },
                 {
                     question: '¿Cuándo confirman mi pago?',

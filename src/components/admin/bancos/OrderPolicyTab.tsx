@@ -127,7 +127,7 @@ export default function OrderPolicyTab() {
                     />
                     <p className={HINT}>
                         {preview
-                            ? `En un pedido de ${formatL(EXAMPLE_TOTAL)}: ${formatL(calcDeposit(EXAMPLE_TOTAL, preview))} hoy y el ${balancePercent(preview)}% restante después.`
+                            ? `En ${formatL(EXAMPLE_TOTAL)} de productos: ${formatL(calcDeposit(EXAMPLE_TOTAL, preview))} hoy. El ${balancePercent(preview)}% restante y el envío se pagan después.`
                             : 'Entre 1 y 99.'}
                     </p>
                 </div>

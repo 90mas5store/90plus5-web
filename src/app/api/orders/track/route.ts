@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { CUSTOMER_ORDER_STATUS } from '@/lib/orders/customerStatus';
+import { parseOrderCode } from '@/lib/orders/orderCode';
 
-// UUID completo: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-const FULL_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// Código corto: exactamente los 8 caracteres que mostramos al cliente.
-// Aceptar menos permitiría encontrar pedidos ajenos adivinando prefijos.
-const HEX_PREFIX_REGEX = /^[0-9a-f]{8}$/i;
+/** "Ana P.": la dueña se reconoce y quien adivine un código no se lleva el nombre completo. */
+function shortName(fullName: string | null): string | null {
+    const [first, last] = (fullName ?? '').trim().split(/\s+/);
+    if (!first) return null;
+    return last ? `${first} ${last[0].toUpperCase()}.` : first;
+}
 
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
@@ -16,16 +18,10 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ success: false, error: 'Código de pedido requerido' }, { status: 400 });
     }
 
-    // Normalizar: quitar espacios, # inicial y guiones (el usuario puede copiar "#A0EEBC99" del correo)
-    const trimmedId = orderId.trim().replace(/^#/, '');
-
-    // Determinar si es UUID completo o prefijo corto
-    const isFullUUID = FULL_UUID_REGEX.test(trimmedId);
-    const cleanId = trimmedId.toLowerCase().replace(/-/g, '').slice(0, 8);
-
-    if (!isFullUUID && !HEX_PREFIX_REGEX.test(cleanId)) {
+    const code = parseOrderCode(orderId);
+    if (!code) {
         return NextResponse.json(
-            { success: false, error: 'Código inválido. Usa tu ID de pedido o sus primeros 8 caracteres.' },
+            { success: false, error: 'Ese código no es válido. Son 8 caracteres: números y letras de la A a la F.' },
             { status: 400 }
         );
     }
@@ -76,22 +72,14 @@ export async function GET(request: NextRequest) {
                 )
             `);
 
-        if (isFullUUID) {
-            // UUID completo → match exacto
-            query = query.eq('id', trimmedId.toLowerCase());
-        } else {
-            // Prefijo corto → búsqueda por rango de UUID (PostgreSQL soporta comparación nativa)
-            const minUUID = `${cleanId}-0000-0000-0000-000000000000`;
-            const maxUUID = `${cleanId}-ffff-ffff-ffff-ffffffffffff`;
-            query = query.gte('id', minUUID).lte('id', maxUUID);
-        }
+        query = code.kind === 'uuid' ? query.eq('id', code.id) : query.gte('id', code.minId).lte('id', code.maxId);
 
         const { data: orders, error } = await query.limit(1);
 
         const order = orders?.[0];
 
         if (error || !order) {
-            return NextResponse.json({ success: false, error: 'Pedido no encontrado' }, { status: 404 });
+            return NextResponse.json({ success: false, error: 'No encontramos un pedido con ese código. Revisalo en tu correo de confirmación.' }, { status: 404 });
         }
 
         // 🛡️ Fetch History (Si la tabla existe, traeremos el historial ordenado)
@@ -121,7 +109,7 @@ export async function GET(request: NextRequest) {
             console.warn("No history table yet", e);
         }
 
-        const currentStatus = CUSTOMER_ORDER_STATUS[order.status] || { label: 'En Proceso', progress: 20, desc: 'Tu pedido está siendo atendido.' };
+        const currentStatus = CUSTOMER_ORDER_STATUS[order.status] || { label: 'En proceso', progress: 25, desc: 'Estamos trabajando en tu pedido.' };
 
         const verifiedPaidSum = Array.isArray(order.payments) 
             ? order.payments
@@ -133,7 +121,7 @@ export async function GET(request: NextRequest) {
             success: true,
             order: {
                 id: order.id,
-                customer_name: order.customer_name || null,
+                customer_name: shortName(order.customer_name),
                 date: order.created_at,
                 location: `${order.shipping_municipality}, ${order.shipping_department}`,
                 items: order.order_items.map((item: Record<string, unknown>) => ({
@@ -164,6 +152,6 @@ export async function GET(request: NextRequest) {
 
     } catch (error) {
         console.error('Error tracking order:', error);
-        return NextResponse.json({ success: false, error: 'Error al consultar el pedido' }, { status: 500 });
+        return NextResponse.json({ success: false, error: 'No pudimos consultar el pedido. Probá de nuevo en un momento.' }, { status: 500 });
     }
 }

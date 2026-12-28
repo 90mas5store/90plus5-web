@@ -194,7 +194,7 @@ export async function middleware(req: NextRequest) {
                 return new NextResponse(
                     JSON.stringify({
                         success: false,
-                        error: 'Has realizado demasiadas solicitudes. Por favor espera un momento e intenta de nuevo.'
+                        error: 'Hiciste muchas consultas seguidas. Esperá un minuto y probá de nuevo.'
                     }),
                     { status: 429, headers: responseHeaders }
                 );

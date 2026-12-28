@@ -156,7 +156,7 @@ export default function ShippingDetailsSection({
                                             }`}
                                         >
                                             <option value="" className="bg-[#121318] text-zinc-400">
-                                                Selecciona...
+                                                Seleccioná...
                                             </option>
                                             {uniqueDepartments.map((dep) => (
                                                 <option key={dep} value={dep} className="bg-[#121318] text-white">
@@ -196,7 +196,7 @@ export default function ShippingDetailsSection({
                                             }`}
                                         >
                                             <option value="" className="bg-[#121318] text-zinc-400">
-                                                {formData.departamento ? 'Selecciona...' : 'Elige departamento'}
+                                                {formData.departamento ? 'Seleccioná...' : 'Elegí departamento'}
                                             </option>
                                             {formData.departamento &&
                                                 municipalities.map((mun) => (

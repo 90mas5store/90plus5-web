@@ -1,68 +1,105 @@
-/** Cómo se le cuenta al cliente cada estado del pedido (rastreo y Mis pedidos). */
-export const CUSTOMER_ORDER_STATUS: Record<string, { label: string; progress: number; desc: string }> = {
-    'pending_payment_50': {
-        label: '1. Pedido recibido',
-        progress: 12,
-        desc: 'Todo listo para el pitazo inicial. Esperamos la confirmación de tu anticipo.'
-    },
-    'deposit_paid': {
-        label: '2. Anticipo confirmado',
-        progress: 25,
-        desc: '¡Golazo del primero! Hemos validado tu anticipo. El equipo entra en calor.'
-    },
-    'processing': {
-        label: '3. Pedido realizado al proveedor',
-        progress: 37,
-        desc: 'Mandamos tu fichaje a la fábrica. Están confeccionando tu camiseta.'
-    },
-    'shipped_to_hn': {
-        label: '4. Producto en tránsito',
-        progress: 50,
-        desc: 'Tu producto ya salió al campo y viene volando en avión cruzando el océano.'
-    },
-    'in_transit': {
-        label: '4. Producto en tránsito',
-        progress: 50,
-        desc: 'Tu producto ya salió al campo y viene volando hacia nosotros.'
-    },
-    'ready_for_delivery': {
-        label: '5. Producto listo para despachar',
-        progress: 62,
-        desc: 'A punto de terminar el partido. Ya tenemos la camisa en nuestras manos.'
-    },
-    'pending_second_payment': {
-        label: '6. Pendiente segundo pago',
-        progress: 75,
-        desc: '¡Tiempo extra! Ayudanos a cancelar tu saldo pendiente para que tu pedido corra hacia vos.'
-    },
-    'shipped_to_costumer': {
-        label: '7. Producto enviado al cliente',
-        progress: 87,
-        desc: 'Contragolpe letal. Tu paquete va en ruta directo a entregarte.'
-    },
-    'paid_full': {
-        label: '7. Producto enviado al cliente',
-        progress: 87,
-        desc: 'Contragolpe letal. Tu paquete va en ruta directo a entregarte.'
-    },
-    'completed': {
-        label: '8. Producto recibido por el cliente',
-        progress: 100,
-        desc: 'El pitazo final. ¡Gracias por fichar con nosotros para esta temporada!'
-    },
-    'cancelled': {
-        label: 'Cancelado',
-        progress: 0,
-        desc: 'Tarjeta roja directa. Este fichaje se suspendió.'
-    },
-    'Cancelled': {
-        label: 'Cancelado',
-        progress: 0,
-        desc: 'Tarjeta Roja. Este pedido ha sido cancelado.'
-    },
+interface CustomerStatus {
+    label: string;
+    /** Avance del pedido, de 0 a 100. */
+    progress: number;
+    desc: string;
+}
+
+const IN_TRANSIT: CustomerStatus = {
+    label: 'En camino a Honduras',
+    progress: 50,
+    desc: 'Tu pedido ya viene viajando. Te avisamos por WhatsApp apenas llegue al país.',
 };
 
-/** "Producto en tránsito": sin el número de etapa, para listas donde no hay línea de tiempo. */
+const SENT: CustomerStatus = {
+    label: 'Va hacia vos',
+    progress: 87,
+    desc: 'Tu pedido ya salió a la dirección que nos diste. Tené a mano tu teléfono.',
+};
+
+const CANCELLED: CustomerStatus = {
+    label: 'Pedido cancelado',
+    progress: 0,
+    desc: 'Este pedido ya no está en proceso. Si no lo esperabas, escribinos.',
+};
+
+/** Cómo se le cuenta al cliente cada estado del pedido (rastreo y Mis pedidos). */
+export const CUSTOMER_ORDER_STATUS: Record<string, CustomerStatus> = {
+    pending_payment_50: {
+        label: 'Falta tu anticipo',
+        progress: 12,
+        desc: 'Ya tenemos tu pedido. Apenas confirmemos tu anticipo, lo encargamos.',
+    },
+    deposit_paid: {
+        label: 'Anticipo confirmado',
+        progress: 25,
+        desc: 'Recibimos tu anticipo. Tu pedido entra en el próximo cierre.',
+    },
+    processing: {
+        label: 'Encargado',
+        progress: 37,
+        desc: 'Ya encargamos tu pedido y lo están preparando.',
+    },
+    shipped_to_hn: IN_TRANSIT,
+    in_transit: IN_TRANSIT,
+    ready_for_delivery: {
+        label: 'Ya está en Honduras',
+        progress: 62,
+        desc: '¡Ya lo tenemos! Lo revisamos y te escribimos para coordinar la entrega.',
+    },
+    pending_second_payment: {
+        label: 'Falta tu saldo',
+        progress: 75,
+        desc: 'Tu pedido ya está en Honduras. Pagá el saldo y te lo entregamos.',
+    },
+    shipped_to_costumer: SENT,
+    paid_full: SENT,
+    completed: {
+        label: 'Entregado',
+        progress: 100,
+        desc: '¡Que la disfrutés! Gracias por comprar con nosotros.',
+    },
+    cancelled: CANCELLED,
+    Cancelled: CANCELLED,
+};
+
+/** El recorrido completo, tal como lo ve el cliente antes y después de pedir. */
+export const ORDER_STAGES = [
+    { name: 'Pedido recibido', progress: 12 },
+    { name: 'Anticipo confirmado', progress: 25 },
+    { name: 'Encargado', progress: 37 },
+    { name: 'En camino a Honduras', progress: 50 },
+    { name: 'En Honduras', progress: 62 },
+    { name: 'Va hacia vos', progress: 87 },
+    { name: 'Entregado', progress: 100 },
+] as const;
+
+export interface OrderStage {
+    name: string;
+    state: 'done' | 'current' | 'pending';
+    /** Primera vez que el pedido entró a la etapa; null si se la saltó o aún no llega. */
+    date: string | null;
+}
+
+/** Cruza el historial con el recorrido: qué pasó, cuándo y qué falta. */
+export function buildOrderStages(progress: number, history: { status_id: string; date: string }[]): OrderStage[] {
+    const reached = ORDER_STAGES.filter((stage) => stage.progress <= progress).length;
+    return ORDER_STAGES.map((stage, index) => {
+        const next = ORDER_STAGES[index + 1]?.progress ?? Infinity;
+        const entry = history.find(({ status_id }) => {
+            const at = CUSTOMER_ORDER_STATUS[status_id]?.progress ?? 0;
+            return at >= stage.progress && at < next;
+        });
+        const isLast = index === ORDER_STAGES.length - 1;
+        return {
+            name: stage.name,
+            state: index >= reached ? 'pending' : index === reached - 1 && !isLast ? 'current' : 'done',
+            date: index < reached ? entry?.date ?? null : null,
+        };
+    });
+}
+
+/** Nombre del estado para listas donde no se muestra el recorrido. */
 export function customerStatusName(status: string): string {
-    return (CUSTOMER_ORDER_STATUS[status]?.label ?? 'En proceso').replace(/^\d+\.\s*/, '');
+    return CUSTOMER_ORDER_STATUS[status]?.label ?? 'En proceso';
 }

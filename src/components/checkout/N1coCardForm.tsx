@@ -56,16 +56,16 @@ export function validateN1coCardForm(data: N1coCardFormData): N1coCardFormErrors
     const digits = data.number.replace(/\D/g, '');
 
     if (digits.length < 13 || digits.length > 19) {
-        errors.number = 'Ingresa un número de tarjeta válido';
+        errors.number = 'Ingresá un número de tarjeta válido';
     }
 
     if (data.cardHolder.trim().length < 3) {
-        errors.cardHolder = 'Ingresa el nombre tal como aparece en la tarjeta';
+        errors.cardHolder = 'Ingresá el nombre tal como aparece en la tarjeta';
     }
 
     const parsedExp = parseCardExpiry(data.expiry);
     if (!parsedExp) {
-        errors.expiry = 'Usa formato MM/AA';
+        errors.expiry = 'Usá formato MM/AA';
     } else {
         const m = parseInt(parsedExp.month, 10);
         const y = parseInt(parsedExp.year, 10);

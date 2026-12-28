@@ -6,7 +6,6 @@ import TeamLogo from "../../components/TeamLogo";
 import { Product } from "../../lib/types";
 import type { LiveMatchData } from "../../hooks/useLiveMatches";
 import { translateTeamNameToSpanish, translateTeamAbbr } from "@/lib/teamNames";
-import { Flame } from "lucide-react";
 import { formatPrice, hasPriceRange } from '@/lib/products/price';
 
 interface ProductCardProps {
@@ -17,6 +16,8 @@ interface ProductCardProps {
     enableGlow?: boolean;
     topSeller?: boolean;
     liveMatch?: LiveMatchData | null;
+    /** Ancho de la foto para el navegador, si la tarjeta no va en la grilla del catálogo. */
+    sizes?: string;
 }
 
 export default function ProductCard({
@@ -24,7 +25,8 @@ export default function ProductCard({
     priority = false,
     onPress,
     topSeller = false,
-    liveMatch = null,
+    liveMatch: teamMatch = null,
+    sizes = "(max-width: 1024px) 50vw, 25vw",
 }: ProductCardProps) {
     const {
         equipo,
@@ -40,6 +42,9 @@ export default function ProductCard({
         color_hex,
         sibling_colors,
     } = item;
+
+    // Un partido terminado ya no es noticia
+    const liveMatch = teamMatch?.isFinished ? null : teamMatch;
 
     const displayName = equipo || brand_name || "";
     const displayLogo = logoEquipo || brand_logo || undefined;
@@ -61,180 +66,63 @@ export default function ProductCard({
 
     const productHref = `/producto/${item.slug || item.id}`;
 
+    const matchText = liveMatch
+        ? [opponentAbbr ? `vs ${opponentAbbr}` : liveMatch.isUpcoming ? "Juega hoy" : "En vivo", !liveMatch.isUpcoming && opponentAbbr ? `${ourScore}-${theirScore}` : null].filter(Boolean).join(" · ")
+        : isLive ? "Juega hoy" : topSeller ? "De las más pedidas" : null;
+
     return (
         <Link
             href={productHref}
             onClick={onPress ? () => onPress(item) : undefined}
             aria-label={`Ver ${displayName} ${modelo}`}
-            className="group relative bg-[#0b0c10] rounded-card md:rounded-[1.75rem] overflow-hidden border border-white/[0.08] before:absolute before:inset-x-0 before:top-0 before:h-px before:z-20 before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent
-            hover:border-white/20 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 ease-out cursor-pointer aspect-[4/5]
-            shadow-card hover:shadow-raised
-            w-full text-left block select-none"
+            className="group block w-full select-none rounded-2xl text-left transition-transform duration-200 active:scale-[0.98]"
         >
-            {/* 🌟 Specular Highlight (Bisel de luz física en borde superior - §12 Apple Design) */}
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent z-20 pointer-events-none" />
-
-            {/* 🖼️ Main Image */}
-            <div className="absolute inset-0">
+            {/* La foto va limpia: ningún texto encima de la camisa */}
+            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#14161b]">
                 <ProductImage
                     src={imagen}
                     alt={`${displayName} ${modelo}`}
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                    sizes={sizes}
+                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
                     priority={priority}
                 />
-
-                {/* Gradiente cinemático inferior — legibilidad del texto */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent opacity-95 group-hover:opacity-100 transition-opacity duration-300" />
-                {/* Gradiente superior suave */}
-                <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent pointer-events-none" />
-                {/* Vignette lateral sutil */}
-                <div
-                    className="absolute inset-0 pointer-events-none"
-                    style={{
-                        background:
-                            "radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.45) 100%)",
-                    }}
-                />
-                {/* Sutil tint primario en hover */}
-                <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
             </div>
 
-            {/* 🏷️ Escudo del Club o Logo de Marca — Flotante, limpio, con sombra física Apple (§12) */}
-            {displayLogo && (
-                <div className="absolute top-3.5 left-3.5 z-20 transition-transform duration-300 ease-out group-hover:scale-110 pointer-events-none">
-                    <TeamLogo
-                        src={displayLogo}
-                        alt={displayName}
-                        size={32}
-                        className="w-7 h-7 sm:w-8 sm:h-8 object-contain filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
-                    />
-                </div>
-            )}
-
-            {/* 🔥 Badge de Partido o Top Seller */}
-            {(isLive || topSeller) && (
-                <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20">
-                    {isLive && liveMatch && (
-                        <div
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag text-xs font-bold tracking-tight backdrop-blur-md shadow-md border ${
-                                liveMatch.isFinished
-                                    ? "bg-black/65 border-amber-500/30 text-amber-300"
-                                    : liveMatch.isUpcoming
-                                    ? "bg-black/65 border-blue-500/30 text-blue-200"
-                                    : "bg-red-950/80 border-red-500/40 text-red-200"
-                            }`}
-                        >
-                            <span
-                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                    liveMatch.isFinished
-                                        ? "bg-amber-400"
-                                        : liveMatch.isUpcoming
-                                        ? "bg-blue-400"
-                                        : "bg-red-400"
-                                }`}
-                            />
-                            <span className="whitespace-nowrap">
-                                {liveMatch.isUpcoming
-                                    ? opponentAbbr
-                                        ? `vs ${opponentAbbr}`
-                                        : "PRÓXIMO"
-                                    : liveMatch.isFinished
-                                    ? opponentAbbr
-                                        ? `vs ${opponentAbbr} · ${ourScore}-${theirScore}`
-                                        : "FINAL"
-                                    : opponentAbbr
-                                    ? `vs ${opponentAbbr} · ${ourScore}-${theirScore}`
-                                    : "EN VIVO"}
+            <div className="flex items-start gap-2 px-0.5 pt-2.5">
+                {displayLogo && <TeamLogo src={displayLogo} alt="" size={24} className="mt-0.5 h-5 w-5 shrink-0 object-contain sm:h-6 sm:w-6" />}
+                <div className="min-w-0 flex-1">
+                    {/* Equipo + modelo: evita decenas de encabezados iguales */}
+                    <h3 className="leading-tight">
+                        <span className="block truncate text-sm font-bold text-white sm:text-base">{displayName}</span>
+                        {modelo && (
+                            <>
+                                <span className="sr-only"> · </span>
+                                <span className="mt-0.5 block truncate text-xs text-neutral-300 sm:text-sm">{modelo}</span>
+                            </>
+                        )}
+                    </h3>
+                    {siblingList ? (
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-400">
+                            <span className="flex -space-x-1" aria-hidden="true">
+                                {siblingList.slice(0, 4).map((sibling) => (
+                                    <span key={sibling.id} className="h-2.5 w-2.5 rounded-full border border-white/45" style={{ backgroundColor: sibling.color_hex || "#e4e4e7" }} />
+                                ))}
                             </span>
-                        </div>
-                    )}
-                    {isLive && !liveMatch && (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag text-xs font-bold bg-red-950/80 backdrop-blur-md text-red-200 border border-red-500/30 shadow-md">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
-                            <span>MATCHDAY</span>
-                        </div>
-                    )}
-                    {!isLive && topSeller && (
-                        <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-tag text-xs font-bold bg-black/60 backdrop-blur-md text-amber-300 border border-amber-400/30 shadow-md">
-                            <Flame className="w-3 h-3 shrink-0" aria-hidden="true" />
-                            <span>TOP</span>
-                        </div>
-                    )}
-                </div>
-            )}
-
-            {/* 📝 Content Wrapper */}
-            <div className="absolute inset-x-0 bottom-0 z-10 p-3 sm:p-4 pb-3 sm:pb-4 flex flex-col justify-end">
-                {/* Encabezado de la tarjeta = equipo + modelo (evita decenas de H3 idénticos "Real Madrid") */}
-                <h3 className="leading-tight tracking-tight">
-                    <span className="block text-sm sm:text-base md:text-lg font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] line-clamp-1">
-                        {displayName}
-                    </span>
-                    {modelo && (
-                        <>
-                            <span className="sr-only"> · </span>
-                            <span className="block text-white/80 text-xs font-medium tracking-normal mt-0.5 line-clamp-1">
-                                {modelo}
-                            </span>
-                        </>
-                    )}
-                </h3>
-
-                {/* 🎨 Indicador de Colores Hermanos (Tenis) o Temporada dinámica (Camisetas) */}
-                {siblingList ? (
-                    <div className="flex items-center gap-1.5 mt-1">
-                        <div className="flex items-center -space-x-1">
-                            {siblingList.slice(0, 4).map((sib) => (
-                                <span
-                                    key={sib.id}
-                                    className="w-2.5 h-2.5 rounded-full border border-white/45 shadow-sm shrink-0"
-                                    style={{
-                                        backgroundColor: sib.color_hex || "#e4e4e7",
-                                    }}
-                                />
-                            ))}
-                        </div>
-                        <span className="text-white/80 text-xs font-semibold tracking-tight">
                             {siblingList.length} colores
-                        </span>
-                    </div>
-                ) : color_name ? (
-                    <div className="flex items-center gap-1 mt-0.5">
-                        {color_hex && (
-                            <span
-                                className="w-2 h-2 rounded-full border border-white/35 shrink-0"
-                                style={{ backgroundColor: color_hex }}
-                            />
-                        )}
-                        <span className="text-white/80 text-xs font-medium truncate">
-                            {color_name}
-                        </span>
-                    </div>
-                ) : season ? (
-                    <p className="text-white/75 text-xs font-mono font-medium mt-0.5">
-                        {season}
+                        </p>
+                    ) : (color_name || season) && (
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-400">
+                            {color_name && color_hex && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-white/35" style={{ backgroundColor: color_hex }} />}
+                            <span className="truncate">{color_name || season}</span>
+                        </p>
+                    )}
+                    <p className="mt-1 text-sm font-black tabular-nums text-white sm:text-base">
+                        {hasPriceRange(item) && <span className="text-xs font-medium text-neutral-400">Desde </span>}
+                        <span>L {formatPrice(precio)}</span>
                     </p>
-                ) : null}
-
-                {/* Fila inferior: precio y acción */}
-                <div className="mt-2.5 flex items-center justify-between gap-1.5 sm:gap-2 h-7 sm:h-8">
-                    <div className="shrink-0 whitespace-nowrap leading-none">
-                        {hasPriceRange(item) && (
-                            <span className="block mb-1 text-xs font-medium text-white/75">Desde</span>
-                        )}
-                        <span className="text-white font-mono font-bold text-xs sm:text-sm tabular-nums tracking-tight">
-                            L {formatPrice(precio)}
-                        </span>
-                    </div>
-
-                    <div
-                        className="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-primary border-t border-white/30 text-white text-xs font-bold
-                        opacity-90 max-sm:opacity-100 sm:opacity-0 sm:translate-y-1.5 sm:group-hover:opacity-100 sm:group-hover:translate-y-0
-                        transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-95 cursor-pointer shrink-0"
-                    >
-                        <span className="tracking-tight">Elegir talla</span>
-                    </div>
+                    {matchText && (
+                        <p className={`mt-0.5 truncate text-xs font-semibold ${isLive ? "text-red-400" : "text-neutral-400"}`}>{matchText}</p>
+                    )}
                 </div>
             </div>
         </Link>

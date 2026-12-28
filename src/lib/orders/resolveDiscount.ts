@@ -31,7 +31,7 @@ export async function resolveDiscount(supabase: SupabaseClient, input: DiscountI
     if (!code) return NO_DISCOUNT;
 
     const reject = (message: string) =>
-        new OrderItemsError(forOrder ? `${message}. Quita el cupón para continuar.` : `${message}.`);
+        new OrderItemsError(forOrder ? `${message}. Quitá el cupón para continuar.` : `${message}.`);
 
     const { data: dc, error } = await supabase
         .from('discount_codes')

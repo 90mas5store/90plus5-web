@@ -103,7 +103,7 @@ export async function buildGeneralCatalogMetadata(values: CatalogUrlValues): Pro
     }
 
     const title = displayName ? `${displayName} ${SEO.geoSuffix}` : SEO.catalogH1;
-    const description = `Explora nuestra colección de ${displayName || SEO.catalogH1.toLowerCase()}: prendas bajo pedido con envíos a todo ${SITE_CONFIG.country}.`;
+    const description = `Explorá nuestra colección de ${displayName || SEO.catalogH1.toLowerCase()}: prendas bajo pedido con envíos a todo ${SITE_CONFIG.country}.`;
 
     // Canonical: solo el filtro principal (las combinaciones apuntan a la página base)
     const canonical = buildCatalogHref({
