@@ -3,6 +3,11 @@ import { createClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Product, Brand, Config, SupabaseRawProduct, SpecialBanner } from "./types";
 import { getLeagueLogoUrl } from "./leagueLogos";
+import { SITE_URL } from "./config/site";
+import { LOCKERS_PER_ROOM, bannerHref, toLockerScene, toLockerShirt, type LockerRoomScene } from "./hero/lockerRoom";
+import { hasCutout } from "./images/cutout.server";
+import { pickVaried } from "./products/variety";
+import { entityMatches, resolveCatalogUrl } from "./seo/catalogRoutes";
 
 // ✅ Cliente seguro para Server Components (solo necesita URL + ANON KEY para datos públicos)
 const supabase = createClient(
@@ -129,7 +134,8 @@ export async function getBestSellersServer(): Promise<Product[]> {
 
         const topIds = [...counts.entries()]
             .sort((a, b) => b[1] - a[1])
-            .slice(0, 12)
+            // Margen para alternar equipos y no repetir camisas entre filas
+            .slice(0, 40)
             .map(([id]) => id);
 
         if (topIds.length === 0) {
@@ -163,7 +169,7 @@ export async function getNewArrivalsServer(): Promise<Product[]> {
             .eq("active", true)
             .is("deleted_at", null)
             .order("created_at", { ascending: false })
-            .limit(12);
+            .limit(40);
 
         if (error || !data) return [];
         return data.map(adaptSupabaseProductToProduct);
@@ -349,19 +355,63 @@ export async function getSpecialBannerCollectionServer(slug: string): Promise<{
     }
 }
 
-/** 🖼️ Obtener Banners (Server Side) */
-export async function getBannersServer() {
-    const { data, error } = await supabase
-        .from("banners")
-        .select("id, title, description, image_url, video_url, link_url, button_text, show_button, image_position_desktop, image_position_mobile")
+/** De qué tabla sale el id de cada filtro del catálogo, y en qué columna del producto está. */
+const LINK_FILTERS = [
+    { key: "equipo", table: "teams", column: "team_id" },
+    { key: "liga", table: "leagues", column: "league_id" },
+    { key: "marca", table: "brands", column: "brand_id" },
+    { key: "categoria", table: "categories", column: "category_id" },
+] as const;
+
+/** Camisas que muestra un enlace del catálogo ("/catalogo?liga=…", "/categorias/…"). */
+async function getProductsByCatalogLink(link: string): Promise<Product[]> {
+    const url = new URL(link, SITE_URL);
+    const values = resolveCatalogUrl(url.pathname, url.searchParams);
+    const filter = LINK_FILTERS.find(({ key }) => values[key]);
+    if (!filter) return [];
+
+    const { data: entities } = await supabase.from(filter.table).select("id, name, slug");
+    const entity = entities?.find((row) => entityMatches(row, values[filter.key]));
+    if (!entity) return [];
+
+    // Un producto puede estar en varias ligas además de la suya
+    const { data: extra } = filter.key === "liga"
+        ? await supabase.from("product_leagues").select("product_id").eq("league_id", entity.id)
+        : { data: null };
+    const own = `${filter.column}.eq.${entity.id}`;
+    const { data } = await supabase
+        .from("products")
+        .select(COMMON_PRODUCT_SELECT)
+        .or(extra?.length ? `${own},id.in.(${extra.map((row) => row.product_id).join(",")})` : own)
         .eq("active", true)
-        .eq("show_on_home", true)
-        .order("sort_order", { ascending: true });
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(60);
+    return (data || []).map(adaptSupabaseProductToProduct);
+}
 
-    if (error) {
-        console.error("Error fetching banners:", error);
-        return [];
+/** Solo las camisas cuya foto se puede mostrar sin fondo, en su orden. */
+export async function keepHangable(products: Product[]): Promise<Product[]> {
+    const hangable: Product[] = [];
+    // Por tandas: casi siempre basta la primera
+    for (let i = 0; i < products.length && hangable.length < LOCKERS_PER_ROOM; i += LOCKERS_PER_ROOM) {
+        const batch = products.slice(i, i + LOCKERS_PER_ROOM);
+        const ready = await Promise.all(batch.map((product) => hasCutout(product.imagen)));
+        hangable.push(...batch.filter((_, index) => ready[index]));
     }
+    return hangable.slice(0, LOCKERS_PER_ROOM);
+}
 
-    return data;
+/** 👕 Colecciones del hero: las colecciones activas con sus camisas, o las del enlace si no eligieron ninguna. */
+export async function getLockerScenesServer(featured: Product[]): Promise<LockerRoomScene[]> {
+    const banners = await getSpecialBannersServer();
+    return Promise.all(
+        banners.map(async (banner) => {
+            const chosen = banner.slug ? (await getSpecialBannerCollectionServer(banner.slug)).products : [];
+            const linked = chosen.length > 0 ? [] : await getProductsByCatalogLink(bannerHref(banner)).catch(() => []);
+            // Las elegidas a mano respetan su orden; las automáticas alternan equipos
+            const candidates = chosen.length > 0 ? chosen : pickVaried(linked.length > 0 ? linked : featured, LOCKERS_PER_ROOM * 3);
+            return toLockerScene(banner, (await keepHangable(candidates)).map(toLockerShirt));
+        })
+    );
 }

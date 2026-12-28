@@ -1,16 +1,16 @@
 import HomeClient from "../components/HomeClient";
 import {
-    getBannersServer,
-    getFeaturedServer,
     getBestSellersServer,
+    getConfigServer,
+    getFeaturedServer,
+    getLockerScenesServer,
     getNewArrivalsServer,
-    getSpecialBannersServer,
-    getConfigServer
+    keepHangable,
 } from "../lib/api-server";
-import { getHeroShowcaseSettings } from "@/lib/heroSettings";
 import { getMarqueeSettings } from "@/lib/marqueeSettings";
 import { getHomeStylesSettings } from "@/lib/homeStylesSettings";
-import { getPublicPaymentInfo } from "@/lib/config/banks.server";
+import { FALLBACK_HERO, toLockerScene, toLockerShirt } from "@/lib/hero/lockerRoom";
+import { pickVaried } from "@/lib/products/variety";
 import { Metadata } from "next";
 import { SEO } from "@/lib/config/site";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
@@ -30,45 +30,39 @@ export const metadata: Metadata = {
     title: { absolute: SEO.homeTitle },
 };
 
+/** Camisas por fila. */
+const GROUP_SIZE = 12;
+
 export default async function Home() {
-    // 🚀 Cargar datos en PARALELO desde el servidor
-    const [
-        featuredData,
-        bestSellersData,
-        newArrivalsData,
-        bannersData,
-        specialBannersData,
-        configData,
-        heroShowcaseData,
-        marqueeSettingsData,
-        homeStylesData,
-        payment,
-    ] = await Promise.all([
+    const [featured, bestSellers, newArrivals, config, marqueeSettings, stylesSettings] = await Promise.all([
         getFeaturedServer(),
         getBestSellersServer(),
         getNewArrivalsServer(),
-        getBannersServer(),
-        getSpecialBannersServer(),
         getConfigServer(),
-        getHeroShowcaseSettings(),
         getMarqueeSettings(),
         getHomeStylesSettings(),
-        getPublicPaymentInfo(),
     ]);
+    const scenes = await getLockerScenesServer(featured);
+    if (scenes.length === 0) scenes.push(toLockerScene(FALLBACK_HERO, (await keepHangable(pickVaried(featured, GROUP_SIZE))).map(toLockerShirt)));
+
+    // Cada camisa sale en un solo grupo
+    const shown = new Set<string>();
+    const pick = (products: typeof featured) => {
+        const picked = pickVaried(products, GROUP_SIZE, 2, shown);
+        picked.forEach(({ id }) => shown.add(id));
+        return picked;
+    };
 
     return (
         <HomeClient
-            initialDestacados={featuredData || []}
-            initialBestSellers={bestSellersData || []}
-            initialNewArrivals={newArrivalsData || []}
-            initialBanners={bannersData || []}
-            initialSpecialBanners={specialBannersData || []}
-            initialLigas={configData?.ligas || []}
-            initialCategorias={configData?.categorias || []}
-            initialHeroSettings={heroShowcaseData}
-            initialMarqueeSettings={marqueeSettingsData}
-            initialStylesSettings={homeStylesData}
-            payment={payment}
+            scenes={scenes}
+            featured={pick(featured)}
+            bestSellers={pick(bestSellers)}
+            newArrivals={pick(newArrivals)}
+            leagues={config.ligas}
+            categories={config.categorias}
+            marqueeSettings={marqueeSettings}
+            stylesSettings={stylesSettings}
         />
     );
 }

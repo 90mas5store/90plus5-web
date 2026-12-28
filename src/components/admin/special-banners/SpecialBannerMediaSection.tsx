@@ -25,7 +25,7 @@ export default function SpecialBannerMediaSection({
                             <label className="text-sm font-bold text-gray-200 flex items-center gap-2">
                                 <ImageIcon size={16} className="text-primary" /> Imagen de Fondo
                             </label>
-                            <span className="text-[10px] text-gray-500 bg-white/5 px-2 py-0.5 rounded">Póster / Hero</span>
+                            <span className="text-[10px] text-gray-500 bg-white/5 px-2 py-0.5 rounded">Fondo del hero</span>
                         </div>
                         <div className="aspect-video w-full">
                             <MediaUpload
@@ -44,7 +44,7 @@ export default function SpecialBannerMediaSection({
                             <label className="text-sm font-bold text-gray-200 flex items-center gap-2">
                                 <Film size={16} className="text-purple-400" /> Video Loop (Opcional)
                             </label>
-                            <span className="text-[10px] text-gray-500 bg-white/5 px-2 py-0.5 rounded">Fondo en Movimiento</span>
+                            <span className="text-[10px] text-gray-500 bg-white/5 px-2 py-0.5 rounded">Se mueve en PC</span>
                         </div>
                         <div className="aspect-video w-full">
                             <MediaUpload
@@ -105,9 +105,9 @@ export default function SpecialBannerMediaSection({
                 )}
             </div>
 
-            {/* Branding & Elementos Gráficos */}
+            {/* Logo */}
             <div>
-                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4">Branding & Elementos Gráficos</h3>
+                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4">Logo</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 items-start">
                     <div className="space-y-3">
                         <label className="text-sm font-bold text-gray-200 flex items-center gap-2">
@@ -120,22 +120,6 @@ export default function SpecialBannerMediaSection({
                                 value={formData.logo_url || ""}
                                 onChange={(url) => onUpdateField("logo_url", url)}
                                 onRemove={() => onUpdateField("logo_url", "")}
-                                className="bg-neutral-900/50 hover:bg-neutral-900 border-dashed border-white/20 hover:border-white/40 shadow-inner"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="space-y-3">
-                        <label className="text-sm font-bold text-gray-200 flex items-center gap-2">
-                            <ImageIcon size={16} className="text-blue-400" /> Imagen Decorativa
-                        </label>
-                        <p className="text-[10px] text-gray-500">Elemento flotante a la derecha. Ej: trofeo, balón, silueta.</p>
-                        <div className="aspect-square w-full max-w-[200px]">
-                            <MediaUpload
-                                type="image"
-                                value={formData.decoration_image_url || ""}
-                                onChange={(url) => onUpdateField("decoration_image_url", url)}
-                                onRemove={() => onUpdateField("decoration_image_url", "")}
                                 className="bg-neutral-900/50 hover:bg-neutral-900 border-dashed border-white/20 hover:border-white/40 shadow-inner"
                             />
                         </div>

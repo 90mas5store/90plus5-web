@@ -33,7 +33,6 @@ const profileUrl = (label: string, host: string) =>
 
 export const socialSettingsSchema = z.object({
     title: z.string().trim().min(1, 'Escribí el título de la franja').max(40, 'El título admite hasta 40 caracteres'),
-    text: z.string().trim().max(90, 'El texto admite hasta 90 caracteres'),
     instagram: profileUrl('Instagram', 'instagram.com'),
     facebook: profileUrl('Facebook', 'facebook.com'),
     tiktok: profileUrl('TikTok', 'tiktok.com'),
@@ -46,7 +45,6 @@ const INITIAL_HANDLE = '90mas5.store';
 /** Punto de partida mientras el admin no haya guardado los suyos. */
 export const INITIAL_SOCIAL_SETTINGS: SocialSettings = {
     title: 'Seguinos',
-    text: `Nuevas camisas y entregas de ${SITE_CONFIG.name}`,
     instagram: `https://www.instagram.com/${INITIAL_HANDLE}`,
     facebook: `https://www.facebook.com/${INITIAL_HANDLE}`,
     tiktok: `https://www.tiktok.com/@${INITIAL_HANDLE}`,

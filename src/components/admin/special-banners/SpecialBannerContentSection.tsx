@@ -1,9 +1,11 @@
 import React from "react";
 import { Sparkles, Link as LinkIcon, ExternalLink } from "lucide-react";
+import BannerCopyAssistant from "./BannerCopyAssistant";
 import { SpecialBanner } from "./types";
 
 interface SpecialBannerContentSectionProps {
     formData: Partial<SpecialBanner>;
+    shirtNames: string[];
     onTitleChange: (newTitle: string) => void;
     onSlugChange: (newSlug: string) => void;
     onUpdateField: (field: keyof SpecialBanner, value: unknown) => void;
@@ -11,6 +13,7 @@ interface SpecialBannerContentSectionProps {
 
 export default function SpecialBannerContentSection({
     formData,
+    shirtNames,
     onTitleChange,
     onSlugChange,
     onUpdateField,
@@ -22,6 +25,16 @@ export default function SpecialBannerContentSection({
                 <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4">Textos del Banner</h3>
 
                 <div className="space-y-6 bg-white/[0.02] p-6 rounded-2xl border border-white/5">
+                    <BannerCopyAssistant
+                        key={formData.id ?? "nuevo"}
+                        title={formData.title || ""}
+                        shirts={shirtNames}
+                        onApply={({ title, subtitle, badge }) => {
+                            onTitleChange(title);
+                            onUpdateField("subtitle", subtitle);
+                            onUpdateField("badge_primary_text", badge);
+                        }}
+                    />
                     <div className="flex gap-4">
                         <div className="flex-1 space-y-2">
                             <label className="text-xs font-bold text-gray-400 ml-1">TÍTULO PRINCIPAL</label>
