@@ -692,7 +692,11 @@ export default function CheckoutPage() {
                             onDetectLocation={detectLocation}
                             isOpen={activeStep === 'shipping'}
                             onToggle={() => setActiveStep((prev) => (prev === 'shipping' ? 'payment' : 'shipping'))}
-                            onContinue={() => goToStep('payment')}
+                            onContinue={() => {
+                                goToStep('payment');
+                                // Cupón elegido en la ficha: el total del pago ya lo trae descontado
+                                if (discountCode && !discountState) applyDiscount(formData.correo, items);
+                            }}
                         />
 
                         {/* Paso 3: Método de Pago (expansión inline + términos en móvil) */}

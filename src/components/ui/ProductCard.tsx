@@ -24,7 +24,7 @@ export default function ProductCard({
     priority = false,
     onPress,
     topSeller = false,
-    liveMatch = null,
+    liveMatch: teamMatch = null,
 }: ProductCardProps) {
     const {
         equipo,
@@ -40,6 +40,9 @@ export default function ProductCard({
         color_hex,
         sibling_colors,
     } = item;
+
+    // Un partido terminado ya no es noticia
+    const liveMatch = teamMatch?.isFinished ? null : teamMatch;
 
     const displayName = equipo || brand_name || "";
     const displayLogo = logoEquipo || brand_logo || undefined;
@@ -118,18 +121,14 @@ export default function ProductCard({
                     {isLive && liveMatch && (
                         <div
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag text-xs font-bold tracking-tight backdrop-blur-md shadow-md border ${
-                                liveMatch.isFinished
-                                    ? "bg-black/65 border-amber-500/30 text-amber-300"
-                                    : liveMatch.isUpcoming
+                                liveMatch.isUpcoming
                                     ? "bg-black/65 border-blue-500/30 text-blue-200"
                                     : "bg-red-950/80 border-red-500/40 text-red-200"
                             }`}
                         >
                             <span
                                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                    liveMatch.isFinished
-                                        ? "bg-amber-400"
-                                        : liveMatch.isUpcoming
+                                    liveMatch.isUpcoming
                                         ? "bg-blue-400"
                                         : "bg-red-400"
                                 }`}
@@ -139,10 +138,6 @@ export default function ProductCard({
                                     ? opponentAbbr
                                         ? `vs ${opponentAbbr}`
                                         : "PRÓXIMO"
-                                    : liveMatch.isFinished
-                                    ? opponentAbbr
-                                        ? `vs ${opponentAbbr} · ${ourScore}-${theirScore}`
-                                        : "FINAL"
                                     : opponentAbbr
                                     ? `vs ${opponentAbbr} · ${ourScore}-${theirScore}`
                                     : "EN VIVO"}

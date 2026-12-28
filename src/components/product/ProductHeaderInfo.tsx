@@ -1,5 +1,6 @@
 'use client';
 
+import MatchNotice from '@/components/product/MatchNotice';
 import TeamLogo from '@/components/TeamLogo';
 import { CustomizerProduct, SelectedOption } from '@/types/productCustomizer';
 import type { LiveMatchData } from '@/hooks/useLiveMatches';
@@ -31,59 +32,9 @@ export default function ProductHeaderInfo({
         ? Math.round((discountAmount / precioOriginalActual.price) * 100)
         : 0;
 
-    const matchStatusLabel = liveMatch?.isFinished
-        ? 'FINAL'
-        : liveMatch?.isUpcoming
-        ? 'PRÓXIMO'
-        : liveMatch?.isHalftime
-        ? 'ET'
-        : liveMatch?.displayClock || (liveMatch?.minute ? `${liveMatch.minute}'` : 'EN VIVO');
-
-    const statusDotClass = liveMatch?.isFinished
-        ? 'bg-amber-400'
-        : liveMatch?.isUpcoming
-        ? 'bg-blue-400'
-        : 'bg-red-500 animate-pulse';
-
-    const statusTextClass = liveMatch?.isFinished
-        ? 'text-amber-400'
-        : liveMatch?.isUpcoming
-        ? 'text-blue-400'
-        : 'text-red-400';
-
     return (
         <div className="flex flex-col gap-3.5">
-            {/* Franja contextual única de partido (sin píldoras anidadas ni texto duplicado) */}
-            {liveMatch && (
-                <div className="-mx-4 sm:-mx-6 -mt-4 sm:-mt-6 mb-0.5 px-4 sm:px-6 py-2.5 bg-white/[0.025] border-b border-white/[0.07] flex items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusDotClass}`} />
-                        <span className={`font-black tracking-wider uppercase shrink-0 ${statusTextClass}`}>
-                            {matchStatusLabel}
-                        </span>
-                        <span className="text-white/60">·</span>
-                        <span className="font-bold text-white/90 truncate">
-                            {liveMatch.homeAbbr || liveMatch.homeTeam}{' '}
-                            {liveMatch.isUpcoming ? (
-                                <span className="text-white/60 font-medium mx-0.5">vs</span>
-                            ) : (
-                                <span className="font-mono text-white font-black mx-1 tabular-nums">
-                                    {liveMatch.homeScore}–{liveMatch.awayScore}
-                                </span>
-                            )}
-                            {liveMatch.awayAbbr || liveMatch.awayTeam}
-                        </span>
-                    </div>
-
-                    {(liveMatch.leagueName || (liveMatch.isUpcoming && liveMatch.startTime)) && (
-                        <span className="text-white/60 font-medium truncate shrink-0">
-                            {liveMatch.isUpcoming && liveMatch.startTime
-                                ? liveMatch.startTime
-                                : liveMatch.leagueName}
-                        </span>
-                    )}
-                </div>
-            )}
+            {liveMatch && producto.team_id && <MatchNotice match={liveMatch} teamId={producto.team_id} />}
 
             {/* Nivel 1: Escudo + Título limpio + Subtítulo editorial sin cajas innecesarias */}
             <div className="flex items-center gap-3.5">

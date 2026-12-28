@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CheckCircle2, Upload } from "lucide-react";
 import SocialBand from "@/components/social/SocialBand";
 import BankAccountsList from "@/components/checkout/BankAccountsList";
+import { saveCoupon } from "@/lib/cart/savedCoupon";
 import { trackPurchaseOnce } from "@/components/analytics/AnalyticsTracker";
 import type { BankAccount } from "@/lib/config/banks";
 import { useOrderPolicy } from "@/context/OrderPolicyContext";
@@ -84,6 +85,9 @@ export default function OrderConfirmation({ orderId, orderNumber, returnedPaid, 
   const isPaid = returnedPaid || Boolean(order?.isPaid);
   const firstName = order?.customerName.split(/\s+/)[0];
   const deposit = order ? formatPrice(order.deposit) : null;
+
+  // El cupón ya se usó: que no quede puesto para otro pedido
+  useEffect(() => saveCoupon(null), []);
 
   // Los demás métodos ya registran la compra en el checkout; aquí solo la que vuelve de la pasarela
   useEffect(() => {

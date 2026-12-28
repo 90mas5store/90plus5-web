@@ -6,15 +6,14 @@ const match = (homeTeam: string, extra: Partial<LiveMatchData> = {}): LiveMatchD
     homeTeam, awayTeam: 'Rival', homeScore: 0, awayScore: 0, minute: null, isHome: true, ...extra,
 });
 
-it('muestra primero lo que se juega, después lo que falta y al final lo terminado', () => {
+it('muestra primero lo que se juega, después lo que falta, y omite lo terminado', () => {
     const sorted = sortMatches({
         fin: match('Fin', { isFinished: true }),
         tarde: match('Tarde', { isUpcoming: true, eventTimestamp: 200 }),
         pronto: match('Pronto', { isUpcoming: true, eventTimestamp: 100 }),
-        min80: match('Ochenta', { minute: 80 }),
-        min10: match('Diez', { minute: 10 }),
+        vivo: match('Vivo', { minute: 80 }),
     });
-    expect(sorted.map(([id]) => id)).toEqual(['min10', 'min80', 'pronto', 'tarde', 'fin']);
+    expect(sorted.map(([id]) => id)).toEqual(['vivo', 'pronto', 'tarde']);
 });
 
 it('no repite un partido cuando los dos equipos están en la tienda', () => {

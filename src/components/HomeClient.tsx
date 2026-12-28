@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { Product, SpecialBanner, League, Category } from "@/lib/types";
 import { HeroShowcaseSettings } from "@/lib/heroSettings";
 import { MarqueeBarSettings } from "@/lib/marqueeSettings";
@@ -24,7 +23,6 @@ interface HomeClientProps {
     initialDestacados: Product[];
     initialBestSellers?: Product[];
     initialNewArrivals?: Product[];
-    initialOnSale?: Product[];
     initialBanners: Record<string, unknown>[];
     initialSpecialBanners: SpecialBanner[];
     initialLigas?: League[];
@@ -39,7 +37,6 @@ export default function HomeClient({
     initialDestacados = [],
     initialBestSellers = [],
     initialNewArrivals = [],
-    initialOnSale = [],
     initialBanners = [],
     initialSpecialBanners = [],
     initialLigas = [],
@@ -49,15 +46,6 @@ export default function HomeClient({
     initialStylesSettings,
     payment,
 }: HomeClientProps) {
-    // Pool de productos para Matchday y vitrinas
-    const allProducts = useMemo(() => {
-        const map = new Map<string, Product>();
-        [...initialDestacados, ...initialBestSellers, ...initialNewArrivals, ...initialOnSale].forEach((p) => {
-            if (p?.id) map.set(p.id, p);
-        });
-        return Array.from(map.values());
-    }, [initialDestacados, initialBestSellers, initialNewArrivals, initialOnSale]);
-
     return (
         <div className="bg-[#07080a] text-white min-h-dvh relative overflow-hidden selection:bg-primary selection:text-white">
             {/* Título semántico accesible */}
@@ -90,8 +78,8 @@ export default function HomeClient({
                 <SocialBand />
             </div>
 
-            {/* 5. MATCHDAY LIVE HUB (Solo visible en días con partidos) */}
-            <MatchdayLiveSection allProducts={allProducts} />
+            {/* 5. EQUIPOS QUE JUEGAN HOY (solo si hay partidos por jugar) */}
+            <MatchdayLiveSection />
 
             {/* 6. GUÍA DE ESTILOS Y VERSIONES (JUGADOR, RETRO, AFICIONADO) */}
             <HomeEditorialBento settings={initialStylesSettings} />

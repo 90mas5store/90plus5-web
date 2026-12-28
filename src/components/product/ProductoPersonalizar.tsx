@@ -114,8 +114,9 @@ export default function ProductoPersonalizar({
         });
     }, [product?.id]);
 
-    // Partido en vivo (API o manual)
-    const liveMatch = product.team_id ? liveMatches[product.team_id] ?? null : null;
+    // Un partido terminado ya no es razón para comprar hoy
+    const teamMatch = product.team_id ? liveMatches[product.team_id] : null;
+    const liveMatch = teamMatch && !teamMatch.isFinished ? teamMatch : null;
     const isTrending = useClientValue(
         () => !!product.trending_until && new Date(product.trending_until) > new Date(),
         false

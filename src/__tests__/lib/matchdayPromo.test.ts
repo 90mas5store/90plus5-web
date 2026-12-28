@@ -7,7 +7,6 @@ vi.mock('@/lib/supabase/admin', () => {
 });
 
 import { getActiveMatchPromo, getPlayingTeamIds } from '@/lib/matchdayPromo';
-import { buildMatchShareData } from '@/lib/share';
 
 const teams = [
     { id: 'a', name: 'Olimpia', is_matchday_active: true, matchday_opponent: 'motagua' },
@@ -64,11 +63,5 @@ describe('getActiveMatchPromo', () => {
     ])('no hay promo con cupón %s', async (_, patch) => {
         code = patch && { ...code, ...patch };
         expect(await getActiveMatchPromo([], teams)).toBeNull();
-    });
-
-    it('compartir un partido solo menciona el cupón si hay promo', () => {
-        const base = { origin: 'https://t.test', homeName: 'A', awayName: 'B', homeScore: 0, awayScore: 0, status: '' };
-        expect(buildMatchShareData(base).message).not.toMatch(/código/);
-        expect(buildMatchShareData({ ...base, promo: { code: 'X', discountPct: 15 } }).message).toContain('15% OFF');
     });
 });

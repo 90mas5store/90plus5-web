@@ -26,14 +26,6 @@ export interface MatchEventDetail {
   disallowed?: boolean;
 }
 
-export interface MatchStats {
-  possession?: { home: string; away: string }; // ej: { home: "54", away: "46" }
-  shotsOnTarget?: { home: string; away: string };
-  totalShots?: { home: string; away: string };
-  fouls?: { home: string; away: string };
-  corners?: { home: string; away: string };
-}
-
 export interface LiveMatchData {
   homeTeam: string;              // Nombre completo broadcast (ej. "Club Deportivo Olimpia")
   awayTeam: string;
@@ -71,7 +63,6 @@ export interface LiveMatchData {
   venueCity?: string | null;
   leagueSlug?: string | null;
   events?: MatchEventDetail[];
-  stats?: MatchStats;
   /** Solo presente si el cupón de partido se aceptaría ahora mismo. */
   promo?: MatchPromo;
 }

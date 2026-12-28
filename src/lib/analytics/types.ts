@@ -6,6 +6,7 @@ export type AnalyticsEventType =
     | 'search'
     | 'add_to_cart'
     | 'whatsapp_click'
+    | 'matchday_view'
     | 'matchday_click'
     | 'checkout_start'
     | 'purchase';

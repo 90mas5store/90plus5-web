@@ -30,7 +30,8 @@ export interface MonthlyOrder {
     customer_phone: string | null;
 }
 
-const monthKey = (iso: string): string => {
+/** "2026-08", en la hora de la tienda. */
+export const storeMonth = (iso: string): string => {
     const { year, month } = getStoreDateParts(new Date(iso));
     return `${year}-${String(month).padStart(2, '0')}`;
 };
@@ -58,7 +59,7 @@ export function buildMonthlyFunnel(events: MonthlyEvent[], orders: MonthlyOrder[
 
     for (const event of events) {
         const column = EVENT_COLUMN[event.event_type as keyof typeof EVENT_COLUMN];
-        const bucket = column && sessions.get(monthKey(event.created_at));
+        const bucket = column && sessions.get(storeMonth(event.created_at));
         if (!bucket || !event.session_id || isAutomatedAnalyticsEvent(event)) continue;
         bucket[column].add(event.session_id);
     }
@@ -74,7 +75,7 @@ export function buildMonthlyFunnel(events: MonthlyEvent[], orders: MonthlyOrder[
         const phone = order.customer_phone?.replace(/\D/g, '').slice(-8);
         const email = order.customer_email?.includes('@') ? order.customer_email.trim().toLowerCase() : '';
         const keys = [email, phone].filter((key): key is string => Boolean(key));
-        const bucket = sales.get(monthKey(order.created_at));
+        const bucket = sales.get(storeMonth(order.created_at));
         if (bucket) {
             bucket.orders++;
             if (keys.length > 0) {

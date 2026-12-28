@@ -22,7 +22,6 @@ import {
 } from '@/lib/live-matches/teamMatcher';
 
 import { parseMatchEvents } from '@/lib/live-matches/eventsParser';
-import { parseMatchStats } from '@/lib/live-matches/statsParser';
 
 const ESPN_HEADERS = {
   Accept: 'application/json, text/plain, */*',
@@ -279,7 +278,6 @@ export async function loadLiveMatches(isDebug = false): Promise<{ data: any; cac
       });
 
       // Parsear estadísticas del partido
-      const matchStats = parseMatchStats(homeComp, awayComp);
 
       const minuteNum = (isLiveNow || isHalftime) && clockDisplay ? parseInt(clockDisplay, 10) || null : null;
       const startTimeText = isUpcoming ? formatMatchTime(eventDateStr) : null;
@@ -321,7 +319,6 @@ export async function loadLiveMatches(isDebug = false): Promise<{ data: any; cac
           venueCity,
           leagueSlug: event._leagueSlug || null,
           events: parsedEvents.length > 0 ? parsedEvents : undefined,
-          stats: matchStats,
         };
 
         const existing = result[uuid];

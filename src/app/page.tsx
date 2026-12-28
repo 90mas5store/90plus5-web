@@ -4,7 +4,6 @@ import {
     getFeaturedServer,
     getBestSellersServer,
     getNewArrivalsServer,
-    getOnSaleServer,
     getSpecialBannersServer,
     getConfigServer
 } from "../lib/api-server";
@@ -37,7 +36,6 @@ export default async function Home() {
         featuredData,
         bestSellersData,
         newArrivalsData,
-        onSaleData,
         bannersData,
         specialBannersData,
         configData,
@@ -49,7 +47,6 @@ export default async function Home() {
         getFeaturedServer(),
         getBestSellersServer(),
         getNewArrivalsServer(),
-        getOnSaleServer(),
         getBannersServer(),
         getSpecialBannersServer(),
         getConfigServer(),
@@ -64,7 +61,6 @@ export default async function Home() {
             initialDestacados={featuredData || []}
             initialBestSellers={bestSellersData || []}
             initialNewArrivals={newArrivalsData || []}
-            initialOnSale={onSaleData || []}
             initialBanners={bannersData || []}
             initialSpecialBanners={specialBannersData || []}
             initialLigas={configData?.ligas || []}

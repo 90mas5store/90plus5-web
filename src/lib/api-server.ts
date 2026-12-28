@@ -173,27 +173,6 @@ export async function getNewArrivalsServer(): Promise<Product[]> {
     }
 }
 
-/** 🏷️ Obtener productos con descuento / liquidación (Server Side) */
-export async function getOnSaleServer(): Promise<Product[]> {
-    try {
-        const { data, error } = await supabase
-            .from("products")
-            .select(COMMON_PRODUCT_SELECT)
-            .eq("active", true)
-            .is("deleted_at", null)
-            .order("created_at", { ascending: false });
-
-        if (error || !data) return [];
-        const adapted = data.map(adaptSupabaseProductToProduct);
-        return adapted.filter(p =>
-            p.product_variants?.some(v => v.active && v.active_original_price && (v.original_price ?? 0) > v.price)
-        );
-    } catch (err) {
-        console.error("Error fetching on sale products:", err);
-        return [];
-    }
-}
-
 /** ⚙️ Obtener configuración global (Server Side) */
 export async function getConfigServer(): Promise<Config> {
     const [
