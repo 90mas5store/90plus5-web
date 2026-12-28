@@ -54,7 +54,7 @@ function MatchStatsComponent({
               </span>
             </div>
 
-            <span className="text-[11px] uppercase tracking-wider text-gray-400 font-bold">
+            <span className="text-xs uppercase tracking-wider text-gray-400 font-bold">
               Posesión
             </span>
 
@@ -103,12 +103,12 @@ function MatchStatsComponent({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {stats.shotsOnTarget && (
           <div className="bg-white/[0.03] backdrop-blur-md border border-white/[0.08] rounded-2xl p-3 text-center flex flex-col justify-center">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">
+            <span className="text-xs uppercase font-bold tracking-wider text-gray-400">
               Tiros a Puerta
             </span>
             <div className="flex items-center justify-center gap-2 mt-1 text-lg font-mono font-black tabular-nums">
               <span style={{ color: homeColor }}>{stats.shotsOnTarget.home}</span>
-              <span className="text-gray-600 text-xs">-</span>
+              <span className="text-gray-400 text-xs">-</span>
               <span style={{ color: awayColor }}>{stats.shotsOnTarget.away}</span>
             </div>
           </div>
@@ -116,12 +116,12 @@ function MatchStatsComponent({
 
         {stats.totalShots && (
           <div className="bg-white/[0.03] backdrop-blur-md border border-white/[0.08] rounded-2xl p-3 text-center flex flex-col justify-center">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">
+            <span className="text-xs uppercase font-bold tracking-wider text-gray-400">
               Tiros Totales
             </span>
             <div className="flex items-center justify-center gap-2 mt-1 text-lg font-mono font-black tabular-nums">
               <span style={{ color: homeColor }}>{stats.totalShots.home}</span>
-              <span className="text-gray-600 text-xs">-</span>
+              <span className="text-gray-400 text-xs">-</span>
               <span style={{ color: awayColor }}>{stats.totalShots.away}</span>
             </div>
           </div>
@@ -129,12 +129,12 @@ function MatchStatsComponent({
 
         {stats.corners && (
           <div className="bg-white/[0.03] backdrop-blur-md border border-white/[0.08] rounded-2xl p-3 text-center flex flex-col justify-center">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">
+            <span className="text-xs uppercase font-bold tracking-wider text-gray-400">
               Córners
             </span>
             <div className="flex items-center justify-center gap-2 mt-1 text-lg font-mono font-black tabular-nums">
               <span style={{ color: homeColor }}>{stats.corners.home}</span>
-              <span className="text-gray-600 text-xs">-</span>
+              <span className="text-gray-400 text-xs">-</span>
               <span style={{ color: awayColor }}>{stats.corners.away}</span>
             </div>
           </div>
@@ -142,12 +142,12 @@ function MatchStatsComponent({
 
         {stats.fouls && (
           <div className="bg-white/[0.03] backdrop-blur-md border border-white/[0.08] rounded-2xl p-3 text-center flex flex-col justify-center">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">
+            <span className="text-xs uppercase font-bold tracking-wider text-gray-400">
               Faltas
             </span>
             <div className="flex items-center justify-center gap-2 mt-1 text-lg font-mono font-black tabular-nums">
               <span style={{ color: homeColor }}>{stats.fouls.home}</span>
-              <span className="text-gray-600 text-xs">-</span>
+              <span className="text-gray-400 text-xs">-</span>
               <span style={{ color: awayColor }}>{stats.fouls.away}</span>
             </div>
           </div>

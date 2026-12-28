@@ -89,13 +89,13 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                             {copied ? (
                                 <Check className="w-3.5 h-3.5 text-emerald-400" />
                             ) : (
-                                <Copy className="w-3 h-3 text-white/35" />
+                                <Copy className="w-3 h-3 text-white/60" />
                             )}
                         </button>
 
                         {order.customer_name && (
                             <>
-                                <span className="text-white/20">·</span>
+                                <span className="text-white/60">·</span>
                                 <span className="text-white/75 font-medium truncate max-w-[180px] sm:max-w-none">
                                     {order.customer_name}
                                 </span>
@@ -103,9 +103,9 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                         )}
                     </div>
 
-                    <div className="flex items-center gap-2 text-[11px] text-white/50 flex-wrap">
+                    <div className="flex items-center gap-2 text-xs text-white/50 flex-wrap">
                         {order.location && <span className="text-white/65">{order.location}</span>}
-                        {order.location && <span className="text-white/20">·</span>}
+                        {order.location && <span className="text-white/60">·</span>}
                         <span>{formatDate(order.date, false)}</span>
                     </div>
                 </div>
@@ -118,7 +118,7 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                         </div>
 
                         <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 text-[11px] font-semibold mb-1 flex-wrap">
+                            <div className="flex items-center gap-2 text-xs font-semibold mb-1 flex-wrap">
                                 <span className="inline-flex items-center gap-1.5 uppercase tracking-wider text-primary font-bold">
                                     <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                                     {isCancelled ? "Cancelado" : "En curso"}
@@ -126,7 +126,7 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
 
                                 {!isCancelled && (
                                     <>
-                                        <span className="text-white/20">·</span>
+                                        <span className="text-white/60">·</span>
                                         <span className={isFullyPaid ? "text-emerald-400" : "text-amber-300"}>
                                             {isFullyPaid ? "100% Saldado" : `Saldo ${formatCurrency(remaining)}`}
                                         </span>
@@ -149,7 +149,7 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                             <span className="text-2xl sm:text-4xl font-black tracking-tight text-white font-mono leading-none">
                                 {progress}%
                             </span>
-                            <span className="block text-[10px] font-semibold text-white/40 uppercase tracking-wider mt-1">
+                            <span className="block text-xs font-semibold text-white/60 uppercase tracking-wider mt-1">
                                 Avance
                             </span>
                         </div>
@@ -160,7 +160,7 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                 {isPaymentDue && (
                     <div className="pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                         <div className="min-w-0 space-y-0.5">
-                            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                                 {isFirstPaymentDue ? "Acción requerida · Primer pago" : "Acción requerida · Segundo pago"}
                             </p>
@@ -210,7 +210,7 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                                                     ? "bg-primary text-white shadow-[0_0_12px_rgba(229,9,20,0.45)]"
                                                     : isPassed
                                                         ? "text-emerald-400"
-                                                        : "text-white/25"
+                                                        : "text-white/60"
                                             }`}
                                         >
                                             {isPassed && !isCurrent ? (
@@ -220,12 +220,12 @@ export default function TrackingHeroStatus({ order }: TrackingHeroStatusProps) {
                                             )}
                                         </div>
                                         <span
-                                            className={`text-[10px] sm:text-xs leading-tight truncate max-w-full ${
+                                            className={`text-xs leading-tight truncate max-w-full ${
                                                 isCurrent
                                                     ? "text-white font-extrabold"
                                                     : isPassed
                                                         ? "text-white/75 font-semibold"
-                                                        : "text-white/35 font-medium"
+                                                        : "text-white/60 font-medium"
                                             }`}
                                         >
                                             {ph.name}

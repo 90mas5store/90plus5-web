@@ -154,13 +154,14 @@ export default function ProductGalleryViewer({
                     ref={lensRef}
                     className="absolute w-44 h-44 md:w-52 md:h-52 rounded-full pointer-events-none border border-white/50 shadow-[0_12px_36px_rgba(0,0,0,0.65)] bg-no-repeat opacity-0 transition-opacity duration-150 z-20 will-change-transform"
                     style={{
-                        backgroundImage: activeImage ? `url("${activeImage}")` : undefined,
+                        // La foto original solo hace falta con la lupa abierta
+                        backgroundImage: activeImage && isHoveringImage ? `url("${activeImage}")` : undefined,
                     }}
                 />
 
                 {/* Contador discreto — solo desktop */}
                 {galleryImages.length > 1 && (
-                    <div className="absolute top-3 right-3 px-2.5 py-0.5 bg-black/55 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-mono font-semibold text-white/85 hidden md:flex z-20 pointer-events-none">
+                    <div className="absolute top-3 right-3 px-2.5 py-0.5 bg-black/55 backdrop-blur-md rounded-full border border-white/10 text-xs font-mono font-semibold text-white/85 hidden md:flex z-20 pointer-events-none">
                         {activeImageIdx + 1} / {galleryImages.length}
                     </div>
                 )}
@@ -196,7 +197,7 @@ export default function ProductGalleryViewer({
                 {/* Aviso discreto solo cuando hay zoom táctil activo en móvil */}
                 {imgScale > 1 && (
                     <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 px-2.5 py-0.5 bg-black/75 backdrop-blur-md rounded-full border border-white/15 flex md:hidden items-center pointer-events-none shadow-md">
-                        <span className="text-[10px] text-white/85 font-medium tracking-tight whitespace-nowrap">
+                        <span className="text-xs text-white/85 font-medium tracking-tight whitespace-nowrap">
                             Doble toque para salir del zoom
                         </span>
                     </div>

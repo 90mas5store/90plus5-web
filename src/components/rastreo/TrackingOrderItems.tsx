@@ -20,7 +20,7 @@ export default function TrackingOrderItems({ items }: TrackingOrderItemsProps) {
                 <h3 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
                     Prendas del Pedido
                 </h3>
-                <span className="text-xs text-white/45 font-mono">
+                <span className="text-xs text-white/60 font-mono">
                     {totalUnits} {totalUnits === 1 ? "prenda" : "prendas"}
                 </span>
             </div>
@@ -48,7 +48,7 @@ export default function TrackingOrderItems({ items }: TrackingOrderItemsProps) {
 
                             <div className="flex-1 min-w-0 space-y-1">
                                 {item.team && (
-                                    <span className="block text-[11px] font-bold text-primary uppercase tracking-wider truncate">
+                                    <span className="block text-xs font-bold text-primary uppercase tracking-wider truncate">
                                         {item.team}
                                     </span>
                                 )}
@@ -57,12 +57,12 @@ export default function TrackingOrderItems({ items }: TrackingOrderItemsProps) {
                                 </h4>
 
                                 {/* Especificaciones en una línea tipográfica limpia */}
-                                <p className="text-[11px] text-white/55 capitalize">
+                                <p className="text-xs text-white/55 capitalize">
                                     {specs.join(" · ")}
                                 </p>
 
                                 {item.personalization && (
-                                    <p className="text-[11px] font-bold text-primary uppercase tracking-wide">
+                                    <p className="text-xs font-bold text-primary uppercase tracking-wide">
                                         Dorsal: {item.personalization}
                                     </p>
                                 )}

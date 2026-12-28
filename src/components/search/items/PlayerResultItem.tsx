@@ -5,6 +5,7 @@ import { SearchResult } from '@/types/search';
 
 interface PlayerResultItemProps {
     item: SearchResult;
+    optionId: string;
     isActive: boolean;
     query: string;
     onSelect: () => void;
@@ -12,6 +13,7 @@ interface PlayerResultItemProps {
 
 export default function PlayerResultItem({
     item,
+    optionId,
     isActive,
     query,
     onSelect,
@@ -19,7 +21,10 @@ export default function PlayerResultItem({
     return (
         <button
             type="button"
-            data-search-item
+            role="option"
+            id={optionId}
+            aria-selected={isActive}
+            tabIndex={-1}
             onMouseDown={(e) => e.stopPropagation()}
             onClick={onSelect}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 active:scale-[0.985] text-left group cursor-pointer ${
@@ -43,12 +48,12 @@ export default function PlayerResultItem({
                         <SearchHighlight text={item.title} query={query} />
                     </p>
                     {item.teamName && (
-                        <span className="text-[10px] font-semibold text-gray-400 truncate">
+                        <span className="text-xs font-semibold text-gray-400 truncate">
                             · {item.teamName}
                         </span>
                     )}
                 </div>
-                <p className="text-[11px] text-purple-400/80 font-medium mt-0.5">
+                <p className="text-xs text-purple-400/80 font-medium mt-0.5">
                     {item.productCount != null
                         ? `Disponible en ${item.productCount} ${item.productCount === 1 ? 'camisa' : 'camisas'}`
                         : 'Disponible en personalización'}

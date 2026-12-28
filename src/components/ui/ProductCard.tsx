@@ -117,7 +117,7 @@ export default function ProductCard({
                 <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20">
                     {isLive && liveMatch && (
                         <div
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag text-[10px] md:text-[11px] font-bold tracking-tight backdrop-blur-md shadow-md border ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag text-xs font-bold tracking-tight backdrop-blur-md shadow-md border ${
                                 liveMatch.isFinished
                                     ? "bg-black/65 border-amber-500/30 text-amber-300"
                                     : liveMatch.isUpcoming
@@ -150,13 +150,13 @@ export default function ProductCard({
                         </div>
                     )}
                     {isLive && !liveMatch && (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag text-[10px] md:text-[11px] font-bold bg-red-950/80 backdrop-blur-md text-red-200 border border-red-500/30 shadow-md">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag text-xs font-bold bg-red-950/80 backdrop-blur-md text-red-200 border border-red-500/30 shadow-md">
                             <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
                             <span>MATCHDAY</span>
                         </div>
                     )}
                     {!isLive && topSeller && (
-                        <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-tag text-[10px] md:text-[11px] font-bold bg-black/60 backdrop-blur-md text-amber-300 border border-amber-400/30 shadow-md">
+                        <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-tag text-xs font-bold bg-black/60 backdrop-blur-md text-amber-300 border border-amber-400/30 shadow-md">
                             <Flame className="w-3 h-3 shrink-0" aria-hidden="true" />
                             <span>TOP</span>
                         </div>
@@ -174,7 +174,7 @@ export default function ProductCard({
                     {modelo && (
                         <>
                             <span className="sr-only"> · </span>
-                            <span className="block text-white/80 text-[10px] sm:text-xs font-medium tracking-normal mt-0.5 line-clamp-1">
+                            <span className="block text-white/80 text-xs font-medium tracking-normal mt-0.5 line-clamp-1">
                                 {modelo}
                             </span>
                         </>
@@ -195,7 +195,7 @@ export default function ProductCard({
                                 />
                             ))}
                         </div>
-                        <span className="text-white/80 text-[9px] sm:text-[10px] font-semibold tracking-tight">
+                        <span className="text-white/80 text-xs font-semibold tracking-tight">
                             {siblingList.length} colores
                         </span>
                     </div>
@@ -207,12 +207,12 @@ export default function ProductCard({
                                 style={{ backgroundColor: color_hex }}
                             />
                         )}
-                        <span className="text-white/80 text-[9px] sm:text-[10px] font-medium truncate">
+                        <span className="text-white/80 text-xs font-medium truncate">
                             {color_name}
                         </span>
                     </div>
                 ) : season ? (
-                    <p className="text-white/75 text-[9px] sm:text-[10px] font-mono font-medium mt-0.5">
+                    <p className="text-white/75 text-xs font-mono font-medium mt-0.5">
                         {season}
                     </p>
                 ) : null}
@@ -221,7 +221,7 @@ export default function ProductCard({
                 <div className="mt-2.5 flex items-center justify-between gap-1.5 sm:gap-2 h-7 sm:h-8">
                     <div className="shrink-0 whitespace-nowrap leading-none">
                         {hasPriceRange(item) && (
-                            <span className="block mb-1 text-[9px] sm:text-[10px] font-medium text-white/75">Desde</span>
+                            <span className="block mb-1 text-xs font-medium text-white/75">Desde</span>
                         )}
                         <span className="text-white font-mono font-bold text-xs sm:text-sm tabular-nums tracking-tight">
                             L {formatPrice(precio)}
@@ -229,7 +229,7 @@ export default function ProductCard({
                     </div>
 
                     <div
-                        className="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-primary border-t border-white/30 text-white text-[10.5px] sm:text-xs font-bold
+                        className="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-primary border-t border-white/30 text-white text-xs font-bold
                         opacity-90 max-sm:opacity-100 sm:opacity-0 sm:translate-y-1.5 sm:group-hover:opacity-100 sm:group-hover:translate-y-0
                         transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-95 cursor-pointer shrink-0"
                     >

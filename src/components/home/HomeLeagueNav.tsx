@@ -2,17 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { League } from "@/lib/types";
+import { Category, League } from "@/lib/types";
 import { getLeagueLogoUrl } from "@/lib/leagueLogos";
-import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
+import { leagueHref } from '@/lib/seo/catalogRoutes';
 
 interface HomeLeagueNavProps {
     ligas?: League[];
+    categorias?: Category[];
 }
 
 const PLACEHOLDER_LOGO = "/logos/ligas/placeholder.svg";
 
-export default function HomeLeagueNav({ ligas = [] }: HomeLeagueNavProps) {
+export default function HomeLeagueNav({ ligas = [], categorias = [] }: HomeLeagueNavProps) {
     // Ligas siempre desde la base de datos (sin listas escritas a mano)
     const displayLeagues = (ligas && ligas.length > 0)
         ? ligas
@@ -21,6 +22,7 @@ export default function HomeLeagueNav({ ligas = [] }: HomeLeagueNavProps) {
                 id: l.id,
                 name: l.nombre,
                 slug: l.slug,
+                href: leagueHref(l, categorias),
                 logo: getLeagueLogoUrl(l.slug, l.nombre, l.imagen),
             }))
         : [];
@@ -53,7 +55,7 @@ export default function HomeLeagueNav({ ligas = [] }: HomeLeagueNavProps) {
                         return (
                             <Link
                                 key={league.slug || league.name}
-                                href={buildCatalogHref({ liga: league.slug })}
+                                href={league.href}
                                 className="group snap-start shrink-0 flex items-center gap-3 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-control bg-[#121319] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/20 transition-colors duration-200 active:scale-95"
                             >
                                 {hasRealLogo && (

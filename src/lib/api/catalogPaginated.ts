@@ -9,7 +9,7 @@ import {
 } from './adapters';
 import { getOrBuildSearchIndex, paginatedCache, SearchablePlayer } from './cache';
 import { getCatalog } from './products';
-import { getConfig, getSearchSettingsClient } from './config';
+import { getConfig, getLowestPrices, getSearchSettingsClient } from './config';
 import { getSearchablePlayers } from './players';
 import {
     resolveBrandSlugOrId,
@@ -218,12 +218,15 @@ export async function getCatalogPaginated(
         return result;
     }
 
+    const hasPriceFilter = priceMin !== undefined || priceMax !== undefined;
+
     // B) Navegación Normal del Catálogo ("Sort-In-Memory" V2)
-    const [genderFilterIds, versionFilterIds, sizeFilterIds, leagueProductIds] = await Promise.all(
+    const [genderFilterIds, versionFilterIds, sizeFilterIds, lowestPrices, leagueProductIds] = await Promise.all(
         [
             gender ? resolveProductIdsByGender(gender) : Promise.resolve(null),
             version ? resolveProductIdsByVersion(version) : Promise.resolve(null),
             size ? resolveProductIdsBySizeLabel(size) : Promise.resolve(null),
+            hasPriceFilter ? getLowestPrices(null, categoryId) : Promise.resolve(null),
             leagueId
                 ? supabase
                       .from('product_leagues')
@@ -315,6 +318,16 @@ export async function getCatalogPaginated(
         });
     }
 
+    // Antes de paginar: filtrar después solo revisaría la página que se está viendo
+    if (lowestPrices) {
+        const inRange = new Set(
+            lowestPrices
+                .filter(({ price }) => price >= (priceMin ?? 0) && price <= (priceMax ?? Infinity))
+                .map(({ id }) => id)
+        );
+        filteredMetadata = filteredMetadata.filter((item) => inRange.has(item.id));
+    }
+
     const needsPostSort = ['price_asc', 'price_desc', 'newest', 'top_sellers'].includes(sortBy);
 
     // "Relevancia" usa el orden del servidor; lo que no esté en él va al final, alfabético
@@ -385,7 +398,7 @@ export async function getCatalogPaginated(
         if (productsData) allProducts.push(...(productsData as unknown as SupabaseRawProduct[]));
     }
 
-    let adaptedProducts = allProducts.map((raw) => {
+    const adaptedProducts = allProducts.map((raw) => {
         const prod = adaptSupabaseProductToProduct(raw);
         if (prod.model_group) {
             const sibs = siblingsByGroup.get(prod.model_group.trim());
@@ -396,14 +409,6 @@ export async function getCatalogPaginated(
         return prod;
     });
 
-    if (priceMin !== undefined || priceMax !== undefined) {
-        adaptedProducts = adaptedProducts.filter((p) => {
-            if (priceMin !== undefined && p.precio < priceMin) return false;
-            if (priceMax !== undefined && p.precio > priceMax) return false;
-            return true;
-        });
-    }
-
     if (needsPostSort) {
         applyProductSort(adaptedProducts, sortBy, topSellerIds);
     } else {
@@ -413,14 +418,13 @@ export async function getCatalogPaginated(
         );
     }
 
-    const finalCount = adaptedProducts.length;
     const finalSortedData = needsPostSort
         ? adaptedProducts.slice((page - 1) * limit, page * limit)
         : adaptedProducts;
 
     const result = {
         data: finalSortedData,
-        count: priceMin || priceMax ? finalCount : totalCount,
+        count: totalCount,
     };
 
     if (isClient) {

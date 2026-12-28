@@ -96,8 +96,8 @@ export default function StickyMobileBuyBar({
                                     </span>
                                     {tallaSeleccionada && (
                                         <>
-                                            <span className="text-white/25 text-xs">·</span>
-                                            <span className="text-[11px] font-bold text-white/75 shrink-0">
+                                            <span className="text-white/60 text-xs">·</span>
+                                            <span className="text-xs font-bold text-white/75 shrink-0">
                                                 Talla {tallaSeleccionada.label}
                                             </span>
                                         </>

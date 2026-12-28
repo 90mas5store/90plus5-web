@@ -61,14 +61,14 @@ export default function PurchaseTerms({ price, isPersonalized }: PurchaseTermsPr
                             <dt className="text-xs text-white/55">{label}</dt>
                             <dd className="min-w-0">
                                 <span className="block text-xs sm:text-[13px] font-bold text-white tabular-nums">{value}</span>
-                                <span className="block mt-0.5 text-[11px] leading-snug text-white/55">{detail}</span>
+                                <span className="block mt-0.5 text-xs leading-snug text-white/55">{detail}</span>
                             </dd>
                         </div>
                     ))}
                 </dl>
                 <Link
                     href={EXCHANGE_POLICY.href}
-                    className="inline-block py-1 text-[11px] font-semibold text-white/65 underline underline-offset-2 hover:text-white transition-colors"
+                    className="inline-block py-1 text-xs font-semibold text-white/65 underline underline-offset-2 hover:text-white transition-colors"
                 >
                     Ver política de envíos y cambios
                 </Link>

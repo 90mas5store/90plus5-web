@@ -2,12 +2,9 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { Config, Brand } from '@/lib/types';
-import {
-    getConfig,
-    getTeamsByLeague,
-    getTeamsByCategory,
-    getBrandsByCategory,
-} from '@/lib/api';
+import { getConfig } from '@/lib/api';
+import type { CatalogTeam } from '@/lib/api/config';
+import { catalogFacetsKey, loadCatalogFacets, type CatalogFacets } from '@/lib/catalog/facets';
 import { GENDER_CATEGORY_SLUGS, FALLBACK_PLACEHOLDER_IMAGE } from '@/constants/catalogo';
 
 export interface ExtendedLeague {
@@ -29,18 +26,20 @@ export function normalizeText(s: string | null | undefined): string {
         .replace(/\p{Diacritic}/gu, '');
 }
 
-type CatalogTeam = { id: string; name: string; slug: string | null; logo_url: string | null };
 const EMPTY_TEAMS: CatalogTeam[] = [];
+const EMPTY_PRICE_RANGES: string[] = [];
 const EMPTY_BRANDS: Brand[] = [];
 
 interface UseCatalogMetadataProps {
     initialConfig?: Config | null;
+    initialFacets?: CatalogFacets | null;
     categoriaParam: string | null;
     ligaParam: string | null;
 }
 
 export function useCatalogMetadata({
     initialConfig = null,
+    initialFacets = null,
     categoriaParam,
     ligaParam,
 }: UseCatalogMetadataProps) {
@@ -49,8 +48,7 @@ export function useCatalogMetadata({
     const [ligaSeleccionada, setLigaSeleccionada] = useState<string | null>(null);
     const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string | null>(categoriaParam || null);
     // Equipos/marcas cargados, asociados a la liga o categoría que los pidió
-    const [teamsResult, setTeamsResult] = useState<{ key: string; items: CatalogTeam[] } | null>(null);
-    const [brandsResult, setBrandsResult] = useState<{ key: string; items: Brand[] } | null>(null);
+    const [facets, setFacets] = useState<CatalogFacets | null>(initialFacets);
 
     // Carga inicial de configuración si no vino precargada
     useEffect(() => {
@@ -129,91 +127,30 @@ export function useCatalogMetadata({
     // coincida con la selección actual (si no coincide, lista vacía): sin setState síncrono.
     const leagueId = selectedLeagueObj?.id || null;
     const categoryId = selectedCategoryObj?.id || null;
-    const sourceKey = leagueId ? `liga:${leagueId}` : categoryId ? `categoria:${categoryId}` : null;
+    const facetsKey = catalogFacetsKey(leagueId, categoryId);
+    const needsFacets = facets?.key !== facetsKey;
 
     useEffect(() => {
-        if (!sourceKey) return;
+        if (!needsFacets) return;
         let isMounted = true;
-        if (leagueId) {
-            getTeamsByLeague(leagueId).then((t) => {
-                if (isMounted) setTeamsResult({ key: sourceKey, items: t });
-            });
-        } else if (categoryId) {
-            getTeamsByCategory(categoryId).then((t) => {
-                if (isMounted) setTeamsResult({ key: sourceKey, items: t });
-            });
-            getBrandsByCategory(categoryId).then((b) => {
-                if (isMounted) setBrandsResult({ key: sourceKey, items: b });
-            });
-        }
+        loadCatalogFacets(leagueId, categoryId).then((loaded) => {
+            if (isMounted) setFacets(loaded);
+        });
         return () => {
             isMounted = false;
         };
-    }, [sourceKey, leagueId, categoryId]);
+    }, [needsFacets, leagueId, categoryId]);
 
-    const teams = useMemo(
-        () => (teamsResult && teamsResult.key === sourceKey ? teamsResult.items : EMPTY_TEAMS),
-        [teamsResult, sourceKey]
-    );
-    // Las marcas solo aplican cuando la selección es una categoría (no una liga)
-    const categoryBrands = useMemo(
-        () => (!leagueId && brandsResult && brandsResult.key === sourceKey ? brandsResult.items : EMPTY_BRANDS),
-        [brandsResult, sourceKey, leagueId]
-    );
+    const currentFacets = facets?.key === facetsKey ? facets : null;
+    const teams = currentFacets?.teams ?? EMPTY_TEAMS;
+    const categoryBrands = currentFacets?.brands ?? EMPTY_BRANDS;
+    const priceRanges = currentFacets?.priceRanges ?? EMPTY_PRICE_RANGES;
 
     const showGenderFilter = useMemo(() => {
         if (!categoriaSeleccionada) return true;
         const slug = categoriaSeleccionada.toLowerCase();
         return GENDER_CATEGORY_SLUGS.some((gc) => slug.includes(gc));
     }, [categoriaSeleccionada]);
-
-    const adjacentCategories = useMemo(() => {
-        if (!config?.categorias) return [];
-        return config.categorias.map((c) => c.slug).slice(0, 4);
-    }, [config]);
-
-    // Carrusel dinámico de ligas vs marcas
-    const currentCarrusel = useMemo(() => {
-        let ligasDisponibles = ligas;
-        if (selectedCategoryObj && selectedCategoryObj.id) {
-            ligasDisponibles = ligas.filter((l) => l.category_id === selectedCategoryObj.id);
-        }
-
-        // Priorizar en el carrusel las ligas que tienen inventario activo disponible
-        ligasDisponibles = [...ligasDisponibles].sort((a, b) => {
-            const countA = a.product_count ?? 0;
-            const countB = b.product_count ?? 0;
-            if (countA > 0 && countB === 0) return -1;
-            if (countB > 0 && countA === 0) return 1;
-            return 0;
-        });
-
-        if (ligasDisponibles.length > 0) {
-            return {
-                type: 'liga' as const,
-                title: null,
-                items: ligasDisponibles.map((l) => ({
-                    nombre: l.nombre,
-                    imagen: l.imagen || FALLBACK_PLACEHOLDER_IMAGE,
-                    slug: l.slug,
-                })),
-            };
-        }
-
-        if (categoryBrands.length > 0) {
-            return {
-                type: 'brand' as const,
-                title: null,
-                items: categoryBrands.map((b) => ({
-                    nombre: b.name,
-                    imagen: b.logo_url || FALLBACK_PLACEHOLDER_IMAGE,
-                    id: b.id,
-                })),
-            };
-        }
-
-        return null;
-    }, [selectedCategoryObj, ligas, categoryBrands]);
 
     return {
         config,
@@ -224,10 +161,9 @@ export function useCatalogMetadata({
         setCategoriaSeleccionada,
         teams,
         categoryBrands,
+        priceRanges,
         selectedCategoryObj,
         selectedLeagueObj,
         showGenderFilter,
-        adjacentCategories,
-        currentCarrusel,
     };
 }

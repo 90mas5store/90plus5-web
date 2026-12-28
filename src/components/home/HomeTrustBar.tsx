@@ -89,7 +89,7 @@ export default function HomeTrustBar({ settings = DEFAULT_MARQUEE_SETTINGS }: Ho
             <div className={`w-full ${goalAlert ? "bg-red-950" : "bg-primary/[0.08]"}`}>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 h-8 sm:h-9 flex items-center overflow-x-auto scrollbar-none">
                     {goalAlert ? (
-                        <p className="flex items-center gap-2 text-[11px] sm:text-xs whitespace-nowrap text-white">
+                        <p className="flex items-center gap-2 text-xs whitespace-nowrap text-white">
                             <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
                             <span className="font-black uppercase">Gol</span>
                             <span className="text-[#FFD700] font-bold">
@@ -112,7 +112,7 @@ export default function HomeTrustBar({ settings = DEFAULT_MARQUEE_SETTINGS }: Ho
                                 <ul
                                     key={copy}
                                     aria-hidden={copy === 1 ? true : undefined}
-                                    className={`flex items-center shrink-0 text-[11px] sm:text-xs whitespace-nowrap ${copy === 1 ? "motion-reduce:hidden" : ""}`}
+                                    className={`flex items-center shrink-0 text-xs whitespace-nowrap ${copy === 1 ? "motion-reduce:hidden" : ""}`}
                                 >
                                     {activeAlerts.map((item) => (
                                         <li key={item.id} className="flex items-center shrink-0">

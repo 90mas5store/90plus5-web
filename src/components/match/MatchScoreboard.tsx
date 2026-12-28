@@ -53,8 +53,8 @@ function MatchScoreboardComponent({
           </span>
 
           {match.venueName && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/[0.03] border border-white/5 text-[10px] text-gray-400 font-medium tracking-normal">
-              <MapPin className="w-3 h-3 text-gray-500" />
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/[0.03] border border-white/5 text-xs text-gray-400 font-medium tracking-normal">
+              <MapPin className="w-3 h-3 text-gray-400" />
               <span>
                 {match.venueName}
                 {match.venueCity ? `, ${match.venueCity}` : ""}
@@ -82,7 +82,7 @@ function MatchScoreboardComponent({
             }}
           >
             {!homeLogo ? (
-              <Shield className="w-8 h-8 sm:w-10 sm:h-10 text-gray-500" />
+              <Shield className="w-8 h-8 sm:w-10 sm:h-10 text-gray-400" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -105,7 +105,7 @@ function MatchScoreboardComponent({
               <span className="text-2xl sm:text-5xl lg:text-6xl font-black text-blue-400 font-mono tracking-tighter tabular-nums drop-shadow-[0_0_20px_rgba(59,130,246,0.4)]">
                 VS
               </span>
-              <span className="px-3 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/20 text-[10px] sm:text-xs font-semibold whitespace-nowrap">
+              <span className="px-3 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/20 text-xs font-semibold whitespace-nowrap">
                 {match.startTime || "Próximamente"}
               </span>
             </div>
@@ -115,24 +115,24 @@ function MatchScoreboardComponent({
                 <span className={match.isFinished ? "text-amber-400" : "text-white"}>
                   {homeScore}
                 </span>
-                <span className="text-gray-500 font-light opacity-60">:</span>
+                <span className="text-gray-400 font-light opacity-60">:</span>
                 <span className={match.isFinished ? "text-amber-400" : "text-white"}>
                   {awayScore}
                 </span>
               </div>
 
               {match.isHalftime ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 sm:py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] sm:text-xs font-mono font-bold">
+                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 sm:py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-mono font-bold">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                   ENTRETIEMPO
                 </span>
               ) : isLive && (match.displayClock || match.minute) ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 sm:py-1 rounded-full bg-red-600/15 text-red-400 border border-red-500/30 text-[10px] sm:text-xs font-mono font-black shadow-[0_0_12px_rgba(239,68,68,0.25)]">
+                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 sm:py-1 rounded-full bg-red-600/15 text-red-400 border border-red-500/30 text-xs font-mono font-black shadow-[0_0_12px_rgba(239,68,68,0.25)]">
                   <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
                   {match.displayClock || `${match.minute}'`} EN VIVO
                 </span>
               ) : (
-                <span className="px-3 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] sm:text-xs text-gray-300 font-bold uppercase tracking-wider">
+                <span className="px-3 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300 font-bold uppercase tracking-wider">
                   {match.isFinished ? "Finalizado" : "En Juego"}
                 </span>
               )}
@@ -152,7 +152,7 @@ function MatchScoreboardComponent({
             }}
           >
             {!awayLogo ? (
-              <Shield className="w-8 h-8 sm:w-10 sm:h-10 text-gray-500" />
+              <Shield className="w-8 h-8 sm:w-10 sm:h-10 text-gray-400" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img

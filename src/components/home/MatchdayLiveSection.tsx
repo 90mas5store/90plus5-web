@@ -343,7 +343,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                             className="w-full"
                         >
                             {/* COMPETENCIA - Tipografía limpia sin píldora */}
-                            <div className="flex items-center justify-center gap-1.5 mb-3 sm:mb-4 text-white/80 text-[11px] sm:text-xs font-semibold uppercase tracking-widest">
+                            <div className="flex items-center justify-center gap-1.5 mb-3 sm:mb-4 text-white/80 text-xs font-semibold uppercase tracking-widest">
                                 <span>{competitionName}</span>
                             </div>
 
@@ -360,7 +360,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                                 className="object-contain max-h-8 max-w-8 sm:max-h-12 sm:max-w-12"
                                             />
                                         ) : (
-                                            <Shield className="w-5 h-5 sm:w-7 sm:h-7 text-gray-500" />
+                                            <Shield className="w-5 h-5 sm:w-7 sm:h-7 text-gray-400" />
                                         )}
                                     </div>
                                     <div className="min-w-0">
@@ -375,7 +375,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                 <div className="flex flex-col items-center justify-center px-2 sm:px-6 shrink-0">
                                     {currentMatch.isUpcoming ? (
                                         <div className="flex flex-col items-center justify-center text-center">
-                                            <span className="text-[10px] sm:text-xs font-bold text-amber-400 uppercase tracking-widest">
+                                            <span className="text-xs font-bold text-amber-400 uppercase tracking-widest">
                                                 {kickoffInfo.day}
                                             </span>
                                             <div className="text-xl sm:text-3xl font-black text-white tracking-tight tabular-nums mt-0.5">
@@ -395,13 +395,13 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                     )}
 
                                     {isLive && (
-                                        <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-red-400 mt-1 sm:mt-1.5">
+                                        <div className="flex items-center gap-1.5 text-xs font-bold text-red-400 mt-1 sm:mt-1.5">
                                             <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
                                             <span>{currentMatch.displayClock || "En Vivo"}</span>
                                         </div>
                                     )}
                                     {currentMatch.isFinished && (
-                                        <span className="text-[11px] sm:text-xs font-semibold text-white/80 mt-1 uppercase tracking-wider">
+                                        <span className="text-xs font-semibold text-white/80 mt-1 uppercase tracking-wider">
                                             Finalizado
                                         </span>
                                     )}
@@ -425,7 +425,7 @@ export default function MatchdayLiveSection({ allProducts = [] }: MatchdayLiveSe
                                                 className="object-contain max-h-8 max-w-8 sm:max-h-12 sm:max-w-12"
                                             />
                                         ) : (
-                                            <Shield className="w-5 h-5 sm:w-7 sm:h-7 text-gray-500" />
+                                            <Shield className="w-5 h-5 sm:w-7 sm:h-7 text-gray-400" />
                                         )}
                                     </div>
                                 </div>

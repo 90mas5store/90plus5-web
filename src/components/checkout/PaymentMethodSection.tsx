@@ -220,7 +220,7 @@ export default function PaymentMethodSection({
 
                                                 <IconComponent
                                                     className={`w-4 h-4 shrink-0 transition-colors ${
-                                                        isSelected ? 'text-white' : 'text-zinc-500'
+                                                        isSelected ? 'text-white' : 'text-zinc-400'
                                                     }`}
                                                 />
 
@@ -235,7 +235,7 @@ export default function PaymentMethodSection({
                                                         </span>
                                                         {isCardOption && <CardBrandLogos size="sm" />}
                                                         {isDisabled && (
-                                                            <span className="text-[11px] font-semibold text-amber-300">
+                                                            <span className="text-xs font-semibold text-amber-300">
                                                                 · Próximamente
                                                             </span>
                                                         )}
@@ -332,14 +332,14 @@ export default function PaymentMethodSection({
                                                                                 <div className="min-w-0">
                                                                                     <p className="text-xs font-bold text-white truncate">
                                                                                         {bank.banco}{' '}
-                                                                                        <span className="text-zinc-500 font-normal">
+                                                                                        <span className="text-zinc-400 font-normal">
                                                                                             · {bank.tipo}
                                                                                         </span>
                                                                                     </p>
                                                                                     <p className="text-sm font-mono font-black text-white select-all mt-0.5">
                                                                                         {bank.numero}
                                                                                     </p>
-                                                                                    <p className="text-[11px] text-zinc-500 truncate">
+                                                                                    <p className="text-xs text-zinc-400 truncate">
                                                                                         {bank.titular}
                                                                                     </p>
                                                                                 </div>

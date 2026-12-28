@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useClientValue } from '@/hooks/useClientValue';
+import { useFirstInteraction } from '@/hooks/useFirstInteraction';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Sparkles, ArrowRight, Flame, Trophy, Clock, ChevronLeft, ChevronRight } from "lucide-react";
@@ -30,6 +31,7 @@ export default function MatchdayHeaderBanner() {
   const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const canPushContent = useFirstInteraction();
 
   // Escuchar eventos globales de gol para activar el Ticker Takeover
   useEffect(() => {
@@ -206,8 +208,9 @@ export default function MatchdayHeaderBanner() {
 
   const currentGoal = goalQueue[0] || null;
 
-  // Si no hay gol activo, ocultar en home o si no hay partidos, pero mantener el modal para deep-linking (?match=...)
-  if (!currentGoal && (pathname === '/' || activeEntries.length === 0)) {
+  // Los partidos llegan después de pintar la página: la barra espera al primer toque para no
+  // empujar lo que el cliente está leyendo. Si no hay gol activo, ocultar en home o sin partidos, pero mantener el modal para deep-linking (?match=...)
+  if (!currentGoal && (pathname === '/' || activeEntries.length === 0 || !canPushContent)) {
     return (
       <MatchCenterModal
         isOpen={isModalOpen}
@@ -276,11 +279,11 @@ export default function MatchdayHeaderBanner() {
             {/* Info Gol */}
             <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 min-w-0">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-red-600 text-white font-bold text-[10px] sm:text-xs tracking-tight shadow-[0_2px_10px_rgba(239,68,68,0.5)] border-t border-white/30 shrink-0">
+                <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-red-600 text-white font-bold text-xs tracking-tight shadow-[0_2px_10px_rgba(239,68,68,0.5)] border-t border-white/30 shrink-0">
                   <Goal className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>¡GOL!</span>
                   {goalQueue.length > 1 && (
-                    <span className="bg-black/40 px-1.5 py-0.2 rounded-full text-[9px] font-mono font-medium">
+                    <span className="bg-black/40 px-1.5 py-0.2 rounded-full text-xs font-mono font-medium">
                       1/{goalQueue.length}
                     </span>
                   )}
@@ -291,7 +294,7 @@ export default function MatchdayHeaderBanner() {
                     {translateTeamNameToSpanish(currentGoal.scoringTeam)}
                   </span>
                   {currentGoal.scoringPlayer && (
-                    <span className="text-white/70 font-normal text-[11px] sm:text-xs truncate">
+                    <span className="text-white/70 font-normal text-xs truncate">
                       · {currentGoal.jersey ? `${currentGoal.jersey}. ` : ''}{currentGoal.scoringPlayer}
                       {currentGoal.minute ? ` (${currentGoal.minute})` : ''}
                     </span>
@@ -300,7 +303,7 @@ export default function MatchdayHeaderBanner() {
               </div>
 
               {/* Marcador actual con números tabulares Apple */}
-              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/60 border border-white/15 font-mono tabular-nums font-bold text-white text-[11px] sm:text-xs shrink-0 shadow-sm">
+              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/60 border border-white/15 font-mono tabular-nums font-bold text-white text-xs shrink-0 shadow-sm">
                 <span>{translateTeamAbbr(currentGoal.homeTeam)}</span>
                 <span className="text-amber-400 mx-1">{currentGoal.homeScore}:{currentGoal.awayScore}</span>
                 <span>{translateTeamAbbr(currentGoal.awayTeam)}</span>
@@ -370,7 +373,7 @@ export default function MatchdayHeaderBanner() {
                         <ChevronLeft className="w-3.5 h-3.5" />
                       </button>
 
-                      <span className="text-[11px] font-mono font-medium text-white/60 px-1 tabular-nums">
+                      <span className="text-xs font-mono font-medium text-white/60 px-1 tabular-nums">
                         {currentMatchIndex + 1}/{matchItems.length}
                       </span>
 
@@ -441,7 +444,7 @@ export default function MatchdayHeaderBanner() {
                     >
                       <ChevronLeft className="w-3 h-3" />
                     </button>
-                    <span className="text-[10px] font-mono font-bold text-white/70 px-0.5 tabular-nums">
+                    <span className="text-xs font-mono font-bold text-white/70 px-0.5 tabular-nums">
                       {currentMatchIndex + 1}/{matchItems.length}
                     </span>
                     <button
@@ -454,7 +457,7 @@ export default function MatchdayHeaderBanner() {
                     </button>
                   </>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
                     <span className="relative flex h-1.5 w-1.5">
                       <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${hasAnyLive ? "bg-red-400" : "bg-emerald-400"}`}></span>
                       <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${hasAnyLive ? "bg-red-500" : "bg-emerald-500"}`}></span>
@@ -562,7 +565,7 @@ function DesktopMatchCapsule({
     >
       {/* Badge Estado Estilo Apple Pill */}
       <span
-        className={`h-5 px-2 rounded-full text-[10px] font-bold tracking-tight inline-flex items-center gap-1 shrink-0 ${
+        className={`h-5 px-2 rounded-full text-xs font-bold tracking-tight inline-flex items-center gap-1 shrink-0 ${
           isFinished
             ? "bg-amber-500/15 text-amber-300 border border-amber-500/25"
             : match.isHalftime
@@ -612,7 +615,7 @@ function DesktopMatchCapsule({
       ) : (
         <span className="h-5 px-2 rounded bg-black/50 border border-white/[0.08] font-mono tabular-nums font-bold text-xs lg:text-sm text-white inline-flex items-center gap-1">
           <span className={isFinished ? "text-amber-400" : "text-white"}>{homeScore}</span>
-          <span className="text-white/40 text-xs">:</span>
+          <span className="text-white/60 text-xs">:</span>
           <span className={isFinished ? "text-amber-400" : "text-white"}>{awayScore}</span>
         </span>
       )}
@@ -639,13 +642,13 @@ function DesktopMatchCapsule({
 
       {/* Minuto de Juego / Tiempo */}
       {!isFinished && !isUpcoming && !match.isHalftime && (match.displayClock || match.minute) && (
-        <span className="h-5 px-1.5 rounded-full bg-white/10 text-[10px] text-white/90 font-mono font-bold animate-pulse inline-flex items-center">
+        <span className="h-5 px-1.5 rounded-full bg-white/10 text-xs text-white/90 font-mono font-bold animate-pulse inline-flex items-center">
           {match.displayClock || `${match.minute}'`}
         </span>
       )}
 
       {/* Enlace sutil al Match Center */}
-      <span className="text-xs text-white/35 group-hover:text-white/80 transition-colors pl-0.5 font-medium">
+      <span className="text-xs text-white/60 group-hover:text-white/80 transition-colors pl-0.5 font-medium">
         Match Center →
       </span>
     </button>
@@ -698,7 +701,7 @@ function MobileMatchCapsule({
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />
         )}
-        <span className={`text-[11px] font-bold tracking-tight ${hasHomeInDb ? "text-white underline decoration-red-500/80 decoration-2 underline-offset-2" : "text-white/90"}`}>
+        <span className={`text-xs font-bold tracking-tight ${hasHomeInDb ? "text-white underline decoration-red-500/80 decoration-2 underline-offset-2" : "text-white/90"}`}>
           {homeAbbr}
         </span>
       </div>
@@ -706,24 +709,24 @@ function MobileMatchCapsule({
       {/* Marcador Central Tabular / Reloj */}
       <div className="flex items-center gap-1 shrink-0 px-0.5">
         {isUpcoming ? (
-          <span className="text-[10px] text-blue-300 font-mono font-medium px-1">
+          <span className="text-xs text-blue-300 font-mono font-medium px-1">
             {match.startTime || "vs"}
           </span>
         ) : (
           <div className="flex items-center gap-1">
-            <span className="px-1 py-0.2 rounded bg-black/50 border border-white/[0.06] font-mono tabular-nums font-bold text-[11px] text-white inline-flex items-center">
+            <span className="px-1 py-0.2 rounded bg-black/50 border border-white/[0.06] font-mono tabular-nums font-bold text-xs text-white inline-flex items-center">
               <span className={isFinished ? "text-amber-400" : "text-white"}>{homeScore}</span>
-              <span className="text-white/40 mx-0.5">:</span>
+              <span className="text-white/60 mx-0.5">:</span>
               <span className={isFinished ? "text-amber-400" : "text-white"}>{awayScore}</span>
             </span>
 
             {/* Minuto o FT */}
             {isFinished ? (
-              <span className="text-[9px] text-amber-400 font-bold font-mono">FT</span>
+              <span className="text-xs text-amber-400 font-bold font-mono">FT</span>
             ) : match.isHalftime ? (
-              <span className="text-[9px] text-amber-300 font-bold font-mono">MT</span>
+              <span className="text-xs text-amber-300 font-bold font-mono">MT</span>
             ) : (match.displayClock || match.minute) ? (
-              <span className="text-[9px] text-red-400 font-bold font-mono animate-pulse">
+              <span className="text-xs text-red-400 font-bold font-mono animate-pulse">
                 {match.displayClock || `${match.minute}'`}
               </span>
             ) : null}
@@ -733,7 +736,7 @@ function MobileMatchCapsule({
 
       {/* Equipo Visitante: Abreviatura + Escudo */}
       <div className="flex items-center gap-1 min-w-0 shrink-0">
-        <span className={`text-[11px] font-bold tracking-tight ${hasAwayInDb ? "text-white underline decoration-red-500/80 decoration-2 underline-offset-2" : "text-white/90"}`}>
+        <span className={`text-xs font-bold tracking-tight ${hasAwayInDb ? "text-white underline decoration-red-500/80 decoration-2 underline-offset-2" : "text-white/90"}`}>
           {awayAbbr}
         </span>
         {match.awayLogo && (

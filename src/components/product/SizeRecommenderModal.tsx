@@ -10,6 +10,7 @@ import {
   FitPreference,
   WeightUnit,
 } from "@/lib/utils/sizeRecommender";
+import { useModalDialog } from "@/hooks/useModalDialog";
 import { isShoeProduct } from "@/lib/utils/shoeSizes";
 import ShoeSizeRecommenderContent from "@/components/product/size-recommender/ShoeSizeRecommenderContent";
 import JerseySizeRecommenderContent from "@/components/product/size-recommender/JerseySizeRecommenderContent";
@@ -64,16 +65,7 @@ export default function SizeRecommenderModal({
     setMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
+  const dialogRef = useModalDialog<HTMLDivElement>(isOpen && mounted, onClose);
 
   useEffect(() => {
     if (isOpen) {
@@ -127,14 +119,19 @@ export default function SizeRecommenderModal({
   const modalContent = (
     <AnimatePresence>
       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-xl animate-in fade-in duration-200">
-        <div className="absolute inset-0" onClick={onClose} />
+        <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
 
         <motion.div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="size-recommender-title"
+          tabIndex={-1}
           initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 16 }}
           transition={{ type: "spring", damping: 30, stiffness: 350 }}
-          className="relative w-full max-w-2xl lg:max-w-3xl overflow-hidden rounded-[2rem] bg-[#0c0d12]/98 backdrop-blur-2xl border border-white/15 text-white shadow-[0_25px_80px_rgba(0,0,0,0.9)] flex flex-col max-h-[92vh] z-10"
+          className="relative w-full max-w-2xl lg:max-w-3xl overflow-hidden rounded-[2rem] bg-[#0c0d12]/98 backdrop-blur-2xl border border-white/15 text-white shadow-[0_25px_80px_rgba(0,0,0,0.9)] flex flex-col max-h-[92vh] z-10 outline-none"
         >
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none z-30" />
 
@@ -145,7 +142,7 @@ export default function SizeRecommenderModal({
                 {isShoe ? <Footprints className="w-4 h-4" /> : <Ruler className="w-4 h-4" />}
               </div>
               <div>
-                <h3 className="text-base font-black text-white tracking-tight">
+                <h3 id="size-recommender-title" className="text-base font-black text-white tracking-tight">
                   {isShoe ? "Guía y Calculador de Talla (US · EU · CM)" : "Calculá tu talla ideal"}
                 </h3>
                 <p className="text-xs text-white/50 font-medium">
@@ -171,6 +168,7 @@ export default function SizeRecommenderModal({
             <div className="flex gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10">
               <button
                 type="button"
+                aria-pressed={activeTab === "calculator"}
                 onClick={() => setActiveTab("calculator")}
                 className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 ${
                   activeTab === "calculator"
@@ -183,6 +181,7 @@ export default function SizeRecommenderModal({
               </button>
               <button
                 type="button"
+                aria-pressed={activeTab === "table"}
                 onClick={() => setActiveTab("table")}
                 className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 ${
                   activeTab === "table"
@@ -206,6 +205,7 @@ export default function SizeRecommenderModal({
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={audienceGender === id}
                   onClick={() => handleAudienceChange(id)}
                   className={`flex-1 sm:flex-none flex items-center justify-center gap-1 px-3 py-1 rounded-lg transition-all cursor-pointer active:scale-95 ${
                     audienceGender === id

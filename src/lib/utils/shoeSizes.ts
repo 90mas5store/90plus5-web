@@ -92,21 +92,6 @@ export const KIDS_SHOE_SIZE_TABLE: { usKid: string; eu: string; cm: number }[] =
     { usKid: '7', eu: '40', cm: 25.0 },
 ];
 
-export const SNEAKER_COLOR_PRESETS: { name: string; hex: string }[] = [
-    { name: 'Blanco', hex: '#F8FAFC' },
-    { name: 'Negro', hex: '#111318' },
-    { name: 'Blanco / Negro', hex: '#E2E8F0' },
-    { name: 'Gris', hex: '#94A3B8' },
-    { name: 'Crema / Beige', hex: '#E7DEC8' },
-    { name: 'Café / Mocha', hex: '#6F4E37' },
-    { name: 'Rojo', hex: '#DC2626' },
-    { name: 'Azul', hex: '#2563EB' },
-    { name: 'Verde', hex: '#16A34A' },
-    { name: 'Amarillo / Dorado', hex: '#EAB308' },
-    { name: 'Rosa', hex: '#F472B6' },
-    { name: 'Multicolor', hex: '#8B5CF6' },
-];
-
 const ADIDAS_EU_OVERRIDES: Record<string, string> = {
     '7': '40',
     '7.5': '40.5',

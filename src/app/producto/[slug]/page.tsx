@@ -280,7 +280,9 @@ function buildProductTrail(product: SupabaseProduct, league: LeagueRef | null, i
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const data = await getProduct(params.slug);
 
-    if (!data || 'redirect' in data) return { title: 'Producto no encontrado' };
+    // Aquí, antes de enviar la página, para que el 404 y la redirección sean reales
+    if (!data) notFound();
+    if ('redirect' in data) redirect(data.redirect);
 
     const seoName = buildProductSeoName(data);
     const title = `${seoName} ${SEO.geoSuffix}`;

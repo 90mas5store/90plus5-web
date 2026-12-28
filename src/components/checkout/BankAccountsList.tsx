@@ -89,7 +89,7 @@ export default function BankAccountsList({ amount }: BankAccountsListProps) {
                 {/* Nombre del banco */}
                 <div className="flex-1 text-left">
                   <h3 className="font-black text-white text-base">{banco.banco}</h3>
-                  <p className="text-xs text-gray-500">{banco.tipo}</p>
+                  <p className="text-xs text-gray-400">{banco.tipo}</p>
                 </div>
 
                 {/* Icono expandir/colapsar */}
@@ -114,7 +114,7 @@ export default function BankAccountsList({ amount }: BankAccountsListProps) {
                 <div className="px-5 pb-5 pt-2 space-y-4 border-t border-white/5">
                   {/* Titular */}
                   <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest block mb-2">
+                    <label className="text-xs font-bold text-gray-400 uppercase tracking-widest block mb-2">
                       Titular de la Cuenta
                     </label>
                     <div className="flex items-center justify-between bg-black/40 border border-white/10 rounded-xl px-4 py-3">
@@ -124,7 +124,7 @@ export default function BankAccountsList({ amount }: BankAccountsListProps) {
 
                   {/* Número de cuenta */}
                   <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest block mb-2">
+                    <label className="text-xs font-bold text-gray-400 uppercase tracking-widest block mb-2">
                       Número de Cuenta
                     </label>
                     <div className="flex items-center justify-between bg-black/40 border border-white/10 rounded-xl px-4 py-3">
@@ -147,7 +147,7 @@ export default function BankAccountsList({ amount }: BankAccountsListProps) {
                   {/* Monto a transferir */}
                   {amount && (
                   <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest block mb-2">
+                    <label className="text-xs font-bold text-gray-400 uppercase tracking-widest block mb-2">
                       Monto a Transferir
                     </label>
                     <div className="flex items-center justify-between bg-green-500/10 border border-green-500/20 rounded-xl px-4 py-3">

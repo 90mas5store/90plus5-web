@@ -105,7 +105,7 @@ export default function N1coCardForm({
     const isSandbox = process.env.NEXT_PUBLIC_N1CO_ENV !== 'production';
 
     const inputBase =
-        'w-full bg-black/50 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all disabled:opacity-50';
+        'w-full bg-black/50 border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-400 outline-none focus:border-white/30 focus:ring-1 focus:ring-white/20 transition-all disabled:opacity-50';
 
     return (
         <div className="relative space-y-3.5">
@@ -119,7 +119,7 @@ export default function N1coCardForm({
 
             {/* Número de Tarjeta */}
             <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
                     Número de tarjeta
                 </label>
                 <div className="relative">
@@ -143,7 +143,7 @@ export default function N1coCardForm({
                         ) : brand === 'MASTERCARD' ? (
                             <MastercardLogo className="h-5 w-auto" />
                         ) : (
-                            <CreditCard className="w-4 h-4 text-zinc-500" />
+                            <CreditCard className="w-4 h-4 text-zinc-400" />
                         )}
                     </div>
                 </div>
@@ -154,7 +154,7 @@ export default function N1coCardForm({
 
             {/* Titular */}
             <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
                     Nombre en la tarjeta
                 </label>
                 <input
@@ -178,7 +178,7 @@ export default function N1coCardForm({
             {/* Expiración y CVV */}
             <div className="grid grid-cols-2 gap-3">
                 <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
                         Vencimiento
                     </label>
                     <input
@@ -201,7 +201,7 @@ export default function N1coCardForm({
                 </div>
 
                 <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
                         CVV
                     </label>
                     <input
@@ -229,7 +229,7 @@ export default function N1coCardForm({
             </div>
 
             {/* Nota de seguridad + aviso discreto en modo sandbox */}
-            <p className="text-[11px] text-zinc-400 leading-relaxed pt-1">
+            <p className="text-xs text-zinc-400 leading-relaxed pt-1">
                 Protegido con autenticación 3D Secure. Tus datos de tarjeta se tokenizan de forma segura y nunca se almacenan en nuestros servidores.
                 {isSandbox && (
                     <span className="block text-amber-400/90 font-medium mt-1">

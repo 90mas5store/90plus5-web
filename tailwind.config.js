@@ -39,6 +39,14 @@ module.exports = {
         tag: "0.625rem",
       },
 
+      // Avance de la línea de carga: rápida al inicio y nunca llega sola al final
+      keyframes: {
+        navigation: { from: { transform: "scaleX(0)" }, to: { transform: "scaleX(0.9)" } },
+      },
+      animation: {
+        navigation: "navigation 8s cubic-bezier(0.05, 0.8, 0.1, 1) both",
+      },
+
       // Sombras neutras de profundidad (sin glows de color): las superficies grandes
       // se leen más "gruesas" con una sombra más profunda que los chips pequeños.
       boxShadow: {

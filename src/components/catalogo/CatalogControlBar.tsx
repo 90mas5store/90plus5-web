@@ -1,17 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { SlidersHorizontal, ChevronDown } from "lucide-react";
-import { CatalogFilters, SortOption } from "./CatalogFilterPanel";
-import CatalogFilterModal from "./CatalogFilterModal";
+import { CatalogFilters, SortOption } from "@/lib/catalog/filters";
+
+// Se descarga la primera vez que se abre
+const CatalogFilterModal = dynamic(() => import("./CatalogFilterModal"), { ssr: false });
 
 interface CatalogControlBarProps {
     filters: CatalogFilters;
     onFiltersChange: (filters: CatalogFilters) => void;
     totalProducts: number;
     showGender?: boolean;
-    isShoeCategory?: boolean;
     availableSeasons?: string[];
+    priceRanges?: string[];
 }
 
 export default function CatalogControlBar({
@@ -19,10 +22,11 @@ export default function CatalogControlBar({
     onFiltersChange,
     totalProducts,
     showGender = true,
-    isShoeCategory = false,
     availableSeasons = [],
+    priceRanges = [],
 }: CatalogControlBarProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [wasOpened, setWasOpened] = useState(false);
 
     // Contar cuántos filtros activos hay (sin contar sort)
     const activeFiltersCount = [filters.gender, filters.priceRange, filters.season, filters.size].filter(Boolean).length;
@@ -36,14 +40,8 @@ export default function CatalogControlBar({
                     <div className="flex items-center gap-2">
                         <span className="text-xs sm:text-sm font-bold text-white tracking-tight">
                             {totalProducts}{" "}
-                            <span className="font-normal text-white/50">
-                                {isShoeCategory
-                                    ? totalProducts === 1
-                                        ? "par disponible"
-                                        : "pares disponibles"
-                                    : totalProducts === 1
-                                    ? "prenda disponible"
-                                    : "prendas disponibles"}
+                            <span className="font-normal text-white/70">
+                                {totalProducts === 1 ? "modelo por encargo" : "modelos por encargo"}
                             </span>
                         </span>
                     </div>
@@ -70,7 +68,10 @@ export default function CatalogControlBar({
 
                         {/* Botón Filtros */}
                         <button
-                            onClick={() => setIsModalOpen(true)}
+                            onClick={() => {
+                                setWasOpened(true);
+                                setIsModalOpen(true);
+                            }}
                             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-200 active:scale-95 cursor-pointer ${
                                 activeFiltersCount > 0
                                     ? "bg-primary text-white shadow-lg shadow-primary/25 border border-primary-light"
@@ -81,7 +82,7 @@ export default function CatalogControlBar({
                             <SlidersHorizontal className="w-3.5 h-3.5" />
                             <span>Filtros</span>
                             {activeFiltersCount > 0 && (
-                                <span className="w-4 h-4 rounded-full bg-white text-primary text-[10px] font-black flex items-center justify-center">
+                                <span className="w-4 h-4 rounded-full bg-white text-primary text-xs font-black flex items-center justify-center">
                                     {activeFiltersCount}
                                 </span>
                             )}
@@ -92,15 +93,18 @@ export default function CatalogControlBar({
             </div>
 
             {/* Modal Drawer de Filtros */}
-            <CatalogFilterModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                filters={filters}
-                onFiltersChange={onFiltersChange}
-                showGender={showGender}
-                availableSeasons={availableSeasons}
-                totalProducts={totalProducts}
-            />
+            {wasOpened && (
+                <CatalogFilterModal
+                    isOpen={isModalOpen}
+                    onClose={() => setIsModalOpen(false)}
+                    filters={filters}
+                    onFiltersChange={onFiltersChange}
+                    showGender={showGender}
+                    availableSeasons={availableSeasons}
+                    priceRanges={priceRanges}
+                    totalProducts={totalProducts}
+                />
+            )}
         </>
     );
 }

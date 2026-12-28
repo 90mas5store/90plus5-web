@@ -151,7 +151,7 @@ export default function HomeHeroCommerce({
             onMouseLeave={() => setIsHovered(false)}
         >
             {/* CHIP FLOTANTE ESTILO APPLE EN MÓVIL: Da estatus de producto oficial sin tapar la foto */}
-            <div className="md:hidden absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 border border-white/15 backdrop-blur-md text-[10px] text-white/90 pointer-events-none">
+            <div className="md:hidden absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 border border-white/15 backdrop-blur-md text-xs text-white/90 pointer-events-none">
                 {heroSettings.showSpecs && heroSettings.specsVersion ? (
                     <span className="text-[#FFD700] font-bold">{heroSettings.specsVersion}</span>
                 ) : heroSettings.showQuickTag && heroSettings.quickTagBadge ? (
@@ -248,7 +248,7 @@ export default function HomeHeroCommerce({
                                 </h2>
                             </div>
 
-                            <p className="text-[11.5px] sm:text-sm md:text-base text-white/85 font-normal leading-snug sm:leading-relaxed max-w-xl text-balance line-clamp-4 md:line-clamp-none">
+                            <p className="text-xs sm:text-sm md:text-base text-white/85 font-normal leading-snug sm:leading-relaxed max-w-xl text-balance line-clamp-4 md:line-clamp-none">
                                 {currentSlide.badgePrimaryText && (
                                     <span className="font-bold text-white">{currentSlide.badgePrimaryText} · </span>
                                 )}
@@ -278,7 +278,7 @@ export default function HomeHeroCommerce({
 
                     {/* CONFIANZA */}
                     {heroSettings.showTrustNotice && heroSettings.trustNotice && (
-                        <div className="flex items-center gap-2 mt-2.5 sm:mt-4 pt-2.5 sm:pt-4 border-t border-white/10 text-white/80 text-[10px] sm:text-xs font-medium w-full">
+                        <div className="flex items-center gap-2 mt-2.5 sm:mt-4 pt-2.5 sm:pt-4 border-t border-white/10 text-white/80 text-xs font-medium w-full">
                             <span className="truncate">{heroSettings.trustNotice}</span>
                         </div>
                     )}
@@ -311,7 +311,7 @@ export default function HomeHeroCommerce({
                         heroSettings.showQuickTag && (
                             <div className="flex flex-col items-end gap-1.5">
                                 {heroSettings.quickTagBadge && (
-                                    <span className="text-[11px] font-semibold text-white/80">{heroSettings.quickTagBadge}</span>
+                                    <span className="text-xs font-semibold text-white/80">{heroSettings.quickTagBadge}</span>
                                 )}
                                 <Link href={currentSlide.linkUrl} className={buttonClass('secondary')}>
                                     {heroSettings.quickTagAction || currentSlide.buttonText} →
@@ -322,7 +322,7 @@ export default function HomeHeroCommerce({
 
                     {/* Especificaciones visuales de la prenda visible */}
                     {heroSettings.showSpecs && (heroSettings.specsSizes || heroSettings.specsVersion) && (
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-tag bg-black/45 border border-white/10 border-t-white/20 backdrop-blur-md text-[11px] text-white/90 font-medium select-none">
+                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-tag bg-black/45 border border-white/10 border-t-white/20 backdrop-blur-md text-xs text-white/90 font-medium select-none">
                             {heroSettings.specsSizes && <span>{heroSettings.specsSizes}</span>}
                             {heroSettings.specsSizes && heroSettings.specsVersion && (
                                 <span className="text-white/60">•</span>

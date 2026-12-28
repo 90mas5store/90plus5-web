@@ -54,7 +54,7 @@ export default function MobileBottomNav({
                         }`}
                     />
                     <span
-                        className={`text-[10px] leading-tight tracking-tight relative z-10 transition-colors ${
+                        className={`text-xs leading-tight tracking-tight relative z-10 transition-colors ${
                             isActive("/") ? "font-bold text-white" : "font-medium text-white/50"
                         }`}
                     >
@@ -70,6 +70,7 @@ export default function MobileBottomNav({
                         onToggleCategoryTray();
                     }}
                     aria-label="Ver categorías"
+                    aria-expanded={categoryTrayOpen}
                     className="flex flex-col items-center justify-center flex-1 h-full gap-0.5 relative active:scale-90 transition-transform duration-100 cursor-pointer"
                 >
                     {(isCategoryActive || categoryTrayOpen) && (
@@ -97,7 +98,7 @@ export default function MobileBottomNav({
                         />
                     )}
                     <span
-                        className={`text-[10px] leading-tight tracking-tight relative z-10 max-w-[76px] truncate transition-colors ${
+                        className={`text-xs leading-tight tracking-tight relative z-10 max-w-[76px] truncate transition-colors ${
                             isCategoryActive || categoryTrayOpen ? "font-bold text-white" : "font-medium text-white/50"
                         }`}
                     >
@@ -123,7 +124,7 @@ export default function MobileBottomNav({
                         }`}
                     />
                     <span
-                        className={`text-[10px] leading-tight tracking-tight relative z-10 transition-colors ${
+                        className={`text-xs leading-tight tracking-tight relative z-10 transition-colors ${
                             isActive("/catalogo") ? "font-bold text-white" : "font-medium text-white/50"
                         }`}
                     >
@@ -149,7 +150,7 @@ export default function MobileBottomNav({
                         }`}
                     />
                     <span
-                        className={`text-[10px] leading-tight tracking-tight relative z-10 transition-colors ${
+                        className={`text-xs leading-tight tracking-tight relative z-10 transition-colors ${
                             isActive("/rastreo") ? "font-bold text-white" : "font-medium text-white/50"
                         }`}
                     >
@@ -175,7 +176,7 @@ export default function MobileBottomNav({
                         }`}
                     />
                     <span
-                        className={`text-[10px] leading-tight tracking-tight relative z-10 transition-colors ${
+                        className={`text-xs leading-tight tracking-tight relative z-10 transition-colors ${
                             isActive(INFO_ROUTES.help) ? "font-bold text-white" : "font-medium text-white/50"
                         }`}
                     >

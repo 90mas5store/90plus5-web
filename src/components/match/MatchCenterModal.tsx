@@ -9,6 +9,7 @@ import type { StandingRow } from "@/app/api/standings/route";
 import { resolveMatchColors } from "@/lib/teamColors";
 import { translateTeamNameToSpanish, translateTeamShortName } from "@/lib/teamNames";
 import ShareMorphButton from "@/components/ui/ShareMorphButton";
+import { useModalDialog } from "@/hooks/useModalDialog";
 import { SITE_URL } from "@/lib/config/site";
 import { buildMatchShareData } from "@/lib/share";
 
@@ -61,20 +62,7 @@ export default function MatchCenterModal({
     setCurrentMatch(initialMatch);
   }, [initialMatch]);
 
-  // Cerrar con Escape y bloquear scroll del body
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (isOpen) {
-      window.addEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "hidden";
-    }
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "unset";
-    };
-  }, [isOpen, onClose]);
+  const dialogRef = useModalDialog<HTMLDivElement>(isOpen && mounted && Boolean(currentMatch || initialMatch), onClose);
 
   // Actualización en tiempo real cada 10s (restringido a cambios reales)
   useEffect(() => {
@@ -252,6 +240,11 @@ export default function MatchCenterModal({
 
         {/* Modal Principal con Física de Resortes y Drag to Dismiss (§4, §5, §6 Apple Design) */}
         <motion.div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${homeName} contra ${awayName}`}
+          tabIndex={-1}
           drag="y"
           dragControls={dragControls}
           dragListener={false}
@@ -272,7 +265,7 @@ export default function MatchCenterModal({
             stiffness: 340,
             mass: 0.8,
           }}
-          className="relative w-full max-w-2xl lg:max-w-6xl xl:max-w-7xl bg-[#0b0c10]/85 backdrop-blur-3xl border-t sm:border border-white/[0.12] rounded-t-[2.2rem] sm:rounded-[2.5rem] shadow-[0_32px_96px_rgba(0,0,0,0.92)] overflow-hidden z-10 text-white my-0 sm:my-auto max-h-[94vh] sm:max-h-[92vh] flex flex-col will-change-transform"
+          className="relative w-full max-w-2xl lg:max-w-6xl xl:max-w-7xl bg-[#0b0c10]/85 backdrop-blur-3xl border-t sm:border border-white/[0.12] rounded-t-[2.2rem] sm:rounded-[2.5rem] shadow-[0_32px_96px_rgba(0,0,0,0.92)] overflow-hidden z-10 text-white my-0 sm:my-auto max-h-[94vh] sm:max-h-[92vh] flex flex-col will-change-transform outline-none"
         >
           {/* Hairline luminoso superior (Apple glass specular highlight) */}
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none z-20" />
@@ -315,7 +308,7 @@ export default function MatchCenterModal({
           >
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-200 truncate max-w-[160px]">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-200 truncate max-w-[160px]">
                 {activeMatch.leagueName || "MATCHDAY"}
               </span>
             </div>
@@ -364,6 +357,7 @@ export default function MatchCenterModal({
                 <div className="relative grid grid-cols-2 p-1 bg-white/[0.06] backdrop-blur-xl border border-white/10 rounded-full w-full max-w-sm">
                   <button
                     type="button"
+                    aria-pressed={activeTab === "match"}
                     onClick={() => setActiveTab("match")}
                     className="relative z-10 flex items-center justify-center gap-1.5 py-2 text-xs transition-colors cursor-pointer select-none active:scale-[0.98]"
                   >
@@ -388,6 +382,7 @@ export default function MatchCenterModal({
 
                   <button
                     type="button"
+                    aria-pressed={activeTab === "standings"}
                     onClick={() => setActiveTab("standings")}
                     className="relative z-10 flex items-center justify-center gap-1.5 py-2 text-xs transition-colors cursor-pointer select-none active:scale-[0.98]"
                   >

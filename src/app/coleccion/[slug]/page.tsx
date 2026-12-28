@@ -16,14 +16,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { slug } = await params;
     const { banner } = await getSpecialBannerCollectionServer(slug);
 
-    if (!banner) {
-        return buildMetadata({
-            title: "Colección especial",
-            description: "Camisetas y artículos deportivos por encargo.",
-            path: `/coleccion/${slug}`,
-            noIndex: true,
-        });
-    }
+    if (!banner) notFound();
 
     const description =
         banner.subtitle ||

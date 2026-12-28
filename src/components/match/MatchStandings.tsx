@@ -56,7 +56,7 @@ function MatchStandingsComponent({
           </h4>
         </div>
         {leagueSlug && (
-          <span className="text-[10px] font-mono text-gray-400 uppercase tracking-wider bg-white/5 px-2.5 py-1 rounded-full border border-white/10">
+          <span className="text-xs font-mono text-gray-400 uppercase tracking-wider bg-white/5 px-2.5 py-1 rounded-full border border-white/10">
             {leagueSlug.toUpperCase()}
           </span>
         )}
@@ -95,7 +95,7 @@ function MatchStandingsComponent({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 text-[10px] text-gray-400 uppercase font-bold tracking-wider">
+            <thead className="border-b border-white/10 text-xs text-gray-400 uppercase font-bold tracking-wider">
               <tr>
                 <th className="py-2.5 px-2 text-center w-8">#</th>
                 <th className="py-2.5 px-3">Club</th>
@@ -128,7 +128,7 @@ function MatchStandingsComponent({
                     <td className="py-2.5 px-2 text-center font-mono text-xs tabular-nums">
                       {row.rank > 0 ? (
                         <span
-                          className={`inline-block w-5 h-5 leading-5 rounded-full text-[10px] ${
+                          className={`inline-block w-5 h-5 leading-5 rounded-full text-xs ${
                             row.rank <= 4
                               ? "bg-blue-500/20 text-blue-300 font-bold border border-blue-400/30"
                               : row.rank <= 8

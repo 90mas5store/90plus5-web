@@ -2,7 +2,8 @@
 
 import { useRef, useState, useEffect, useCallback } from "react";
 import Image from "next/image";
-import { Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { LayoutGrid, ChevronLeft, ChevronRight } from "lucide-react";
 import { m as motion, AnimatePresence } from "@/lib/motion";
 import { getLeagueLogoUrl } from "@/lib/leagueLogos";
 import { ExtendedLeague } from "@/hooks/useCatalogMetadata";
@@ -24,8 +25,20 @@ interface CatalogLeagueNavProps {
     equipoSeleccionado?: string | null;
     /** Recibe el slug del equipo (va en la URL limpia /camisetas/{slug}) */
     onSelectTeam?: (teamSlug: string | null) => void;
+    /** Dirección de cada liga o equipo: se puede abrir en otra pestaña y la siguen los buscadores */
+    leagueHref: (league: ExtendedLeague | null) => string;
+    teamHref: (teamSlug: string | null) => string;
     categoryName?: string | null;
     categorySlug?: string | null;
+}
+
+/** Clic normal: filtra sin recargar. Con Ctrl, Cmd o Mayús el navegador abre el enlace. */
+function onPlainClick(select: () => void) {
+    return (event: React.MouseEvent) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        select();
+    };
 }
 
 export default function CatalogLeagueNav({
@@ -35,6 +48,8 @@ export default function CatalogLeagueNav({
     teams = [],
     equipoSeleccionado,
     onSelectTeam,
+    leagueHref,
+    teamHref,
     categoryName,
     categorySlug,
 }: CatalogLeagueNavProps) {
@@ -52,7 +67,9 @@ export default function CatalogLeagueNav({
 
     // Ligas siempre desde la base de datos (sin listas escritas a mano)
     const displayLeagues = isFootwearCategory ? [] : ligas;
-    const effectiveTeams = isFootwearCategory ? [] : teams;
+    // Primero la liga, después sus equipos: dos rieles completos a la vez son demasiadas opciones
+    const canPickTeam = Boolean(ligaSeleccionada || equipoSeleccionado || displayLeagues.length === 0);
+    const effectiveTeams = isFootwearCategory || !canPickTeam ? [] : teams;
 
     const updateLeaguesScroll = useCallback(() => {
         if (!leaguesScrollRef.current) return;
@@ -92,7 +109,7 @@ export default function CatalogLeagueNav({
                 window.removeEventListener("resize", updateTeamsScroll);
             };
         }
-    }, [teams, updateTeamsScroll]);
+    }, [effectiveTeams.length, updateTeamsScroll]);
 
     const scrollLeagues = (direction: "left" | "right") => {
         if (!leaguesScrollRef.current) return;
@@ -160,23 +177,23 @@ export default function CatalogLeagueNav({
                     <div
                         ref={leaguesScrollRef}
                         className="flex items-start gap-4 sm:gap-7 overflow-x-auto scrollbar-none py-3.5 px-3 pr-12 overscroll-x-contain"
-                        role="tablist"
                     >
                         {/* Opción 'Todas' */}
-                        <button
-                            role="tab"
-                            aria-selected={!ligaSeleccionada}
-                            onClick={() => onSelectLeague("")}
-                            className="group shrink-0 flex flex-col items-center cursor-pointer transition-transform active:scale-95 focus:outline-none"
+                        <Link
+                            href={leagueHref(null)}
+                            prefetch={false}
+                            aria-current={!ligaSeleccionada ? "true" : undefined}
+                            onClick={onPlainClick(() => onSelectLeague(""))}
+                            className="group shrink-0 flex flex-col items-center cursor-pointer transition-transform active:scale-95"
                         >
                             <div className={`relative w-11 h-11 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center transition-all duration-300 ${
                                 !ligaSeleccionada
-                                    ? "bg-white/[0.08] text-amber-400 border border-white/15 shadow-[0_0_16px_rgba(251,191,36,0.18)] ring-1 ring-amber-400/25 scale-105"
+                                    ? "bg-white/[0.08] text-white"
                                     : "bg-white/[0.03] text-white/50 group-hover:bg-white/[0.08] group-hover:text-white"
                             }`}>
-                                <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
+                                <LayoutGrid className="w-5 h-5" aria-hidden="true" />
                             </div>
-                            <span className={`mt-2 text-[11px] sm:text-xs font-bold tracking-tight text-center whitespace-nowrap transition-colors ${
+                            <span className={`mt-2 text-xs font-bold tracking-tight text-center whitespace-nowrap transition-colors ${
                                 !ligaSeleccionada ? "text-white" : "text-white/50 group-hover:text-white"
                             }`}>
                                 Todas
@@ -185,11 +202,11 @@ export default function CatalogLeagueNav({
                             {!ligaSeleccionada && (
                                 <motion.div
                                     layoutId="activeRailIndicator"
-                                    className="h-0.5 w-6 rounded-full bg-white mt-1.5 shadow-[0_0_8px_white]"
+                                    className="h-0.5 w-6 rounded-full bg-white mt-1.5"
                                     transition={{ type: "spring", damping: 25, stiffness: 350 }}
                                 />
                             )}
-                        </button>
+                        </Link>
 
                         {/* Competiciones como Iconos Flotantes Puros (estilo Apple Store) */}
                         {displayLeagues.map((liga) => {
@@ -199,22 +216,23 @@ export default function CatalogLeagueNav({
                             const logoUrl = getLeagueLogoUrl(liga.slug, liga.nombre, liga.imagen);
 
                             return (
-                                <button
+                                <Link
                                     key={liga.slug || nombre}
-                                    role="tab"
-                                    aria-selected={isSelected}
-                                    onClick={() => onSelectLeague(nombre)}
-                                    className="group shrink-0 flex flex-col items-center cursor-pointer transition-transform active:scale-95 focus:outline-none"
+                                    href={leagueHref(liga)}
+                                    prefetch={false}
+                                    aria-current={isSelected ? "true" : undefined}
+                                    onClick={onPlainClick(() => onSelectLeague(nombre))}
+                                    className="group shrink-0 flex flex-col items-center cursor-pointer transition-transform active:scale-95"
                                 >
                                     {/* Icono flotante con sombra limpia, sin caja de píldora */}
                                     <div className={`relative w-11 h-11 sm:w-13 sm:h-13 flex items-center justify-center transition-all duration-300 ${
                                         isSelected
-                                            ? "scale-110 filter drop-shadow-[0_0_16px_rgba(229,9,20,0.5)]"
-                                            : "opacity-60 group-hover:opacity-100 group-hover:scale-105 filter drop-shadow-md"
+                                            ? "scale-105"
+                                            : "opacity-60 group-hover:opacity-100 group-hover:scale-105"
                                     }`}>
                                         <Image
                                             src={logoUrl}
-                                            alt={nombre}
+                                            alt=""
                                             width={44}
                                             height={44}
                                             className="object-contain w-full h-full"
@@ -222,7 +240,7 @@ export default function CatalogLeagueNav({
                                     </div>
 
                                     {/* Nombre limpio debajo */}
-                                    <span className={`mt-2 text-[11px] sm:text-xs font-bold tracking-tight text-center max-w-[85px] sm:max-w-[100px] truncate transition-colors ${
+                                    <span className={`mt-2 text-xs font-bold tracking-tight text-center max-w-[85px] sm:max-w-[100px] leading-tight line-clamp-2 transition-colors ${
                                         isSelected ? "text-white" : "text-white/50 group-hover:text-white"
                                     }`}>
                                         {nombre}
@@ -232,19 +250,19 @@ export default function CatalogLeagueNav({
                                     {isSelected && (
                                         <motion.div
                                             layoutId="activeRailIndicator"
-                                            className="h-0.5 w-6 rounded-full bg-primary mt-1.5 shadow-[0_0_10px_rgba(229,9,20,0.8)]"
+                                            className="h-0.5 w-6 rounded-full bg-white mt-1.5"
                                             transition={{ type: "spring", damping: 25, stiffness: 350 }}
                                         />
                                     )}
-                                </button>
+                                </Link>
                             );
                         })}
                     </div>
                 </div>
 
                 {/* 🌟 RIEL DE CLUBES: Escudos Circulares Flotantes (Cero Píldoras) */}
-                <AnimatePresence>
-                    {teams.length > 0 && onSelectTeam && (
+                <AnimatePresence initial={false}>
+                    {effectiveTeams.length > 0 && onSelectTeam && (
                         <motion.div
                             initial={{ opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: "auto" }}
@@ -279,8 +297,11 @@ export default function CatalogLeagueNav({
                                 className="flex items-center gap-3 sm:gap-4 overflow-x-auto scrollbar-none py-2.5 px-2 pr-12 overscroll-x-contain"
                             >
                                 {/* Opción 'Todos los Clubes' */}
-                                <button
-                                    onClick={() => onSelectTeam(null)}
+                                <Link
+                                    href={teamHref(null)}
+                                    prefetch={false}
+                                    aria-current={!equipoSeleccionado ? "true" : undefined}
+                                    onClick={onPlainClick(() => onSelectTeam(null))}
                                     className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer ${
                                         !equipoSeleccionado
                                             ? "bg-white/20 text-white shadow-sm"
@@ -288,27 +309,30 @@ export default function CatalogLeagueNav({
                                     }`}
                                 >
                                     <span>Todos</span>
-                                </button>
+                                </Link>
 
                                 {/* Escudos de Clubes Circulares Puros (Sin Cajas de Píldoras) */}
-                                {teams.map((team) => {
+                                {effectiveTeams.map((team) => {
                                     const isTeamSelected = entityMatches(team, equipoSeleccionado);
 
                                     return (
-                                        <button
+                                        <Link
                                             key={team.id}
-                                            onClick={() => onSelectTeam(isTeamSelected ? null : entityUrlValue(team))}
-                                            className="group shrink-0 flex items-center gap-2 cursor-pointer transition-transform active:scale-95 focus:outline-none"
+                                            href={teamHref(entityUrlValue(team))}
+                                            prefetch={false}
+                                            aria-current={isTeamSelected ? "true" : undefined}
+                                            onClick={onPlainClick(() => onSelectTeam(isTeamSelected ? null : entityUrlValue(team)))}
+                                            className="group shrink-0 flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
                                         >
                                             <div className={`relative w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center p-1 transition-all duration-200 ${
                                                 isTeamSelected
-                                                    ? "bg-primary/20 ring-2 ring-primary shadow-[0_0_12px_rgba(229,9,20,0.5)] scale-110"
+                                                    ? "bg-white/[0.08] ring-2 ring-white"
                                                     : "bg-white/[0.04] group-hover:bg-white/[0.08] opacity-75 group-hover:opacity-100"
                                             }`}>
                                                 {team.logo_url ? (
                                                     <Image
                                                         src={team.logo_url}
-                                                        alt={team.name}
+                                                        alt=""
                                                         width={26}
                                                         height={26}
                                                         className="object-contain w-full h-full filter drop-shadow-sm"
@@ -322,7 +346,7 @@ export default function CatalogLeagueNav({
                                             }`}>
                                                 {team.name}
                                             </span>
-                                        </button>
+                                        </Link>
                                     );
                                 })}
                             </div>

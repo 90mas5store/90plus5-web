@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { Product, SpecialBanner, League, Category } from "@/lib/types";
-import { usePrefetch, useProductPrefetch } from "@/hooks/usePrefetch";
 import { HeroShowcaseSettings } from "@/lib/heroSettings";
 import { MarqueeBarSettings } from "@/lib/marqueeSettings";
 import { HomeStylesSettings } from "@/lib/homeStylesSettings";
@@ -50,9 +49,6 @@ export default function HomeClient({
     initialStylesSettings,
     payment,
 }: HomeClientProps) {
-    // Precarga de rutas críticas para navegación instantánea
-    usePrefetch();
-
     // Pool de productos para Matchday y vitrinas
     const allProducts = useMemo(() => {
         const map = new Map<string, Product>();
@@ -61,9 +57,6 @@ export default function HomeClient({
         });
         return Array.from(map.values());
     }, [initialDestacados, initialBestSellers, initialNewArrivals, initialOnSale]);
-
-    // Precargar imágenes de los primeros productos visibles
-    useProductPrefetch(initialDestacados.slice(0, 4));
 
     return (
         <div className="bg-[#07080a] text-white min-h-dvh relative overflow-hidden selection:bg-primary selection:text-white">
@@ -81,7 +74,7 @@ export default function HomeClient({
             />
 
             {/* 3. ACCESO RÁPIDO POR COMPETICIÓN / LIGA */}
-            <HomeLeagueNav ligas={initialLigas} />
+            <HomeLeagueNav ligas={initialLigas} categorias={initialCategorias} />
 
             {/* 4. DESTACADOS (SELECCIÓN 90+5) & MÁS VENDIDOS (CONMUTADOR DE PESTAÑAS) */}
             <HomeProductCarousel

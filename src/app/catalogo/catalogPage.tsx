@@ -7,8 +7,11 @@ import { getConfig, getCatalogPaginated } from '@/lib/api';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SEO, SITE_CONFIG } from '@/lib/config/site';
 import { buildMetadata } from '@/lib/seo/buildMetadata';
+import { PRODUCTS_PER_PAGE } from '@/constants/catalogo';
+import { loadCatalogFacets } from '@/lib/catalog/facets';
 import {
     buildCatalogHref,
+    catalogPage,
     catalogPathFor,
     isPathSlug,
     leaguePathFor,
@@ -28,7 +31,8 @@ import { buildBreadcrumbJsonLd, type BreadcrumbTrailItem } from '@/lib/seo/produ
 import { getCatalogRanking } from '@/lib/catalog/ranking.server';
 import { getSearchSettings } from '@/lib/search/searchSettings';
 import type { SearchExecutionMeta } from '@/lib/search/searchEngine';
-import type { SortOption } from '@/components/catalogo/CatalogFilterPanel';
+import { getProductDetailsSettings } from '@/lib/productDetailsSettings';
+import type { SortOption } from '@/lib/catalog/filters';
 import type { Product } from '@/lib/types';
 
 export type RawSearchParams =
@@ -59,15 +63,26 @@ function truncate(text: string, max: number): string {
     return `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
 }
 
+/** Desde la página 2, título y dirección propios: cada una muestra productos distintos. */
+function withPage(title: string, values: CatalogUrlValues): string {
+    const page = catalogPage(values);
+    return page > 1 ? `${title} · Página ${page}` : title;
+}
+
+function withPageParam(path: string, values: CatalogUrlValues): string {
+    const page = catalogPage(values);
+    return page > 1 ? `${path}?pagina=${page}` : path;
+}
+
 // ───────────────────────── Metadata ─────────────────────────
 
 /** Metadata de una página de entidad (/camisetas/x, /ligas/x…). */
-export async function buildEntityMetadata(entity: CatalogEntity): Promise<Metadata> {
+export async function buildEntityMetadata(entity: CatalogEntity, values: CatalogUrlValues): Promise<Metadata> {
     const seo = await getCatalogSeoContent(entity);
     return buildMetadata({
-        title: entityTitle(entity),
+        title: withPage(entityTitle(entity), values),
         description: truncate(seo.paragraphs.join(' '), META_DESCRIPTION_MAX),
-        path: entityCanonicalPath(entity),
+        path: withPageParam(entityCanonicalPath(entity), values),
     });
 }
 
@@ -98,9 +113,9 @@ export async function buildGeneralCatalogMetadata(values: CatalogUrlValues): Pro
     });
 
     return buildMetadata({
-        title,
+        title: withPage(title, values),
         description,
-        path: canonical,
+        path: withPageParam(canonical, values),
         // Búsquedas libres no se indexan: son infinitas y duplican contenido
         noIndex: Boolean(values.query),
     });
@@ -154,12 +169,17 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
 
     const searchSettings = values.query ? await getSearchSettings().catch(() => undefined) : undefined;
 
-    const rankedIds = await getCatalogRanking();
+    const page = catalogPage(values);
+    const [rankedIds, topSellerIds, productDetails] = await Promise.all([
+        getCatalogRanking(),
+        getTopSellerIds(),
+        getProductDetailsSettings(),
+    ]);
 
-    const [catalogResult, topSellerIds, seoContent] = await Promise.all([
+    const [catalogResult, facets, seoContent] = await Promise.all([
         getCatalogPaginated({
-            page: 1,
-            limit: 24,
+            page,
+            limit: PRODUCTS_PER_PAGE,
             query: values.query || undefined,
             categoryId,
             leagueId,
@@ -174,13 +194,17 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
             priceMax,
             searchSettings,
             rankedIds,
+            topSellerIds,
         }).catch((err) => {
             console.error('Error fetching catalog:', err);
             return { data: [] as Product[], count: 0, searchMeta: undefined as SearchExecutionMeta | undefined };
         }),
-        getTopSellerIds(),
+        loadCatalogFacets(leagueId, categoryId),
         entity ? getCatalogSeoContent(entity) : Promise.resolve(null),
     ]);
+
+    // Una página más allá de la última no existe
+    if (page > 1 && catalogResult.count > 0 && catalogResult.data.length === 0) notFound();
 
     // Datos estructurados de la página de entidad: ruta, productos y preguntas visibles
     const jsonLd: object[] = [];
@@ -217,6 +241,9 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
                 initialProducts={catalogResult.data || []}
                 initialTotal={catalogResult.count || 0}
                 initialSearchMeta={catalogResult.searchMeta}
+                initialFacets={facets}
+                initialPage={page}
+                productDetails={productDetails}
                 topSellerIds={topSellerIds}
                 rankedIds={rankedIds}
                 seoContent={seoContent}
@@ -293,8 +320,9 @@ export function createCatalogEntityPage(key: CatalogPrimaryKey) {
         const entity = await resolve(params);
         // notFound()/redirect aquí (antes del streaming) garantizan un 404/301 real
         if (!entity) notFound();
-        redirectEntityToCanonical(entity, await readCatalogValues(searchParams, { [key]: entity.slug }));
-        return buildEntityMetadata(entity);
+        const values = await readCatalogValues(searchParams, { [key]: entity.slug });
+        redirectEntityToCanonical(entity, values);
+        return buildEntityMetadata(entity, values);
     }
 
     async function EntityPage({ params, searchParams }: EntityPageProps) {
@@ -325,10 +353,10 @@ export function createLeagueInCategoryPage() {
         return category && league ? { category, league } : null;
     }
 
-    async function generateMetadata({ params }: LeagueInCategoryPageProps): Promise<Metadata> {
+    async function generateMetadata({ params, searchParams }: LeagueInCategoryPageProps): Promise<Metadata> {
         const resolved = await resolve(params);
         if (!resolved) notFound();
-        return buildEntityMetadata(resolved.league);
+        return buildEntityMetadata(resolved.league, await readCatalogValues(searchParams));
     }
 
     async function LeagueInCategoryPage({ params, searchParams }: LeagueInCategoryPageProps) {
@@ -362,10 +390,10 @@ export function createTeamInCategoryLeaguePage() {
         return category && league && team ? { category, league, team } : null;
     }
 
-    async function generateMetadata({ params }: TeamInCategoryLeaguePageProps): Promise<Metadata> {
+    async function generateMetadata({ params, searchParams }: TeamInCategoryLeaguePageProps): Promise<Metadata> {
         const resolved = await resolve(params);
         if (!resolved) notFound();
-        return buildEntityMetadata(resolved.team);
+        return buildEntityMetadata(resolved.team, await readCatalogValues(searchParams));
     }
 
     async function TeamInCategoryLeaguePage({ params, searchParams }: TeamInCategoryLeaguePageProps) {
@@ -431,7 +459,7 @@ export function createTeamInLeaguePage() {
             equipo: resolved.team.slug,
         });
         redirectIfCategorized(resolved, values);
-        return buildEntityMetadata(resolved.team);
+        return buildEntityMetadata(resolved.team, values);
     }
 
     async function TeamInLeaguePage({ params, searchParams }: TeamInLeaguePageProps) {

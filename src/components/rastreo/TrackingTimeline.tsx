@@ -37,7 +37,7 @@ export default function TrackingTimeline({
                 <h3 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
                     Bitácora del Pedido
                 </h3>
-                <span className="text-xs text-white/45 font-mono">
+                <span className="text-xs text-white/60 font-mono">
                     {history.length} {history.length === 1 ? "actualización" : "actualizaciones"}
                 </span>
             </div>
@@ -79,12 +79,12 @@ export default function TrackingTimeline({
                                             {entry.label.replace(/^\d+\.\s*/, "")}
                                         </p>
                                         {elapsed !== null && elapsed > 0 && (
-                                            <span className="text-[11px] font-mono text-white/35">
+                                            <span className="text-xs font-mono text-white/60">
                                                 +{formatDays(elapsed)}
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-[11px] text-white/45 mt-0.5 font-mono">
+                                    <p className="text-xs text-white/60 mt-0.5 font-mono">
                                         {formatDate(entry.date, true)}
                                     </p>
                                 </div>
@@ -100,7 +100,7 @@ export default function TrackingTimeline({
                     <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                     <div className="min-w-0">
                         <span className="block font-bold text-white/90">Destino</span>
-                        <span className="text-white/50 text-[11px] block truncate">{location || "Honduras"}</span>
+                        <span className="text-white/50 text-xs block truncate">{location || "Honduras"}</span>
                     </div>
                 </div>
 
@@ -108,7 +108,7 @@ export default function TrackingTimeline({
                     <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                     <div className="min-w-0">
                         <span className="block font-bold text-white/90">Control de calidad</span>
-                        <span className="text-white/50 text-[11px]">Revisión de costuras y dorsal antes de enviar</span>
+                        <span className="text-white/50 text-xs">Revisión de costuras y dorsal antes de enviar</span>
                     </div>
                 </div>
             </div>

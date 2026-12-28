@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useId, useRef, useCallback } from 'react';
 import { useClientValue } from '@/hooks/useClientValue';
 import { useRouter, usePathname } from 'next/navigation';
 import { Search, X } from 'lucide-react';
@@ -11,6 +11,8 @@ import { useSearchCatalog } from '@/hooks/useSearchCatalog';
 import SearchResultsDropdown from '@/components/search/SearchResultsDropdown';
 import { triggerHaptic } from '@/components/header/haptics';
 import { usePrefersReducedMotion } from '@/hooks/useOptimization';
+import { useListboxNavigation } from '@/hooks/useListboxNavigation';
+import { startNavigationProgress } from '@/lib/navigation/progress';
 export { default as SearchTrigger } from '@/components/search/SearchTrigger';
 
 function getShortcutKey(): string {
@@ -34,7 +36,6 @@ export default function SearchBar({
     const router = useRouter();
     const pathname = usePathname();
     const [isOpen, setIsOpen] = useState(autoFocus || isMobileModal || false);
-    const [activeIndex, setActiveIndex] = useState(-1);
     const shortcutKey = useClientValue(getShortcutKey, 'Ctrl');
 
     const containerRef = useRef<HTMLDivElement>(null);
@@ -108,12 +109,8 @@ export default function SearchBar({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [onClose, isMobileModal]);
 
-    // Reset active index when query changes (ajuste durante el render)
-    const [lastValue, setLastValue] = useState(value);
-    if (value !== lastValue) {
-        setLastValue(value);
-        setActiveIndex(-1);
-    }
+    const listId = useId();
+    const { activeId, onKeyDown: handleListKeyDown } = useListboxNavigation(resultsRef, value);
 
     const handleClose = useCallback(() => {
         setIsOpen(false);
@@ -128,6 +125,7 @@ export default function SearchBar({
             onChange('');
             onNavigate?.();
             onClose?.();
+            startNavigationProgress();
             router.push(item.href);
         },
         [onNavigate, onClose, onChange, router, saveSearch]
@@ -148,6 +146,7 @@ export default function SearchBar({
             if (onSearch) {
                 onSearch(e);
             } else {
+                startNavigationProgress();
                 router.push(`/catalogo?query=${encodeURIComponent(value.trim())}`);
             }
         },
@@ -163,38 +162,14 @@ export default function SearchBar({
                 return;
             }
 
-            const itemCount = results.length + (value.trim().length >= 2 ? 1 : 0);
-            if (itemCount === 0) return;
-
-            if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setActiveIndex((prev) => (prev + 1) % itemCount);
-            } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setActiveIndex((prev) => (prev - 1 + itemCount) % itemCount);
-            } else if (e.key === 'Enter') {
-                e.preventDefault();
-                if (activeIndex >= 0 && activeIndex < results.length) {
-                    navigateToResult(results[activeIndex]);
-                } else {
-                    handleSubmit(e as unknown as React.FormEvent);
-                }
-            }
+            handleListKeyDown(e);
         },
-        [results, value, activeIndex, navigateToResult, handleSubmit, handleClose]
+        [handleListKeyDown, handleClose]
     );
-
-    // Scroll active item into view
-    useEffect(() => {
-        if (activeIndex < 0 || !resultsRef.current) return;
-        const items = resultsRef.current.querySelectorAll('[data-search-item]');
-        items[activeIndex]?.scrollIntoView({ block: 'nearest' });
-    }, [activeIndex]);
 
     const handleClear = () => {
         triggerHaptic(6);
         onChange('');
-        setActiveIndex(-1);
         inputRef.current?.focus();
     };
 
@@ -211,6 +186,7 @@ export default function SearchBar({
         if (href && !pathname?.includes('/catalogo')) {
             setIsOpen(false);
             onClose?.();
+            startNavigationProgress();
             router.push(href);
         } else {
             // Keep search open and focused so user sees the live results in the search dropdown!
@@ -247,7 +223,7 @@ export default function SearchBar({
                     <button
                         type="submit"
                         aria-label="Buscar"
-                        className="absolute left-3 md:left-4 p-1 text-white/45 hover:text-white transition-colors duration-200 z-10 cursor-pointer"
+                        className="absolute left-3 md:left-4 p-1 text-white/60 hover:text-white transition-colors duration-200 z-10 cursor-pointer"
                     >
                         <Search
                             className={`w-[17px] h-[17px] md:w-5 md:h-5 transition-colors duration-200 ${
@@ -260,6 +236,11 @@ export default function SearchBar({
                         ref={inputRef}
                         id="search-input"
                         type="text"
+                        role="combobox"
+                        aria-expanded={showPanel}
+                        aria-controls={listId}
+                        aria-autocomplete="list"
+                        aria-activedescendant={activeId ?? undefined}
                         placeholder={placeholder}
                         value={value}
                         onFocus={handleFocus}
@@ -268,8 +249,8 @@ export default function SearchBar({
                         autoComplete="off"
                         className={
                             isMobileModal
-                                ? "relative w-full py-2.5 pl-9 pr-9 bg-transparent text-[16px] text-white placeholder-white/40 outline-none rounded-xl font-medium tracking-tight"
-                                : "relative w-full py-3.5 md:py-4 pl-10 md:pl-12 pr-20 md:pr-32 bg-transparent text-[15px] md:text-base text-white placeholder-gray-500 outline-none rounded-2xl font-medium"
+                                ? "relative w-full py-2.5 pl-9 pr-9 bg-transparent text-[16px] text-white placeholder-white/60 outline-none rounded-xl font-medium tracking-tight"
+                                : "relative w-full py-3.5 md:py-4 pl-10 md:pl-12 pr-20 md:pr-32 bg-transparent text-[15px] md:text-base text-white placeholder-gray-400 outline-none rounded-2xl font-medium"
                         }
                     />
 
@@ -294,14 +275,14 @@ export default function SearchBar({
                                 className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-gray-300 hover:text-white bg-white/5 hover:bg-white/15 border border-white/10 transition-all cursor-pointer active:scale-95"
                             >
                                 <span>Cerrar</span>
-                                <kbd className="text-[10px] text-gray-400 font-mono">Esc</kbd>
+                                <kbd className="text-xs text-gray-400 font-mono">Esc</kbd>
                             </button>
                         ) : (
-                            <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-gray-500 font-mono">
+                            <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-xs text-gray-400 font-mono">
                                 {shortcutKey === '⌘' ? (
-                                    <span className="text-[11px]">⌘</span>
+                                    <span className="text-xs">⌘</span>
                                 ) : (
-                                    <span className="text-[10px]">Ctrl</span>
+                                    <span className="text-xs">Ctrl</span>
                                 )}
                                 <span>K</span>
                             </kbd>
@@ -343,7 +324,8 @@ export default function SearchBar({
                             matchedClub={matchedClub}
                             searchMeta={searchMeta}
                             quickChips={quickChips}
-                            activeIndex={activeIndex}
+                            listId={listId}
+                            activeId={activeId}
                             recentSearches={recentSearches}
                             trendingSuggestions={trendingSuggestions}
                             topClubs={topClubs}

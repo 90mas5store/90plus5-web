@@ -4,11 +4,10 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Product, Config, Category } from '@/lib/types';
 import { getCatalogPaginated } from '@/lib/api';
 import { SearchExecutionMeta } from '@/lib/search/searchEngine';
-import { CatalogFilters } from '@/components/catalogo/CatalogFilterPanel';
+import { CatalogFilters } from '@/lib/catalog/filters';
 import { ToastHook } from '@/types/checkout';
+import { PRODUCTS_PER_PAGE } from '@/constants/catalogo';
 import { ExtendedLeague } from './useCatalogMetadata';
-
-const PRODUCTS_PER_PAGE = 24;
 
 function extractSeasonYear(season: string): number {
     const match = season.match(/^(\d{4})/);
@@ -18,6 +17,7 @@ function extractSeasonYear(season: string): number {
 interface UseCatalogProductsProps {
     initialProducts?: Product[];
     initialTotal?: number;
+    initialPage?: number;
     initialSearchMeta?: SearchExecutionMeta;
     topSellerIds?: string[];
     rankedIds?: string[];
@@ -37,6 +37,7 @@ interface UseCatalogProductsProps {
 export function useCatalogProducts({
     initialProducts = [],
     initialTotal = 0,
+    initialPage = 1,
     initialSearchMeta,
     topSellerIds = [],
     rankedIds,
@@ -55,7 +56,10 @@ export function useCatalogProducts({
     const [productos, setProductos] = useState<Product[]>(initialProducts);
     const [totalProducts, setTotalProducts] = useState(initialTotal);
     const [searchMeta, setSearchMeta] = useState<SearchExecutionMeta | undefined>(initialSearchMeta);
-    const [page, setPage] = useState(1);
+    const [firstPage, setFirstPage] = useState(initialPage);
+    const [page, setPage] = useState(initialPage);
+    // El servidor ya entregó la primera tanda: solo se vuelve a pedir si cambia algún filtro
+    const isServerRenderedRef = useRef(initialProducts.length > 0);
     const [loading, setLoading] = useState(!initialProducts.length);
     const [loadingMore, setLoadingMore] = useState(false);
 
@@ -179,6 +183,11 @@ export function useCatalogProducts({
     );
 
     useEffect(() => {
+        if (isServerRenderedRef.current) {
+            isServerRenderedRef.current = false;
+            return;
+        }
+        setFirstPage(1);
         setPage(1);
         fetchProducts(1, false);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -204,6 +213,8 @@ export function useCatalogProducts({
         searchMeta,
         loading,
         loadingMore,
+        firstPage,
+        lastPage: page,
         contentRef,
         shouldScrollOnFilterRef,
         availableSeasons,

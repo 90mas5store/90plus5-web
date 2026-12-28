@@ -151,7 +151,7 @@ export default function OrderSummarySidebar({
                             <span className="text-xs sm:text-sm font-bold text-white block">
                                 {isCard && paymentType === 'full' ? 'Total a pagar hoy' : `Anticipo hoy (${policy.depositPercent}%)`}
                             </span>
-                            <span className="text-[11px] text-zinc-400">
+                            <span className="text-xs text-zinc-400">
                                 {isCard && paymentType === 'full' ? 'Liquidación completa' : `Restante ${balancePercent(policy)}% al llegar tu pedido`}
                             </span>
                         </div>

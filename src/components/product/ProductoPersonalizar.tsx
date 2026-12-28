@@ -3,7 +3,6 @@
 import React, { useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import HeatmapBackground from '@/components/HeatmapBackground';
-import { usePrefetch } from '@/hooks/usePrefetch';
 import { useLiveMatches } from '@/hooks/useLiveMatches';
 import { Product as LibProduct } from '@/lib/types';
 import { CustomizerProduct, ProductOptionsState } from '@/types/productCustomizer';
@@ -44,7 +43,6 @@ export default function ProductoPersonalizar({
     initialRelated = [],
 }: ProductoPersonalizarProps) {
     const goBack = useBackNavigation(backHref);
-    usePrefetch();
     const liveMatches = useLiveMatches();
 
     // 1️⃣ Hook de Opciones, Precios, Dorsal, Carrito y Compartir

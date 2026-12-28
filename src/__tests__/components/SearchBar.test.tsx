@@ -48,7 +48,7 @@ describe("SearchBar", () => {
         expect(label).toBeInTheDocument();
         expect(label?.textContent).toBe("Buscar productos");
 
-        const input = screen.getByRole("textbox");
+        const input = screen.getByRole("combobox");
         expect(input).toHaveAttribute("id", "search-input");
     });
 
@@ -78,7 +78,7 @@ describe("SearchBar", () => {
     it("calls onChange when typing", () => {
         const onChange = vi.fn();
         render(<SearchBar value="" onChange={onChange} />);
-        fireEvent.change(screen.getByRole("textbox"), { target: { value: "real" } });
+        fireEvent.change(screen.getByRole("combobox"), { target: { value: "real" } });
         expect(onChange).toHaveBeenCalledWith("real");
     });
 

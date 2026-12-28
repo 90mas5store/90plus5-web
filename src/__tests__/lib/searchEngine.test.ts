@@ -334,4 +334,30 @@ describe('Unified Algorithmic Search Engine (Propuesta B)', () => {
         expect(kidsRes.meta.matchQuality).toBe('exact');
         expect(kidsRes.products[0]?.product.id).toBe('p-honduras-ninos');
     });
+
+    describe('colores', () => {
+        const withColor = products.map((p) =>
+            p.id === 'p-motagua' ? { ...p, color_name: 'Negro / Azul' } : p
+        );
+        const run = (list: Product[], query: string) =>
+            searchCatalog(
+                buildSearchIndex({ products: list, categories, leagues, players: [], aliases: DEFAULT_SEARCH_SETTINGS.aliases }),
+                query
+            );
+
+        it.each(['camisa negra', 'motagua negra', 'motagua black', 'azules'])('«%s» encuentra el modelo de ese color', (query) => {
+            expect(run(withColor, query).products[0]?.product.id).toBe('p-motagua');
+        });
+
+        it('sin el color cargado muestra el equipo pedido y no adivina otra palabra', () => {
+            const output = run(products, 'motagua negra');
+            expect(output.products.every(({ product }) => product.equipo === 'Motagua')).toBe(true);
+            expect(output.meta).toMatchObject({
+                matchQuality: 'partial',
+                unmatchedCatalogTokens: ['negra'],
+                correctedTerms: [],
+                suggestedAlternative: null,
+            });
+        });
+    });
 });

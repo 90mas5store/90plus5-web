@@ -6,6 +6,7 @@ import { SearchResult } from '@/types/search';
 
 interface CategoryResultItemProps {
     item: SearchResult;
+    optionId: string;
     isActive: boolean;
     query: string;
     onSelect: () => void;
@@ -13,6 +14,7 @@ interface CategoryResultItemProps {
 
 export default function CategoryResultItem({
     item,
+    optionId,
     isActive,
     query,
     onSelect,
@@ -20,7 +22,10 @@ export default function CategoryResultItem({
     return (
         <button
             type="button"
-            data-search-item
+            role="option"
+            id={optionId}
+            aria-selected={isActive}
+            tabIndex={-1}
             onMouseDown={(e) => e.stopPropagation()}
             onClick={onSelect}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 active:scale-[0.985] text-left group cursor-pointer ${
@@ -54,7 +59,7 @@ export default function CategoryResultItem({
                 <p className="text-sm font-semibold text-white truncate">
                     <SearchHighlight text={item.title} query={query} />
                 </p>
-                <p className="text-[11px] text-gray-400 uppercase tracking-wider">
+                <p className="text-xs text-gray-400 uppercase tracking-wider">
                     {item.subtitle}
                 </p>
             </div>
@@ -62,7 +67,7 @@ export default function CategoryResultItem({
                 className={`w-4 h-4 shrink-0 transition-all duration-200 ${
                     isActive
                         ? 'text-primary translate-x-0'
-                        : 'text-gray-600 -translate-x-1 opacity-0 group-hover:opacity-100 group-hover:translate-x-0'
+                        : 'text-gray-400 -translate-x-1 opacity-0 group-hover:opacity-100 group-hover:translate-x-0'
                 }`}
             />
         </button>

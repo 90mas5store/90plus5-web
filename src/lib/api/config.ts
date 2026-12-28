@@ -205,6 +205,37 @@ export async function getTeamsByLeague(leagueId: string): Promise<CatalogTeam[]>
     return teams.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Precio más bajo de cada producto activo de una liga, de una categoría o de todo el catálogo */
+export async function getLowestPrices(
+    leagueId?: string | null,
+    categoryId?: string | null
+): Promise<{ id: string; price: number }[]> {
+    let query = supabase
+        .from('products')
+        .select('id, product_variants(price, active), product_leagues(league_id)')
+        .eq('active', true);
+    if (leagueId) {
+        query = supabase
+            .from('products')
+            .select('id, product_variants(price, active), product_leagues!inner(league_id)')
+            .eq('active', true)
+            .eq('product_leagues.league_id', leagueId);
+    }
+    if (categoryId) query = query.eq('category_id', categoryId);
+
+    const { data, error } = await query;
+    if (error) {
+        console.error('Error fetching catalog prices:', error);
+        throw error;
+    }
+    return (data || [])
+        .map((product) => ({
+            id: product.id as string,
+            price: Math.min(...(product.product_variants || []).filter((v) => v.active).map((v) => Number(v.price))),
+        }))
+        .filter(({ price }) => Number.isFinite(price));
+}
+
 /** 🏟️ Obtener equipos que tienen productos activos en una categoría */
 export async function getTeamsByCategory(categoryId: string): Promise<CatalogTeam[]> {
     const { data, error } = await supabase

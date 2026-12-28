@@ -27,7 +27,7 @@ export default function SearchInitialState({
             {hasRecent && (
                 <div className="px-3 pt-2 pb-1">
                     <div className="flex items-center justify-between px-2 mb-2">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 flex items-center gap-1.5">
+                        <span className="text-xs font-bold uppercase tracking-[0.2em] text-gray-400 flex items-center gap-1.5">
                             <Clock className="w-3 h-3 text-primary" />
                             Búsquedas Recientes
                         </span>
@@ -39,7 +39,7 @@ export default function SearchInitialState({
                                 e.stopPropagation();
                                 onClearRecent();
                             }}
-                            className="text-[10px] text-gray-500 hover:text-red-400 transition-colors uppercase tracking-wider cursor-pointer"
+                            className="text-xs text-gray-400 hover:text-red-400 transition-colors uppercase tracking-wider cursor-pointer"
                         >
                             Borrar historial
                         </button>
@@ -53,7 +53,7 @@ export default function SearchInitialState({
                                 onClick={() => onSelectTerm(term)}
                             >
                                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                                    <Clock className="w-3.5 h-3.5 text-gray-500 shrink-0 group-hover:text-primary transition-colors" />
+                                    <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0 group-hover:text-primary transition-colors" />
                                     <span className="text-sm text-gray-300 group-hover:text-white transition-colors truncate">
                                         {term}
                                     </span>
@@ -69,12 +69,12 @@ export default function SearchInitialState({
                                                 e.stopPropagation();
                                                 onRemoveRecent(term);
                                             }}
-                                            className="p-1 text-gray-600 hover:text-gray-300 rounded hover:bg-white/10 transition-colors cursor-pointer"
+                                            className="p-1 text-gray-400 hover:text-gray-300 rounded hover:bg-white/10 transition-colors cursor-pointer"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                         </button>
                                     )}
-                                    <ArrowRight className="w-3.5 h-3.5 text-gray-600 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                                    <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
                                 </div>
                             </div>
                         ))}
@@ -85,7 +85,7 @@ export default function SearchInitialState({
             {/* Populares Dinámicos */}
             {hasTrending && (
                 <div className="px-3 pt-3 pb-2">
-                    <span className="px-2 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 flex items-center gap-1.5">
+                    <span className="px-2 text-xs font-bold uppercase tracking-[0.2em] text-gray-400 flex items-center gap-1.5">
                         <TrendingUp className="w-3 h-3 text-amber-400" />
                         Equipos con más modelos
                     </span>

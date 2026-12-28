@@ -181,11 +181,11 @@ export default function ProductDorsalSection({
                             {titleText}
                         </span>
                         {hasActiveConfig ? (
-                            <span className="block text-[11px] font-semibold text-white/80 truncate mt-0.5">
+                            <span className="block text-xs font-semibold text-white/80 truncate mt-0.5">
                                 {activeParts.join(' · ')}
                             </span>
                         ) : (
-                            <span className="block text-[11px] font-medium text-white/45 mt-0.5">
+                            <span className="block text-xs font-medium text-white/60 mt-0.5">
                                 Sin costo extra · Opcional
                             </span>
                         )}
@@ -193,7 +193,7 @@ export default function ProductDorsalSection({
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0 text-white/55 group-hover:text-white transition-colors">
-                    <span className="text-[11px] font-semibold">
+                    <span className="text-xs font-semibold">
                         {isExpanded ? 'Ocultar' : 'Elegir'}
                     </span>
                     <ChevronDown
@@ -222,7 +222,7 @@ export default function ProductDorsalSection({
                             {/* 1. Parches: Izquierda = Sin parche (OFF) → Derecha = Parches (ON blanco) */}
                             {hasPatches && parches && (
                                 <div className="space-y-2">
-                                    <span className="block text-[11px] font-bold uppercase tracking-wider text-white/60">
+                                    <span className="block text-xs font-bold uppercase tracking-wider text-white/60">
                                         Parches de competencia
                                     </span>
                                     <FluidSegmentedControl
@@ -246,7 +246,7 @@ export default function ProductDorsalSection({
                             {/* 2. Dorsal: Izquierda = Sin dorsal (OFF) → Derecha = Con dorsal (ON blanco) */}
                             {allowsCustomization && (
                                 <div className="space-y-3">
-                                    <span className="block text-[11px] font-bold uppercase tracking-wider text-white/60">
+                                    <span className="block text-xs font-bold uppercase tracking-wider text-white/60">
                                         Estampado de dorsal
                                     </span>
 
@@ -373,7 +373,7 @@ export default function ProductDorsalSection({
                                                             <div className="flex-1 min-w-0">
                                                                 <label
                                                                     htmlFor="nombre-dorsal"
-                                                                    className="block text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1"
+                                                                    className="block text-xs font-bold uppercase tracking-wider text-white/50 mb-1"
                                                                 >
                                                                     Nombre o apodo en la espalda
                                                                 </label>
@@ -383,14 +383,14 @@ export default function ProductDorsalSection({
                                                                     placeholder="EJ. PALMA"
                                                                     value={nombrePersonalizado}
                                                                     onChange={handleNombreChange}
-                                                                    className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 py-2.5 font-mono font-bold text-base sm:text-sm text-white outline-none uppercase tracking-wider transition-all placeholder:text-white/25"
+                                                                    className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 py-2.5 font-mono font-bold text-base sm:text-sm text-white outline-none uppercase tracking-wider transition-all placeholder:text-white/60"
                                                                 />
                                                             </div>
 
                                                             <div className="w-16 shrink-0">
                                                                 <label
                                                                     htmlFor="numero-dorsal"
-                                                                    className="block text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1 text-center"
+                                                                    className="block text-xs font-bold uppercase tracking-wider text-white/50 mb-1 text-center"
                                                                 >
                                                                     Dorsal
                                                                 </label>
@@ -402,7 +402,7 @@ export default function ProductDorsalSection({
                                                                     value={numeroPersonalizado}
                                                                     onChange={handleNumeroChange}
                                                                     maxLength={2}
-                                                                    className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-2 py-2.5 text-center font-mono font-black text-base sm:text-lg text-white outline-none transition-all placeholder:text-white/25"
+                                                                    className="w-full bg-black/60 backdrop-blur-xl border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-2 py-2.5 text-center font-mono font-black text-base sm:text-lg text-white outline-none transition-all placeholder:text-white/60"
                                                                 />
                                                             </div>
                                                         </motion.div>

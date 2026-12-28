@@ -33,7 +33,7 @@ export default function CartSummary() {
                         ) : (
                             <>
                                 <span className="font-bold text-white tabular-nums">L {formatPrice(policy.shippingCost)}</span>
-                                {freeZones && <span className="block text-[11px] text-neutral-400">Gratis en {freeZones}</span>}
+                                {freeZones && <span className="block text-xs text-neutral-400">Gratis en {freeZones}</span>}
                             </>
                         )}
                     </dd>
@@ -45,7 +45,7 @@ export default function CartSummary() {
                 <div className="flex justify-between items-baseline gap-4 pt-3 border-t border-white/[0.08]">
                     <dt>
                         <span className="block text-sm font-bold text-white">Hoy pagás</span>
-                        <span className="block text-[11px] text-neutral-400">{policy.depositPercent}% de anticipo, sin envío</span>
+                        <span className="block text-xs text-neutral-400">{policy.depositPercent}% de anticipo, sin envío</span>
                     </dt>
                     <dd className="text-2xl font-black text-white tabular-nums">L {formatPrice(calcDeposit(total, policy))}</dd>
                 </div>

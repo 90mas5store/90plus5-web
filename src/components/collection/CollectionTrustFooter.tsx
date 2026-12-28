@@ -52,7 +52,7 @@ export default function CollectionTrustFooter({ payment }: { payment: PublicPaym
                                 <h3 className="text-xs sm:text-sm font-extrabold text-white mb-1">
                                     {item.title}
                                 </h3>
-                                <p className="text-[10px] sm:text-xs text-white/55 leading-relaxed">
+                                <p className="text-xs text-white/55 leading-relaxed">
                                     {item.desc}
                                 </p>
                             </div>

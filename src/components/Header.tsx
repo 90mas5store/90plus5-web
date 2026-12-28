@@ -181,7 +181,7 @@ export default function Header() {
                                         initial={{ scale: 0 }}
                                         animate={{ scale: 1 }}
                                         transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                                        className="absolute -top-1 -right-1 bg-[#E50914] text-white text-[10px] font-mono font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center border border-[#0b0c10] shadow-[0_2px_8px_rgba(229,9,20,0.6)]"
+                                        className="absolute -top-1 -right-1 bg-[#E50914] text-white text-xs font-mono font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center border border-[#0b0c10] shadow-[0_2px_8px_rgba(229,9,20,0.6)]"
                                     >
                                         {totalQuantity}
                                     </motion.span>

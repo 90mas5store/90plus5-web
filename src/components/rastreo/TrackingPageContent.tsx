@@ -80,7 +80,7 @@ function TrackingContent({ helpItems }: { helpItems: HelpItem[] }) {
             {!orderData && (
                 <>
                     <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-9">
-                        <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-primary mb-2.5">
+                        <p className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-primary mb-2.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                             <span>Seguimiento por etapas</span>
                         </p>
@@ -114,7 +114,7 @@ function TrackingContent({ helpItems }: { helpItems: HelpItem[] }) {
                     >
                         <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
                         <p className="text-xs sm:text-sm font-bold text-white">{error}</p>
-                        <p className="text-[11px] text-white/55">
+                        <p className="text-xs text-white/55">
                             Verifica los 8 caracteres iniciales o el código completo que recibiste por correo.
                         </p>
                     </motion.div>

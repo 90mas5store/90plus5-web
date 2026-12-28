@@ -57,6 +57,7 @@ async function fetchCatalogFromSupabase(): Promise<Product[]> {
                 product_leagues ( league_id ),
                 season,
                 gender,
+                color_name,
                 allows_customization
             `)
             .eq('active', true)

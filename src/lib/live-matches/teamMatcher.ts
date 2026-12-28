@@ -252,6 +252,12 @@ export async function fetchTeamsFromSupabase(): Promise<any[]> {
   return DEFAULT_FALLBACK_TEAMS;
 }
 
+/** ESPN sirve el escudo a 500 px (unos 80 KB); se pide al tamaño en que se muestra. */
+export function smallEspnLogo(url: string): string {
+  const path = url.match(/^https:\/\/a\.espncdn\.com(\/i\/.+\.png)$/)?.[1];
+  return path ? `https://a.espncdn.com/combiner/i?img=${path}&w=128&h=128` : url;
+}
+
 export function buildTeamResolver(teamsData: any[]) {
   const teamLogoByName = new Map<string, string>();
   const nameToUuid = new Map<string, string>();
@@ -303,7 +309,7 @@ export function buildTeamResolver(teamsData: any[]) {
   }
 
   const getTeamLogo = (name: string, espnLogo?: string | null): string | null => {
-    if (espnLogo) return espnLogo;
+    if (espnLogo) return smallEspnLogo(espnLogo);
     const norm = normalizeTeamName(name);
     const uuid = nameToUuid.get(norm);
     if (uuid) {

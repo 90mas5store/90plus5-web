@@ -199,14 +199,14 @@ function EpicIncidentCard({
             {/* Bloque Textual Local: Justificado a la DERECHA para quedar pegado a la línea de tiempo */}
             <div className="flex flex-col min-w-0 text-right items-end justify-center">
               <span
-                className={`text-[9px] sm:text-[11px] font-bold tracking-tight leading-none ${theme.headlineColor}`}
+                className={`text-xs font-bold tracking-tight leading-none ${theme.headlineColor}`}
               >
                 {theme.headline}
               </span>
 
               <h4
-                className={`text-[11px] sm:text-xs md:text-sm font-semibold tracking-tight text-white leading-snug mt-1 flex items-center justify-end flex-wrap gap-1 ${
-                  theme.isDisallowed ? "line-through decoration-red-500/80 text-white/40" : ""
+                className={`text-xs md:text-sm font-semibold tracking-tight text-white leading-snug mt-1 flex items-center justify-end flex-wrap gap-1 ${
+                  theme.isDisallowed ? "line-through decoration-red-500/80 text-white/60" : ""
                 }`}
               >
                 {cleanJersey ? (
@@ -233,14 +233,14 @@ function EpicIncidentCard({
             {/* Bloque Textual Visitante: Justificado a la IZQUIERDA */}
             <div className="flex flex-col min-w-0 text-left items-start justify-center">
               <span
-                className={`text-[9px] sm:text-[11px] font-bold tracking-tight leading-none ${theme.headlineColor}`}
+                className={`text-xs font-bold tracking-tight leading-none ${theme.headlineColor}`}
               >
                 {theme.headline}
               </span>
 
               <h4
-                className={`text-[11px] sm:text-xs md:text-sm font-semibold tracking-tight text-white leading-snug mt-1 flex items-center justify-start flex-wrap gap-1 ${
-                  theme.isDisallowed ? "line-through decoration-red-500/80 text-white/40" : ""
+                className={`text-xs md:text-sm font-semibold tracking-tight text-white leading-snug mt-1 flex items-center justify-start flex-wrap gap-1 ${
+                  theme.isDisallowed ? "line-through decoration-red-500/80 text-white/60" : ""
                 }`}
               >
                 {cleanJersey ? (
@@ -273,12 +273,12 @@ function MatchTimelineComponent({
           <span>Incidencias del Partido</span>
         </span>
         {isLive ? (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600/20 text-red-400 border border-red-500/30 text-[10px] font-bold tracking-wider">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600/20 text-red-400 border border-red-500/30 text-xs font-bold tracking-wider">
             <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
             En Vivo
           </span>
         ) : (
-          <span className="text-xs text-white/40 font-mono font-medium">
+          <span className="text-xs text-white/60 font-mono font-medium">
             {events.length} {events.length === 1 ? "incidencia" : "incidencias"}
           </span>
         )}
@@ -330,7 +330,7 @@ function MatchTimelineComponent({
                   </div>
 
                   {/* NODO CENTRAL DEL TIEMPO (MINUTO DE JUEGO) */}
-                  <div className="z-10 px-2 py-0.5 sm:py-1 rounded-full bg-[#0c0d14] border border-white/20 text-[10px] sm:text-xs font-mono font-bold text-white shadow-[0_2px_8px_rgba(0,0,0,0.85)] tracking-tight shrink-0 text-center min-w-[2.2rem] sm:min-w-[2.6rem] flex items-center justify-center">
+                  <div className="z-10 px-2 py-0.5 sm:py-1 rounded-full bg-[#0c0d14] border border-white/20 text-xs font-mono font-bold text-white shadow-[0_2px_8px_rgba(0,0,0,0.85)] tracking-tight shrink-0 text-center min-w-[2.2rem] sm:min-w-[2.6rem] flex items-center justify-center">
                     {minuteDisplay}
                   </div>
 

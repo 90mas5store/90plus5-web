@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Footprints, Sparkles, Palette, Plus, X, Check } from 'lucide-react';
 import { AdminProductFormData, CatalogItem } from '@/types/adminProduct';
-import { SNEAKER_COLOR_PRESETS } from '@/lib/utils/shoeSizes';
+import { COLOR_PRESETS } from '@/lib/config/colors';
 import { sanitizeSlugPart } from '@/lib/utils/slug';
 import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
 
@@ -77,7 +77,7 @@ export default function SneakerSilhouetteColorCard({
 
     // Unificar colores personalizados (localStorage + ya usados en Supabase) sin duplicar predeterminados
     const customPalette = useMemo(() => {
-        const presetNames = new Set(SNEAKER_COLOR_PRESETS.map((p) => p.name.toLowerCase()));
+        const presetNames = new Set(COLOR_PRESETS.map((p) => p.name.toLowerCase()));
         const seen = new Set<string>();
         const merged: (AdminColorOption & { isLocal: boolean })[] = [];
 
@@ -100,7 +100,7 @@ export default function SneakerSilhouetteColorCard({
 
     const allKnownColorNames = useMemo(() => {
         const set = new Set<string>();
-        SNEAKER_COLOR_PRESETS.forEach((p) => set.add(p.name.trim().toLowerCase()));
+        COLOR_PRESETS.forEach((p) => set.add(p.name.trim().toLowerCase()));
         customPalette.forEach((c) => set.add(c.name.trim().toLowerCase()));
         return set;
     }, [customPalette]);
@@ -434,7 +434,7 @@ export default function SneakerSilhouetteColorCard({
                     Colores Predeterminados (1-Clic)
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                    {SNEAKER_COLOR_PRESETS.map((preset) => {
+                    {COLOR_PRESETS.map((preset) => {
                         const isSelected =
                             formData.color_hex?.toLowerCase() === preset.hex.toLowerCase() &&
                             (!formData.color_name.trim() ||

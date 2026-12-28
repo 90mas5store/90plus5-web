@@ -85,7 +85,7 @@ function MatchCommercialBannerComponent({
               {match.isUpcoming ? "Camisetas del partido" : "Camisetas de Fútbol"}
             </h5>
             {promo && (
-              <p className="text-[10px] text-white/50 truncate hidden sm:block">
+              <p className="text-xs text-white/50 truncate hidden sm:block">
                 {formatDiscountLabel(promo.discountPct)} con el código{" "}
                 <span className="text-amber-300 font-mono font-bold">{promo.code}</span>
               </p>
@@ -99,7 +99,7 @@ function MatchCommercialBannerComponent({
             <button
               type="button"
               onClick={() => setSelectedTeam("home")}
-              className={`px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 selectedTeam === "home"
                   ? "bg-red-600 text-white shadow-sm"
                   : "text-white/60 hover:text-white"
@@ -110,7 +110,7 @@ function MatchCommercialBannerComponent({
             <button
               type="button"
               onClick={() => setSelectedTeam("away")}
-              className={`px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 selectedTeam === "away"
                   ? "bg-red-600 text-white shadow-sm"
                   : "text-white/60 hover:text-white"
@@ -120,7 +120,7 @@ function MatchCommercialBannerComponent({
             </button>
           </div>
         ) : promo && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-300 text-[10px] font-mono font-bold shrink-0">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-300 text-xs font-mono font-bold shrink-0">
             <Tag className="w-2.5 h-2.5" />
             {formatDiscountLabel(promo.discountPct)}
           </span>
@@ -157,7 +157,7 @@ function MatchCommercialBannerComponent({
                     className="w-[135px] sm:w-auto shrink-0 snap-start group flex flex-col justify-between p-2 rounded-2xl bg-white/[0.03] border border-white/[0.06] hover:border-white/20 active:scale-[0.98] transition-all cursor-pointer relative"
                   >
                     {/* Descuento vigente */}
-                    {promo && <span className="absolute top-3 right-3 z-10 px-1.5 py-0.2 rounded-full bg-amber-500/25 border border-amber-500/35 text-amber-300 font-mono font-bold text-[9px]">
+                    {promo && <span className="absolute top-3 right-3 z-10 px-1.5 py-0.2 rounded-full bg-amber-500/25 border border-amber-500/35 text-amber-300 font-mono font-bold text-xs">
                       -{promo.discountPct}%
                     </span>}
 
@@ -174,10 +174,10 @@ function MatchCommercialBannerComponent({
 
                     {/* Título y Precios */}
                     <div className="pt-2">
-                      <h6 className="text-[11px] font-bold text-white tracking-tight leading-tight line-clamp-1 group-hover:text-red-400 transition-colors">
+                      <h6 className="text-xs font-bold text-white tracking-tight leading-tight line-clamp-1 group-hover:text-red-400 transition-colors">
                         {p.modelo || p.equipo}
                       </h6>
-                      <p className="text-[10px] text-white/50 truncate mt-0.5">
+                      <p className="text-xs text-white/50 truncate mt-0.5">
                         {p.equipo}
                       </p>
 
@@ -185,7 +185,7 @@ function MatchCommercialBannerComponent({
                         <span className={`text-xs font-black font-mono tabular-nums ${promo ? 'text-emerald-400' : 'text-white'}`}>
                           L {finalPrice.toLocaleString()}
                         </span>
-                        {promo && <span className="text-[10px] text-white/40 line-through font-mono tabular-nums">
+                        {promo && <span className="text-xs text-white/60 line-through font-mono tabular-nums">
                           L {p.precio.toLocaleString()}
                         </span>}
                       </div>
@@ -204,7 +204,7 @@ function MatchCommercialBannerComponent({
 
           {/* Pie: Enlace directo con flecha */}
           <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between">
-            {promo && <span className="text-[10px] sm:text-xs text-white/50 flex items-center gap-1">
+            {promo && <span className="text-xs text-white/50 flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
               <span>Cupón <strong className="text-amber-300 font-mono">{promo.code}</strong></span>
             </span>}
@@ -216,7 +216,7 @@ function MatchCommercialBannerComponent({
                   : `/catalogo?query=${encodeURIComponent(currentTeamName)}`
               }
               onClick={onClose}
-              className="ml-auto inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-red-400 hover:text-red-300 transition-colors"
+              className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-red-400 hover:text-red-300 transition-colors"
             >
               <span>Ver todo de {currentTeamName.split(" ")[0]}</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -230,7 +230,7 @@ function MatchCommercialBannerComponent({
             <span className="text-xs text-white font-bold block">
               No tenemos camisetas de estos equipos publicadas
             </span>
-            <span className="text-[10px] text-white/50 block">
+            <span className="text-xs text-white/50 block">
               Encarga por equipo, versión, talla y dorsal
             </span>
           </div>
