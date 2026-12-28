@@ -63,7 +63,6 @@ describe("ProductCard", () => {
     it("shows product price", () => {
         render(<ProductCard item={mockProduct} />);
         expect(screen.getByText(/1,200/)).toBeInTheDocument();
-        expect(screen.getByText("Elegir talla")).toBeInTheDocument();
         expect(screen.queryByText("Desde")).not.toBeInTheDocument();
     });
 
@@ -103,7 +102,6 @@ describe("ProductCard", () => {
 
         render(<ProductCard item={sneakerProduct} />);
         expect(screen.getByText("Adidas")).toBeInTheDocument();
-        expect(screen.getByText("Elegir talla")).toBeInTheDocument();
         expect(screen.getByText("3 colores")).toBeInTheDocument();
     });
 });

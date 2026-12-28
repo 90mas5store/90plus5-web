@@ -2,24 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import ProductCard from "@/components/ui/ProductCard";
+import ProductRow from "./ProductRow";
 import { useLiveMatches } from "@/hooks/useLiveMatches";
 import { trackMatchday } from "@/lib/analytics/matchday";
 import { fetchProductsByTeamIds } from "@/lib/api";
 import { isLiveMatch, sortMatches } from "@/lib/live-matches/matchQueue";
 import { matchStatusText, matchTeams } from "@/lib/live-matches/matchText";
+import { pickVaried } from "@/lib/products/variety";
 import { buildCatalogHref } from "@/lib/seo/catalogRoutes";
 import type { Product } from "@/lib/types";
 
 const MAX_MATCHES = 3;
-const MAX_PRODUCTS = 8;
-
-/** Reparte los lugares entre los equipos, para que uno solo no llene la fila. */
-function pickByTurns(products: Product[], teamIds: string[]): Product[] {
-    const byTeam = teamIds.map((id) => products.filter((product) => product.team_id === id));
-    const longest = Math.max(0, ...byTeam.map((list) => list.length));
-    return Array.from({ length: longest }, (_, turn) => byTeam.flatMap((list) => list[turn] ?? [])).flat().slice(0, MAX_PRODUCTS);
-}
+const MAX_PRODUCTS = 12;
 
 function TeamName({ team }: { team: { id: string | null; name: string } }) {
     if (!team.id) return <span>{team.name}</span>;
@@ -49,7 +43,7 @@ export default function MatchdayLiveSection() {
         let isCurrent = true;
         const teamIds = teamKey.split(",");
         fetchProductsByTeamIds(teamIds).then((found) => {
-            if (isCurrent) setProducts(pickByTurns(found, teamIds));
+            if (isCurrent) setProducts(pickVaried(found, MAX_PRODUCTS, MAX_PRODUCTS / 2));
         });
         return () => {
             isCurrent = false;
@@ -99,15 +93,12 @@ export default function MatchdayLiveSection() {
                         );
                     })}
                 </ul>
-                <div className="-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 scrollbar-none sm:mx-0 sm:scroll-px-0 sm:gap-4 sm:px-0">
-                    {products.map((product) => (
-                        <div key={product.id} className="w-[160px] shrink-0 snap-start sm:w-[220px]">
-                            <ProductCard
-                                item={product}
-                                onPress={() => trackMatchday("click", "portada", { teamId: product.team_id, action: "camisa" })}
-                            />
-                        </div>
-                    ))}
+                <div className="mt-4">
+                    <ProductRow
+                        label="Camisas de los equipos que juegan hoy"
+                        products={products}
+                        onPress={({ team_id }) => trackMatchday("click", "portada", { teamId: team_id, action: "camisa" })}
+                    />
                 </div>
             </div>
         </section>
