@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import SizeRecommenderModal from '@/components/product/SizeRecommenderModal';
+import dynamic from 'next/dynamic';
 import ProductColorwaySelector from '@/components/product/options/ProductColorwaySelector';
 import ProductVersionSelector from '@/components/product/options/ProductVersionSelector';
 import ProductSizeSelector from '@/components/product/options/ProductSizeSelector';
@@ -15,6 +15,8 @@ import {
 import { convertShoeSizeLabel, isShoeProduct } from '@/lib/utils/shoeSizes';
 import { useShoeUnitPreference } from '@/hooks/useShoeUnitPreference';
 
+// Se descarga al abrirlo: la mayoría elige talla sin usarlo
+const SizeRecommenderModal = dynamic(() => import('@/components/product/SizeRecommenderModal'), { ssr: false });
 
 interface ProductCustomizerOptionsProps {
     producto: CustomizerProduct;
@@ -168,52 +170,54 @@ export default function ProductCustomizerOptions({
                 />
             )}
 
-            <SizeRecommenderModal
-                isOpen={showSizeRecommender}
-                onClose={() => setShowSizeRecommender(false)}
-                productName={productRaw.name || producto.modelo}
-                categoryName={productRaw.categories?.name || producto.liga}
-                categorySlug={productRaw.categories?.slug}
-                genderRaw={genderForConversion}
-                brandName={brandForConversion || (isShoe ? 'Calzado' : 'Camisetas')}
-                versionName={versionSeleccionada?.label || 'Estándar'}
-                availableSizes={visibleTallas.map((t) => t.label)}
-                onSelectSize={(sizeLabel) => {
-                    const matchingTalla = visibleTallas.find((t) => {
-                        if (t.label.trim().toLowerCase() === sizeLabel.trim().toLowerCase()) {
-                            return true;
-                        }
-                        if (isShoe) {
-                            const conv = convertShoeSizeLabel(
-                                t.label,
-                                'US',
-                                genderForConversion,
-                                brandForConversion
-                            );
-                            return (
-                                conv.usLabel.toLowerCase() === sizeLabel.trim().toLowerCase() ||
-                                conv.euLabel.toLowerCase() === sizeLabel.trim().toLowerCase()
-                            );
-                        }
-                        return false;
-                    });
+            {showSizeRecommender && (
+                <SizeRecommenderModal
+                    isOpen
+                    onClose={() => setShowSizeRecommender(false)}
+                    productName={productRaw.name || producto.modelo}
+                    categoryName={productRaw.categories?.name || producto.liga}
+                    categorySlug={productRaw.categories?.slug}
+                    genderRaw={genderForConversion}
+                    brandName={brandForConversion || (isShoe ? 'Calzado' : 'Camisetas')}
+                    versionName={versionSeleccionada?.label || 'Estándar'}
+                    availableSizes={visibleTallas.map((t) => t.label)}
+                    onSelectSize={(sizeLabel) => {
+                        const matchingTalla = visibleTallas.find((t) => {
+                            if (t.label.trim().toLowerCase() === sizeLabel.trim().toLowerCase()) {
+                                return true;
+                            }
+                            if (isShoe) {
+                                const conv = convertShoeSizeLabel(
+                                    t.label,
+                                    'US',
+                                    genderForConversion,
+                                    brandForConversion
+                                );
+                                return (
+                                    conv.usLabel.toLowerCase() === sizeLabel.trim().toLowerCase() ||
+                                    conv.euLabel.toLowerCase() === sizeLabel.trim().toLowerCase()
+                                );
+                            }
+                            return false;
+                        });
 
-                    if (matchingTalla) {
-                        setTallaSeleccionada(matchingTalla);
-                        if (isShoe) {
-                            const conv = convertShoeSizeLabel(
-                                matchingTalla.label,
-                                shoeUnit,
-                                genderForConversion,
-                                brandForConversion
-                            );
-                            toast.success(`Talla ${conv.usLabel} US (${conv.euLabel} EU) seleccionada`);
-                        } else {
-                            toast.success(`Talla ${matchingTalla.label} seleccionada`);
+                        if (matchingTalla) {
+                            setTallaSeleccionada(matchingTalla);
+                            if (isShoe) {
+                                const conv = convertShoeSizeLabel(
+                                    matchingTalla.label,
+                                    shoeUnit,
+                                    genderForConversion,
+                                    brandForConversion
+                                );
+                                toast.success(`Talla ${conv.usLabel} US (${conv.euLabel} EU) seleccionada`);
+                            } else {
+                                toast.success(`Talla ${matchingTalla.label} seleccionada`);
+                            }
                         }
-                    }
-                }}
-            />
+                    }}
+                />
+            )}
 
             {!isShoe && (
                 <ProductDorsalSection

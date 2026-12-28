@@ -75,7 +75,7 @@ export default function ShoeSizeRecommenderContent({
               <Ruler className="w-3.5 h-3.5 text-primary shrink-0" />
               <span>¿Cómo medir tu pie en 30 segundos?</span>
             </div>
-            <ol className="list-decimal list-inside text-[11px] text-white/60 space-y-0.5 leading-relaxed">
+            <ol className="list-decimal list-inside text-xs text-white/60 space-y-0.5 leading-relaxed">
               <li>Apoyá el talón contra la pared sobre una hoja de papel.</li>
               <li>Marcá con un lápiz hasta donde llega tu dedo más largo.</li>
               <li>Medí la distancia con regla o cinta en centímetros.</li>
@@ -100,7 +100,7 @@ export default function ShoeSizeRecommenderContent({
               onChange={(e) => setFootLengthCm(Number(e.target.value))}
               className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-primary"
             />
-            <div className="flex justify-between text-[10px] text-white/40 mt-1 font-mono tabular-nums">
+            <div className="flex justify-between text-xs text-white/60 mt-1 font-mono tabular-nums">
               <span>{footRange.min} cm</span>
               <span>{((footRange.min + footRange.max) / 2).toFixed(1)} cm</span>
               <span>{footRange.max} cm</span>
@@ -120,6 +120,7 @@ export default function ShoeSizeRecommenderContent({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={fitPreference === opt.id}
                   onClick={() => setFitPreference(opt.id)}
                   className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer active:scale-95 ${
                     fitPreference === opt.id
@@ -128,7 +129,7 @@ export default function ShoeSizeRecommenderContent({
                   }`}
                 >
                   <div className="text-xs font-bold leading-tight">{opt.title}</div>
-                  <div className="text-[10px] text-white/40 mt-0.5">{opt.sub}</div>
+                  <div className="text-xs text-white/60 mt-0.5">{opt.sub}</div>
                 </button>
               ))}
             </div>
@@ -137,13 +138,13 @@ export default function ShoeSizeRecommenderContent({
 
         <div className="flex flex-col justify-between p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-white/[0.06] to-white/[0.02] border border-white/15 relative overflow-hidden space-y-4">
           <div className="space-y-3">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-primary">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-primary">
               Tu equivalencia ideal
             </span>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div className="p-3 rounded-xl bg-black/50 border border-white/10 text-center">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">
+                <div className="text-xs font-bold uppercase tracking-wider text-white/50">
                   Talla US
                 </div>
                 <div className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-white mt-0.5">
@@ -151,7 +152,7 @@ export default function ShoeSizeRecommenderContent({
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-black/50 border border-white/10 text-center">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">
+                <div className="text-xs font-bold uppercase tracking-wider text-white/50">
                   Talla EU
                 </div>
                 <div className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-white mt-0.5">
@@ -165,7 +166,7 @@ export default function ShoeSizeRecommenderContent({
             <p className="text-xs text-white/85 leading-relaxed">
               {shoeRecommendation.explanation}
             </p>
-            <p className="text-[11px] text-white/55 leading-relaxed flex items-start gap-1.5">
+            <p className="text-xs text-white/55 leading-relaxed flex items-start gap-1.5">
               <Info className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
               <span>{shoeRecommendation.brandTip}</span>
             </p>
@@ -213,7 +214,7 @@ export default function ShoeSizeRecommenderContent({
 
       <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/40 max-h-[340px]">
         <table className="w-full text-left text-xs">
-          <thead className="relative bg-[#12141c] text-white/60 font-bold uppercase tracking-wider text-[10px] border-b border-white/10">
+          <thead className="relative bg-[#12141c] text-white/60 font-bold uppercase tracking-wider text-xs border-b border-white/10">
             <tr>
               <th className="p-2.5">Talla US</th>
               <th className="p-2.5">Talla EU</th>
@@ -247,13 +248,13 @@ export default function ShoeSizeRecommenderContent({
                       ? "bg-primary/20 text-white font-bold"
                       : canPick
                       ? "hover:bg-white/[0.06] text-white/85 cursor-pointer"
-                      : "opacity-40 text-white/40"
+                      : "opacity-40 text-white/60"
                   }`}
                 >
                   <td className="p-2.5 font-bold">
                     <span>{row.us} US</span>
                     {isRec && (
-                      <span className="ml-1.5 text-[9px] font-sans text-primary font-black uppercase">
+                      <span className="ml-1.5 text-xs font-sans text-primary font-black uppercase">
                         Ideal
                       </span>
                     )}
@@ -262,11 +263,11 @@ export default function ShoeSizeRecommenderContent({
                   <td className="p-2.5">{row.cm.toFixed(1)} cm</td>
                   <td className="p-2.5 text-right font-sans">
                     {canPick ? (
-                      <span className="text-[10px] font-bold text-emerald-400">
+                      <span className="text-xs font-bold text-emerald-400">
                         Elegir →
                       </span>
                     ) : (
-                      <span className="text-[10px] text-white/30">—</span>
+                      <span className="text-xs text-white/60">—</span>
                     )}
                   </td>
                 </tr>

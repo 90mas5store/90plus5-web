@@ -1,4 +1,4 @@
-import { damerauLevenshtein, maxTyposForLength, SPANISH_STOPWORDS } from './textUtils';
+import { meaningfulTokens, typoDistance } from './textUtils';
 
 /**
  * Coincidencia de jugadores para la búsqueda (cliente y servidor).
@@ -31,21 +31,14 @@ export function parsePlayerQuery(query: string): { nameTokens: string[]; number:
         .filter(Boolean);
     const numberToken = tokens.find((t) => /^\d{1,2}$/.test(t)) ?? null;
     const rawNameTokens = tokens.filter((t) => t !== numberToken);
-    const meaningful = rawNameTokens.filter((t) => !SPANISH_STOPWORDS.has(t));
-    const nameTokens = meaningful.length > 0 ? meaningful : rawNameTokens;
+    const nameTokens = meaningfulTokens(rawNameTokens);
     return { nameTokens, number: numberToken };
 }
 
 function tokenMatchesPlayerWord(token: string, word: string): number {
     if (word === token) return 3;
     if (word.startsWith(token)) return 2;
-    if (token.length >= 4 && word.length >= 4) {
-        const maxDist = Math.min(maxTyposForLength(token.length), 1);
-        if (maxDist > 0 && damerauLevenshtein(token, word, maxDist) <= maxDist) {
-            return 1.2;
-        }
-    }
-    return 0;
+    return token.length >= 4 && typoDistance(token, word, 1) !== null ? 1.2 : 0;
 }
 
 /** Devuelve los jugadores que coinciden, ordenados por relevancia. */

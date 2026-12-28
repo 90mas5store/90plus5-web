@@ -1,218 +1,96 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { motion } from "@/lib/motion";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  Mail,
-  Phone,
-  MessageCircle,
-  ChevronDown,
-} from "lucide-react";
-import SocialIcon from "@/components/social/SocialIcon";
-import { useSocialSettings } from "@/context/SocialSettingsContext";
-import { getActiveNetworks } from "@/lib/config/socialLinks";
-import { getWhatsappLink } from "@/lib/whatsapp";
-import { CONTACT, SITE_CONFIG } from "@/lib/config/site";
-import { buttonClass } from "@/lib/ui/button";
+import ConsentPreferencesButton from '@/components/legal/ConsentPreferencesButton';
+import FooterLinks, { FOOTER_LINK } from '@/components/footer/FooterLinks';
+import SocialIcon from '@/components/social/SocialIcon';
 import { useOrderPolicy } from '@/context/OrderPolicyContext';
+import { useSocialSettings } from '@/context/SocialSettingsContext';
+import type { FooterData } from '@/lib/config/footer';
 import { buildValueProposition } from '@/lib/config/orderPolicy';
+import { paymentPillarText } from '@/lib/config/paymentCopy';
+import { INFO_ROUTES } from '@/lib/config/routes';
+import { CONTACT, SITE_CONFIG } from '@/lib/config/site';
+import { getActiveNetworks } from '@/lib/config/socialLinks';
+import { legalIdentityRows } from '@/lib/config/storeIdentity';
+import { CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes';
+import { getWhatsappLink } from '@/lib/whatsapp';
 
-export default function Footer() {
-  const valueProposition = buildValueProposition(useOrderPolicy());
-  const router = useRouter();
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+const HELP_LINKS = [
+    { label: 'Preguntas frecuentes', href: INFO_ROUTES.help },
+    { label: 'Rastrear pedido', href: INFO_ROUTES.tracking },
+    { label: 'Mis pedidos', href: INFO_ROUTES.orders },
+    { label: 'Envíos', href: INFO_ROUTES.shipping },
+    { label: 'Cambios y reclamos', href: INFO_ROUTES.exchanges },
+    { label: 'Contacto', href: INFO_ROUTES.contact },
+];
 
-  const toggleSection = (section: string) => {
-    setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));
-  };
+const LEGAL_LINKS = [
+    { label: 'Términos', href: INFO_ROUTES.terms },
+    { label: 'Privacidad', href: INFO_ROUTES.privacy },
+];
 
-  const socialSettings = useSocialSettings();
+export default function Footer({ data: { leagues, payment, identity } }: { data: FooterData }) {
+    const valueProposition = buildValueProposition(useOrderPolicy());
+    const networks = getActiveNetworks(useSocialSettings());
 
-  // 🔄 Navegación con scroll suave hacia secciones de /conectar
-  const handleScrollToSection = async (sectionId: string) => {
-    if (window.location.pathname === "/conectar") {
-      const section = document.getElementById(sectionId);
-      if (section) {
-        section.scrollIntoView({ behavior: "smooth", block: "center" });
-        section.classList.add("highlight-section");
-        setTimeout(() => {
-          section.classList.remove("highlight-section");
-        }, 1200);
-      }
-    } else {
-      router.push(`/conectar#${sectionId}`);
-      setTimeout(() => {
-        const section = document.getElementById(sectionId);
-        if (section) {
-          section.scrollIntoView({ behavior: "smooth", block: "center" });
-          section.classList.add("highlight-section");
-          setTimeout(() => {
-            section.classList.remove("highlight-section");
-          }, 1200);
-        }
-      }, 600);
-    }
-  };
+    return (
+        <footer className="border-t border-white/10 bg-[#07080a] px-4 sm:px-6 pt-10 pb-28 md:pb-12 text-neutral-300">
+            <div className="mx-auto max-w-7xl">
+                <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
+                    <div>
+                        <p className="text-3xl font-black text-white">90<span className="text-primary">+</span>5</p>
+                        <p className="mt-2 max-w-[42ch] text-sm leading-relaxed">
+                            {valueProposition} Sede en {SITE_CONFIG.location}.
+                        </p>
+                    </div>
 
-  return (
-    <footer className="relative bg-gradient-to-b from-[#0A0A0A]/95 to-black border-t border-white/10 pt-8 pb-28 md:py-12 text-gray-300">
-      {/* 🔥 Aura superior */}
-      <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-[#E50914]/40 to-transparent" />
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-8">
+                        <FooterLinks title="Comprar" links={[...leagues, { label: 'Ver todo', href: CATALOG_BASE_PATH }]} />
+                        <FooterLinks title="Ayuda" links={HELP_LINKS} />
+                        <FooterLinks title="Legal" links={LEGAL_LINKS}>
+                            <li>
+                                <ConsentPreferencesButton className={`${FOOTER_LINK} cursor-pointer`}>Permiso de medición</ConsentPreferencesButton>
+                            </li>
+                        </FooterLinks>
+                        <div>
+                            <p className="mb-1 text-sm font-extrabold text-white">Hablemos</p>
+                            <ul>
+                                <li>
+                                    <a href={getWhatsappLink({ message: '¡Hola! Quisiera más información.' })} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>WhatsApp</a>
+                                </li>
+                                <li><a href={`tel:${CONTACT.phone}`} className={FOOTER_LINK}>{CONTACT.phoneDisplay}</a></li>
+                                <li><a href={`mailto:${CONTACT.email}`} className={`${FOOTER_LINK} break-all`}>{CONTACT.email}</a></li>
+                                <li className="mt-1.5 text-xs leading-relaxed text-neutral-400">Atendemos {identity.hours}</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
 
-      <div className="max-w-7xl mx-auto px-5 md:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
-        {/* 🏷️ Branding */}
-        <div className="md:col-span-1 space-y-4">
-          <p
-            className="animate-enter text-3xl md:text-4xl font-extrabold text-[#E50914] drop-shadow-[0_0_15px_rgba(229,9,20,0.4)]"
-          >
-            90<span className="text-white">+</span>5
-          </p>
-          <p className="text-sm text-gray-400 max-w-xs leading-relaxed">
-            {valueProposition}
-            <br />
-            Sede en {SITE_CONFIG.location}.
-          </p>
-        </div>
-
-        {/* 🔗 Enlaces (Acordeón en móvil) */}
-        <div className="border-b border-white/10 md:border-none pb-4 md:pb-0">
-          <button
-            onClick={() => toggleSection("links")}
-            className="w-full flex items-center justify-between text-white font-semibold text-lg mb-2 md:mb-4 md:cursor-default focus:outline-none"
-          >
-            Enlaces
-            <ChevronDown
-              className={`w-5 h-5 transition-transform duration-300 md:hidden ${openSections["links"] ? "rotate-180 text-[#E50914]" : "text-gray-500"
-                }`}
-            />
-          </button>
-
-          <div
-            className={`overflow-hidden transition-all duration-300 ease-in-out ${openSections["links"] ? "max-h-[400px] opacity-100 mt-2" : "max-h-0 opacity-0"
-              } md:max-h-none md:opacity-100 md:mt-0`}
-          >
-            <ul className="space-y-3 text-sm text-gray-400">
-              <li>
-                <Link href="/rastreo" className="hover:text-[#E50914] transition-colors block py-1">
-                  Rastrear Pedido
-                </Link>
-              </li>
-              <li>
-                <button
-                  onClick={() => handleScrollToSection("faq")}
-                  className="hover:text-[#E50914] transition-colors text-left block py-1"
-                >
-                  Preguntas Frecuentes
-                </button>
-              </li>
-              <li>
-                <Link href="/legal/privacidad" className="hover:text-[#E50914] transition-colors block py-1">
-                  Política de Privacidad
-                </Link>
-              </li>
-              <li>
-                <Link href="/legal/envios" className="hover:text-[#E50914] transition-colors block py-1">
-                  Envíos y Devoluciones
-                </Link>
-              </li>
-              <li>
-                <Link href="/legal/terminos" className="hover:text-[#E50914] transition-colors block py-1">
-                  Términos y Condiciones
-                </Link>
-              </li>
-              <li>
-                <button
-                  onClick={() => handleScrollToSection("contacto")}
-                  className="hover:text-[#E50914] transition-colors text-left block py-1"
-                >
-                  Contáctanos
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        {/* 📞 Contacto (Acordeón en móvil) */}
-        <div className="border-b border-white/10 md:border-none pb-4 md:pb-0">
-          <button
-            onClick={() => toggleSection("contact")}
-            className="w-full flex items-center justify-between text-white font-semibold text-lg mb-2 md:mb-4 md:cursor-default focus:outline-none"
-          >
-            Contacto
-            <ChevronDown
-              className={`w-5 h-5 transition-transform duration-300 md:hidden ${openSections["contact"] ? "rotate-180 text-[#E50914]" : "text-gray-500"
-                }`}
-            />
-          </button>
-
-          <div
-            className={`overflow-hidden transition-all duration-300 ease-in-out ${openSections["contact"] ? "max-h-[300px] opacity-100 mt-2" : "max-h-0 opacity-0"
-              } md:max-h-none md:opacity-100 md:mt-0`}
-          >
-            <div className="space-y-4 text-sm text-gray-400">
-              <p className="flex items-center gap-3">
-                <Mail size={16} className="text-[#E50914]" /> {CONTACT.email}
-              </p>
-              <p className="flex items-center gap-3">
-                <Phone size={16} className="text-[#E50914]" /> {CONTACT.phoneDisplay}
-              </p>
-              <motion.a
-                whileHover={{ scale: 1.05 }}
-                href={getWhatsappLink({ message: "¡Hola! Quisiera más información." })}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClass('secondary', 'md', 'mt-2')}
-              >
-                <MessageCircle size={16} className="group-hover:text-white transition-colors" />
-                <span className="font-medium text-white">Enviar WhatsApp</span>
-              </motion.a>
+                <div className="mt-8 flex flex-col md:flex-row md:items-center justify-between gap-x-10 gap-y-4 border-t border-white/[0.08] pt-6">
+                    <div className="space-y-1 text-xs leading-relaxed text-neutral-400">
+                        <p>Pagos: {paymentPillarText(payment)}</p>
+                        {legalIdentityRows(identity).map(({ label, value }) => <p key={label}>{label}: {value}</p>)}
+                        <p>© {new Date().getFullYear()} {SITE_CONFIG.name}</p>
+                    </div>
+                    {networks.length > 0 && (
+                        <ul className="flex -ml-2.5 md:ml-0">
+                            {networks.map(({ id, label, href }) => (
+                                <li key={id}>
+                                    <a
+                                        href={href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={label}
+                                        className="flex h-11 w-11 items-center justify-center text-neutral-300 hover:text-white transition-colors"
+                                    >
+                                        <SocialIcon network={id} />
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 🌐 Redes Sociales */}
-      <div className="relative mt-12 pt-8 border-t border-white/5">
-        <div className="flex justify-center gap-8 mb-6">
-          {getActiveNetworks(socialSettings).map((social) => (
-            <motion.div
-              key={social.id}
-              className="group relative"
-              whileHover={{ scale: 1.15, y: -2 }}
-              transition={{ type: "spring", stiffness: 300 }}
-            >
-              <Link
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={social.label}
-                className="text-gray-500 hover:text-[#E50914] transition-colors duration-300 block"
-              >
-                <SocialIcon network={social.id} />
-              </Link>
-              {/* Tooltip */}
-              <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-wider font-semibold text-white bg-[#E50914] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none whitespace-nowrap shadow-lg shadow-red-900/20">
-                {social.label}
-              </span>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* ⚽ Derechos */}
-        <p className="text-center text-xs text-gray-600 font-medium">
-          © {new Date().getFullYear()} {SITE_CONFIG.name}. Todos los derechos reservados.
-        </p>
-      </div>
-
-      {/* ✨ Highlight effect para secciones */}
-      <style jsx global>{`
-        .highlight-section {
-          box-shadow: 0 0 25px rgba(229, 9, 20, 0.6);
-          transition: box-shadow 0.8s ease-in-out;
-        }
-      `}</style>
-    </footer>
-  );
+        </footer>
+    );
 }

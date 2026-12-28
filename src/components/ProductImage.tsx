@@ -52,10 +52,10 @@ function ProductImageComponent({
   if (!src || hasError) {
     return (
       <div
-        className={`bg-neutral-900 flex items-center justify-center text-gray-500 ${className}`}
+        className={`bg-neutral-900 flex items-center justify-center text-gray-400 ${className}`}
         style={!className?.includes('h-full') ? { width, height } : {}}
       >
-        <ImageIcon className="w-12 h-12 text-gray-600" strokeWidth={1} aria-hidden="true" />
+        <ImageIcon className="w-12 h-12 text-gray-400" strokeWidth={1} aria-hidden="true" />
       </div>
     );
   }

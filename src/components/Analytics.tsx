@@ -3,9 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import Script from 'next/script';
-import { useConsentLevel } from './CookieConsent';
-import { useClientValue } from '@/hooks/useClientValue';
-import { isAnalyticsExcluded } from '@/lib/analytics/exclusion';
+import { useMeasurementAllowed } from '@/hooks/useMeasurementAllowed';
 
 declare global {
     interface Window {
@@ -16,12 +14,10 @@ declare global {
 
 export default function Analytics() {
     const pathname = usePathname();
-    const consent = useConsentLevel();
-    // En el servidor se asume excluido (no se cargan scripts hasta saberlo en el cliente)
-    const excluded = useClientValue(isAnalyticsExcluded, true);
+    const allowed = useMeasurementAllowed();
 
     useEffect(() => {
-        if (excluded || consent !== 'all') return;
+        if (!allowed) return;
 
         if (pathname && window.gtag && process.env.NEXT_PUBLIC_GA_ID) {
             window.gtag('config', process.env.NEXT_PUBLIC_GA_ID, {
@@ -31,9 +27,9 @@ export default function Analytics() {
         if (pathname && window.fbq) {
             window.fbq('track', 'PageView');
         }
-    }, [pathname, consent, excluded]);
+    }, [pathname, allowed]);
 
-    if (excluded || consent !== 'all') return null;
+    if (!allowed) return null;
 
     return (
         <>

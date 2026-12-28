@@ -14,7 +14,7 @@ export function buildHowItWorks(policy: OrderPolicy) {
         },
         {
             title: `Llega en ${formatLeadTime(policy)}`,
-            text: `Te avisamos por WhatsApp, pagás el ${balancePercent(policy)}% restante y la enviamos a cualquier parte de ${SITE_CONFIG.country}.`,
+            text: `Te avisamos por WhatsApp, pagás el ${balancePercent(policy)}% restante más el envío y te la mandamos a cualquier parte de ${SITE_CONFIG.country}.`,
         },
     ];
 }

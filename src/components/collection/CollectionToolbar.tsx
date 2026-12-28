@@ -89,7 +89,7 @@ export default function CollectionToolbar({
                                 value={searchQuery}
                                 onChange={(e) => onSearchChange(e.target.value)}
                                 placeholder="Buscar en colección..."
-                                className="w-full bg-white/[0.05] hover:bg-white/[0.08] focus:bg-white/[0.1] border border-white/[0.08] focus:border-white/20 rounded-full pl-8 pr-7 py-1 text-xs text-white placeholder:text-neutral-500 focus:outline-none transition-colors"
+                                className="w-full bg-white/[0.05] hover:bg-white/[0.08] focus:bg-white/[0.1] border border-white/[0.08] focus:border-white/20 rounded-full pl-8 pr-7 py-1 text-xs text-white placeholder:text-neutral-400 focus:outline-none transition-colors"
                             />
                             {searchQuery && (
                                 <button
@@ -110,7 +110,7 @@ export default function CollectionToolbar({
                             <button
                                 onClick={() => onMobileColumnsChange(1)}
                                 title="1 por fila (Vista Grande)"
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 transition-all duration-200 active:scale-95 ${
+                                className={`px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 transition-all duration-200 active:scale-95 ${
                                     mobileColumns === 1
                                         ? "bg-white text-black shadow-sm"
                                         : "text-neutral-400 hover:text-white"
@@ -122,7 +122,7 @@ export default function CollectionToolbar({
                             <button
                                 onClick={() => onMobileColumnsChange(2)}
                                 title="2 por fila (Cuadrícula)"
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 transition-all duration-200 active:scale-95 ${
+                                className={`px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 transition-all duration-200 active:scale-95 ${
                                     mobileColumns === 2
                                         ? "bg-white text-black shadow-sm"
                                         : "text-neutral-400 hover:text-white"
@@ -188,7 +188,7 @@ export default function CollectionToolbar({
                         {isFiltered && (
                             <button
                                 onClick={onResetFilters}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-[11px] font-bold transition-all active:scale-95"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-xs font-bold transition-all active:scale-95"
                                 title="Restablecer filtros"
                             >
                                 <X size={12} />

@@ -1,17 +1,16 @@
 'use client';
 
 import { Analytics as VercelAnalytics } from '@vercel/analytics/next';
-import { isAnalyticsExcluded } from '@/lib/analytics/exclusion';
+import { SpeedInsights } from '@vercel/speed-insights/next';
+import { useMeasurementAllowed } from '@/hooks/useMeasurementAllowed';
 
+/** Visitas y velocidad de Vercel, solo con permiso del cliente. */
 export default function VercelAnalyticsWrapper() {
+    if (!useMeasurementAllowed()) return null;
     return (
-        <VercelAnalytics
-            beforeSend={(event) => {
-                if (isAnalyticsExcluded()) {
-                    return null;
-                }
-                return event;
-            }}
-        />
+        <>
+            <VercelAnalytics />
+            <SpeedInsights />
+        </>
     );
 }

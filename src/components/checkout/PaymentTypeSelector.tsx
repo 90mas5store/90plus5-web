@@ -78,8 +78,8 @@ export default function PaymentTypeSelector({
 
             <p className="text-xs text-zinc-300 leading-relaxed">
                 {paymentType === 'deposit'
-                    ? `Pagas el ${policy.depositPercent}% hoy para iniciar la preparación de tu orden y el ${balancePercent(policy)}% restante cuando tu pedido esté listo para entrega.`
-                    : 'Pagas el valor total de tu orden hoy y queda 100% cancelada sin pagos pendientes.'}
+                    ? `Hoy pagás el ${policy.depositPercent}% de los productos para encargarlos. El ${balancePercent(policy)}% restante y el envío, cuando tu pedido esté listo para entrega.`
+                    : 'Hoy pagás todo, con el envío incluido, y no queda nada pendiente.'}
             </p>
         </div>
     );

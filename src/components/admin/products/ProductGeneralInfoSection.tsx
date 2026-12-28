@@ -18,6 +18,7 @@ import {
     FileText,
 } from 'lucide-react';
 import { AdminProductFormData, CatalogItem } from '@/types/adminProduct';
+import ProductColorField from './ProductColorField';
 import SneakerSilhouetteColorCard, { AdminColorOption } from './SneakerSilhouetteColorCard';
 
 interface ProductGeneralInfoSectionProps {
@@ -71,8 +72,7 @@ export default function ProductGeneralInfoSection({
     const isShoeCategory = Boolean(
         selectedCategory && /tenis|calzado|zapato|sneaker/i.test(selectedCategory.name)
     );
-    const showSneakerGrouping =
-        isShoeCategory || Boolean(formData.model_group || formData.color_name);
+    const showSneakerGrouping = isShoeCategory || Boolean(formData.model_group);
 
     // 🧠 Detección amigable de años en el título (Regla: no hardcodear temporadas en títulos)
     const seasonMatch = formData.name.match(/\b(19\d\d|20\d\d)(\s*[/-\s]\s*\d{2,4})?\b/);
@@ -329,6 +329,16 @@ export default function ProductGeneralInfoSection({
                         existingModelGroups={existingModelGroups}
                         existingColors={existingColors}
                         onChange={onChange}
+                        onSetFields={onSetFields}
+                    />
+                )}
+
+                {/* Color del resto de las prendas */}
+                {!showSneakerGrouping && onSetFields && (
+                    <ProductColorField
+                        colorName={formData.color_name}
+                        colorHex={formData.color_hex}
+                        existingColors={existingColors}
                         onSetFields={onSetFields}
                     />
                 )}

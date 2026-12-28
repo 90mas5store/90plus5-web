@@ -27,7 +27,7 @@ export default function QuickCrestBar({
             {/* Top Clubs Crests (1-Tap Search Filter) */}
             {topClubs.length > 0 && (
                 <div>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500 block mb-2 px-1">
+                    <span className="text-xs font-bold uppercase tracking-[0.2em] text-gray-400 block mb-2 px-1">
                         Clubes Populares
                     </span>
                     <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none scroll-smooth">
@@ -69,7 +69,7 @@ export default function QuickCrestBar({
                                 e.stopPropagation();
                                 onSelectQuery(chip.query, chip.href);
                             }}
-                            className="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 hover:border-primary/20 text-[11px] font-bold text-gray-400 hover:text-white transition-all shrink-0 active:scale-95 cursor-pointer"
+                            className="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 hover:border-primary/20 text-xs font-bold text-gray-400 hover:text-white transition-all shrink-0 active:scale-95 cursor-pointer"
                         >
                             {chip.label}
                         </button>

@@ -45,6 +45,7 @@ export async function generateMetaProductFeed(): Promise<string> {
             product_images (image_url, sort_order)
         `)
         .eq('active', true)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false });
 
     if (productsRes.error) {
@@ -65,6 +66,7 @@ export async function generateMetaProductFeed(): Promise<string> {
                 product_images (image_url, sort_order)
             `)
             .eq('active', true)
+            .is('deleted_at', null)
             .order('created_at', { ascending: false });
     }
 
@@ -124,8 +126,8 @@ export async function generateMetaProductFeed(): Promise<string> {
         const description = product.description
             ? product.description.trim()
             : isShoe
-            ? `${title}. Tallas disponibles en numeración US y EU. Envíos a todo Honduras. Compra en ${SITE_CONFIG.name}.`
-            : `Camiseta ${title}. Envíos a todo Honduras. Compra en ${SITE_CONFIG.name}.`;
+            ? `${title}. Tallas disponibles en numeración US y EU. Envíos a todo Honduras. Comprá en ${SITE_CONFIG.name}.`
+            : `Camiseta ${title}. Envíos a todo Honduras. Comprá en ${SITE_CONFIG.name}.`;
 
         const googleCategory = isShoe
             ? 'Apparel &amp; Accessories &gt; Shoes'

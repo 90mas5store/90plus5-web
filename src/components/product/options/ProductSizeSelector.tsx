@@ -75,13 +75,14 @@ export default function ProductSizeSelector({
                                     <button
                                         key={sys}
                                         type="button"
+                                        aria-pressed={active}
                                         onClick={() => {
                                             if (shoeUnit !== sys) {
                                                 triggerHapticDetent(5);
                                                 onShoeUnitChange(sys);
                                             }
                                         }}
-                                        className={`relative px-2.5 py-0.5 rounded-md text-[10.5px] font-black transition-colors cursor-pointer ${active ? 'text-black' : 'text-white/55 hover:text-white'
+                                        className={`relative px-2.5 py-0.5 rounded-md text-xs font-black transition-colors cursor-pointer ${active ? 'text-black' : 'text-white/55 hover:text-white'
                                             }`}
                                     >
                                         {active && (
@@ -122,7 +123,7 @@ export default function ProductSizeSelector({
                                     ? 'Ver todas las tallas en matriz'
                                     : 'Volver al dial deslizante'
                             }
-                            className="inline-flex items-center gap-1 py-1 text-[11px] font-semibold text-white/55 hover:text-white transition-colors cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-white/55 hover:text-white transition-colors cursor-pointer active:scale-95"
                         >
                             {shoeViewMode === 'dial' ? (
                                 <>
@@ -141,7 +142,7 @@ export default function ProductSizeSelector({
                     <button
                         type="button"
                         onClick={onOpenRecommender}
-                        className="inline-flex items-center gap-1 py-1 text-[11px] font-semibold text-white/65 hover:text-white transition-colors cursor-pointer active:scale-95 whitespace-nowrap group"
+                        className="inline-flex items-center gap-1 py-1 text-xs font-semibold text-white/65 hover:text-white transition-colors cursor-pointer active:scale-95 whitespace-nowrap group"
                     >
                         <Ruler className="w-3.5 h-3.5 text-primary shrink-0" />
                         <span>{isShoe ? 'Guía US · EU' : 'Guía de tallas'}</span>
@@ -203,7 +204,7 @@ export default function ProductSizeSelector({
 
             {/* Confirmación contextual limpia en tipografía pura (sin subcaja) */}
             {selectedShoeConv && selectedShoeConv.isShoeNumeric && (
-                <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-white/55">
+                <div className="flex items-center justify-between gap-2 pt-0.5 text-xs text-white/55">
                     <span className="inline-flex items-center gap-1.5 font-medium">
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                         <span>Equivalencia</span>

@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { SortOption, CatalogFilters } from '@/components/catalogo/CatalogFilterPanel';
+import { SortOption, CatalogFilters } from '@/lib/catalog/filters';
 import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes';
 
 /**

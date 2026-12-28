@@ -15,7 +15,7 @@ export default function Breadcrumb({ items, className = "" }: BreadcrumbProps) {
     return (
         <nav
             aria-label="Breadcrumb"
-            className={`flex items-center flex-wrap gap-1 text-xs text-gray-500 font-medium ${className}`}
+            className={`flex items-center flex-wrap gap-1 text-xs text-gray-400 font-medium ${className}`}
         >
             <Link href="/" aria-label="Inicio" className="hover:text-white transition-colors">
                 <Home className="w-3 h-3" />
@@ -23,7 +23,7 @@ export default function Breadcrumb({ items, className = "" }: BreadcrumbProps) {
 
             {items.map((item, i) => (
                 <span key={i} className="flex items-center gap-1">
-                    <ChevronRight className="w-3 h-3 text-gray-700 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-gray-400 shrink-0" />
                     {item.href ? (
                         <Link
                             href={item.href}

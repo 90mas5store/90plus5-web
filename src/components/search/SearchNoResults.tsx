@@ -44,7 +44,7 @@ export default function SearchNoResults({
 
     return (
         <div className="px-5 py-7 text-center space-y-4" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-gray-500">
+            <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-gray-400">
                 <Shirt className="w-6 h-6 text-gray-400" />
             </div>
             <div>
@@ -52,8 +52,8 @@ export default function SearchNoResults({
                     No encontramos en catálogo{' '}
                     <span className="text-white font-bold">&quot;{cleanQuery}&quot;</span>
                 </p>
-                <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto leading-relaxed">
-                    Escríbenos y te decimos si podemos traerla por encargo, en qué talla y a qué precio.
+                <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto leading-relaxed">
+                    Escribinos y te decimos si podemos traerla por encargo, en qué talla y a qué precio.
                 </p>
             </div>
 
@@ -75,7 +75,7 @@ export default function SearchNoResults({
             {/* Sugerencias de clubes populares */}
             {topClubs.length > 0 && (
                 <div className="pt-3 border-t border-white/5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-gray-400 block mb-2">
                         O explorá clubes disponibles:
                     </span>
                     <div className="flex flex-wrap items-center justify-center gap-1.5">

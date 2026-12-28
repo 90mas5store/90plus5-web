@@ -13,6 +13,7 @@ import AnalyticsSearchInsightsCard from '@/components/admin/analytics/AnalyticsS
 import AnalyticsAcquisitionCard from '@/components/admin/analytics/AnalyticsAcquisitionCard';
 import AnalyticsGeoCard from '@/components/admin/analytics/AnalyticsGeoCard';
 import AnalyticsLiveFeedCard from '@/components/admin/analytics/AnalyticsLiveFeedCard';
+import AnalyticsMonthlyCard from '@/components/admin/analytics/AnalyticsMonthlyCard';
 import GoogleSearchView from '@/components/admin/analytics/google/GoogleSearchView';
 import { useSearchConsole } from '@/components/admin/analytics/google/useSearchConsole';
 
@@ -131,6 +132,9 @@ export default function AdminAnaliticasPage({ embedded = false }: AdminAnalitica
                     />
                 </div>
             )}
+
+            {/* VISTA MES A MES: embudo y recompra */}
+            {activeView === 'monthly' && <AnalyticsMonthlyCard />}
 
             {/* VISTA 4: BÚSQUEDA DE GOOGLE (SEARCH CONSOLE) */}
             {isGoogleView && (

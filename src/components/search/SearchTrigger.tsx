@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from '@/lib/motion';
@@ -11,6 +11,9 @@ import { usePrefersReducedMotion } from '@/hooks/useOptimization';
 import { useSearchCatalog } from '@/hooks/useSearchCatalog';
 import { useRecentSearches } from '@/hooks/useRecentSearches';
 import SearchResultsDropdown from '@/components/search/SearchResultsDropdown';
+import { useListboxNavigation } from '@/hooks/useListboxNavigation';
+import { useModalDialog } from '@/hooks/useModalDialog';
+import { startNavigationProgress } from '@/lib/navigation/progress';
 import { SearchResult } from '@/types/search';
 import { useClientValue, subscribeToWindowEvents } from '@/hooks/useClientValue';
 
@@ -64,17 +67,6 @@ export default function SearchTrigger({
 
     const prefersReducedMotion = usePrefersReducedMotion();
 
-    // Bloquear scroll de fondo en móvil mientras la búsqueda esté activa
-    useEffect(() => {
-        if (isOpen && isMobile) {
-            const originalOverflow = document.body.style.overflow;
-            document.body.style.overflow = 'hidden';
-            return () => {
-                document.body.style.overflow = originalOverflow;
-            };
-        }
-    }, [isOpen, isMobile]);
-
     // Cmd+K / Ctrl+K to open, Escape to close
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -94,6 +86,8 @@ export default function SearchTrigger({
     const router = useRouter();
     const mobileInputRef = useRef<HTMLInputElement>(null);
     const mobileResultsRef = useRef<HTMLDivElement>(null);
+    const listId = useId();
+    const { activeId, onKeyDown: handleListKeyDown } = useListboxNavigation(mobileResultsRef, searchValue);
 
     const { recentSearches, saveSearch, removeSearch, clearSearches } = useRecentSearches();
     const {
@@ -124,11 +118,15 @@ export default function SearchTrigger({
         setSearchValue('');
     }, [setIsOpen]);
 
+    // En móvil el buscador ocupa toda la pantalla: foco encerrado, Escape y foco de vuelta al botón
+    const dialogRef = useModalDialog<HTMLDivElement>(isOpen && isMobile, handleClose);
+
     const navigateToResult = useCallback(
         (item: SearchResult) => {
             triggerHaptic(12);
             saveSearch(item.title, 1);
             handleClose();
+            startNavigationProgress();
             router.push(item.href);
         },
         [handleClose, router, saveSearch]
@@ -144,6 +142,7 @@ export default function SearchTrigger({
                 unmatchedTokens: searchMeta.unmatchedCatalogTokens,
             });
             handleClose();
+            startNavigationProgress();
             router.push(`/catalogo?query=${encodeURIComponent(searchValue.trim())}`);
         },
         [searchValue, totalProductMatches, results.length, searchMeta, handleClose, router, saveSearch]
@@ -156,7 +155,8 @@ export default function SearchTrigger({
             saveSearch(term, 1);
             if (href) {
                 handleClose();
-                router.push(href);
+            startNavigationProgress();
+            router.push(href);
             } else {
                 mobileInputRef.current?.focus();
             }
@@ -237,7 +237,7 @@ export default function SearchTrigger({
                                         <span className="text-xs text-white/50 group-hover:text-white/80 transition-colors truncate flex-1 text-left tracking-tight">
                                             {placeholder}
                                         </span>
-                                        <kbd className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-white/10 text-white/70 border border-white/15 shadow-sm">
+                                        <kbd className="inline-flex items-center px-1.5 py-0.5 text-xs font-mono rounded-md bg-white/10 text-white/70 border border-white/15 shadow-sm">
                                             {shortcutKey}
                                         </kbd>
                                     </button>
@@ -256,7 +256,7 @@ export default function SearchTrigger({
                                     <span className="text-xs text-white/50 group-hover:text-white/80 transition-colors truncate flex-1 text-left tracking-tight">
                                         {placeholder}
                                     </span>
-                                    <kbd className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-white/10 text-white/70 border border-white/15 shadow-sm">
+                                    <kbd className="inline-flex items-center px-1.5 py-0.5 text-xs font-mono rounded-md bg-white/10 text-white/70 border border-white/15 shadow-sm">
                                         {shortcutKey}
                                     </kbd>
                                 </button>
@@ -303,6 +303,11 @@ export default function SearchTrigger({
                     <AnimatePresence>
                         {isOpen && (
                             <motion.div
+                                ref={dialogRef}
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Buscar productos"
+                                tabIndex={-1}
                                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
@@ -311,7 +316,7 @@ export default function SearchTrigger({
                                         ? { duration: 0.15 }
                                         : { type: 'spring', damping: 30, stiffness: 350, mass: 0.8 }
                                 }
-                                className="md:hidden fixed inset-0 z-[120] bg-[#090a0f] flex flex-col h-[100dvh] w-screen"
+                                className="md:hidden fixed inset-0 z-[120] bg-[#090a0f] flex flex-col h-[100dvh] w-screen outline-none"
                             >
                                 {/* Header bar con specular hairline */}
                                 <div
@@ -327,15 +332,22 @@ export default function SearchTrigger({
                                     {/* Input de Búsqueda Integrado Spotlight */}
                                     <form onSubmit={handleSubmitSearch} className="flex-1 relative" role="search">
                                         <div className="relative flex items-center">
-                                            <Search className="absolute left-3 w-[17px] h-[17px] text-white/45 pointer-events-none" />
+                                            <Search className="absolute left-3 w-[17px] h-[17px] text-white/60 pointer-events-none" />
                                             <input
                                                 ref={mobileInputRef}
                                                 type="text"
+                                                role="combobox"
+                                                aria-label="Buscar productos"
+                                                aria-expanded={searchValue.trim().length >= 2}
+                                                aria-controls={listId}
+                                                aria-autocomplete="list"
+                                                aria-activedescendant={activeId ?? undefined}
+                                                onKeyDown={handleListKeyDown}
                                                 placeholder={placeholder}
                                                 value={searchValue}
                                                 onChange={(e) => setSearchValue(e.target.value)}
                                                 autoComplete="off"
-                                                className="w-full py-2 pl-9 pr-9 bg-white/[0.08] text-[16px] text-white placeholder-white/40 outline-none rounded-xl font-medium tracking-tight border border-white/12 shadow-[0_2px_12px_rgba(0,0,0,0.25)] focus:border-white/30 transition-all"
+                                                className="w-full py-2 pl-9 pr-9 bg-white/[0.08] text-[16px] text-white placeholder-white/60 outline-none rounded-xl font-medium tracking-tight border border-white/12 shadow-[0_2px_12px_rgba(0,0,0,0.25)] focus:border-white/30 transition-all"
                                             />
                                             {searchValue && (
                                                 <button
@@ -362,7 +374,7 @@ export default function SearchTrigger({
                                             handleClose();
                                         }}
                                         aria-label="Cancelar búsqueda"
-                                        className="px-2 py-1 text-[15px] font-medium text-white/70 hover:text-white active:scale-95 active:text-white/40 transition-all tracking-tight shrink-0 cursor-pointer"
+                                        className="px-2 py-1 text-[15px] font-medium text-white/70 hover:text-white active:scale-95 active:text-white/60 transition-all tracking-tight shrink-0 cursor-pointer"
                                     >
                                         Cancelar
                                     </button>
@@ -377,7 +389,8 @@ export default function SearchTrigger({
                                         matchedClub={matchedClub}
                                         searchMeta={searchMeta}
                                         quickChips={quickChips}
-                                        activeIndex={-1}
+                                        listId={listId}
+                                        activeId={activeId}
                                         recentSearches={recentSearches}
                                         trendingSuggestions={trendingSuggestions}
                                         topClubs={topClubs}

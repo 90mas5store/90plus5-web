@@ -63,23 +63,39 @@ export function formatLeadTime({ leadTimeWeeks: { min, max } }: OrderPolicy): st
 /** Porcentaje que queda por pagar después del anticipo. */
 export const balancePercent = ({ depositPercent }: OrderPolicy) => 100 - depositPercent;
 
-/** Anticipo de un total, redondeado a centavos. */
-export function calcDeposit(total: number, { depositPercent }: OrderPolicy): number {
-    return Math.round(total * depositPercent) / 100;
+/** Anticipo de un monto de productos, redondeado a centavos. */
+export function calcDeposit(products: number, { depositPercent }: OrderPolicy): number {
+    return Math.round(products * depositPercent) / 100;
 }
 
 /**
- * Anticipo de un pedido ya creado cuyo total cambió: conserva el porcentaje que
+ * Montos de un pedido. Única cuenta para ficha, carrito, checkout y servidor:
+ * el anticipo sale de los productos (con descuento) y el envío se paga con el saldo.
+ */
+export function quoteOrder(
+    { subtotal, discount = 0, shipping }: { subtotal: number; discount?: number; shipping: number },
+    policy: OrderPolicy
+): { total: number; deposit: number } {
+    const products = Math.max(0, subtotal - discount);
+    return {
+        total: Math.round((products + shipping) * 100) / 100,
+        // Si un descuento cubre todos los productos, lo único por pagar es el envío
+        deposit: products > 0 ? calcDeposit(products, policy) : shipping,
+    };
+}
+
+/**
+ * Anticipo de un pedido ya creado cuyos productos cambiaron de precio: conserva el porcentaje que
  * se le prometió al cliente, aunque el admin haya cambiado la regla después.
  */
 export function recalcDeposit(
-    newTotal: number,
-    previous: { total: number; deposit: number },
+    newProducts: number,
+    previous: { products: number; deposit: number },
     policy: OrderPolicy
 ): number {
-    const ratio = previous.total > 0 ? previous.deposit / previous.total : 0;
-    if (ratio <= 0 || ratio >= 1) return calcDeposit(newTotal, policy);
-    return Math.round(newTotal * ratio * 100) / 100;
+    const ratio = previous.products > 0 ? previous.deposit / previous.products : 0;
+    if (ratio <= 0 || ratio >= 1) return calcDeposit(newProducts, policy);
+    return Math.round(newProducts * ratio * 100) / 100;
 }
 
 export function isFreeShipping(department: string, municipality: string, policy: OrderPolicy): boolean {
@@ -99,7 +115,7 @@ export function formatFreeZones({ freeShippingZones }: OrderPolicy): string | nu
 
 /** Qué hace la tienda, para quién y qué consigue el cliente. Única fuente de esta frase. */
 export function buildValueProposition(policy: OrderPolicy): string {
-    return `Camisetas de fútbol por encargo para todo ${SITE_CONFIG.country}: elige equipo, versión, talla y dorsal, y recíbela en ${formatLeadTime(policy)}.`;
+    return `Camisetas de fútbol por encargo para todo ${SITE_CONFIG.country}: elegí equipo, versión, talla y dorsal, y recibila en ${formatLeadTime(policy)}.`;
 }
 
 /** Variables que el admin puede usar en sus textos, para no reescribirlos al cambiar una regla. */

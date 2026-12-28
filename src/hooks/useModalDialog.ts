@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 const FOCUSABLE =
-    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    'a[href], iframe, button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Comportamiento de un panel modal: enfoca el panel al abrir, encierra el Tab,

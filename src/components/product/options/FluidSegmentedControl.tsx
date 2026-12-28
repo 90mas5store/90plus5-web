@@ -224,7 +224,7 @@ export default function FluidSegmentedControl<T extends string = string>({
     const paddingClass = isVertical
         ? 'py-2.5 px-3 text-xs'
         : size === 'sm'
-        ? 'py-1.5 px-2.5 text-[10.5px]'
+        ? 'py-1.5 px-2.5 text-xs'
         : 'py-2.5 px-3 text-xs';
 
     return (

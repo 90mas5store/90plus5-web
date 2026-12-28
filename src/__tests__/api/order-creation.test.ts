@@ -134,6 +134,11 @@ afterEach(() => {
 });
 
 describe.each(routes)('Creación de pedido: %s', (_name, post) => {
+    it('cobra el anticipo sobre los productos y deja el envío para el final', async () => {
+        await post(order());
+        expect(db.rpc.mock.calls[0][1].p_order).toMatchObject({ subtotal: 1000, total_amount: 1140, deposit_amount: 500 });
+    });
+
     it('registra el precio de la base de datos, no el del cliente', async () => {
         await post(order([line({ quantity: 2, unit_price: 1 })]));
         expect(db.rpc).toHaveBeenCalledTimes(1);
@@ -145,7 +150,7 @@ describe.each(routes)('Creación de pedido: %s', (_name, post) => {
     it("no crea el pedido si el cupón ya no vale", async () => {
         const res = await post({ ...order(), discount_code: "NOEXISTE" });
         expect(res.status).toBe(400);
-        expect((await res.json()).error).toContain("Quita el cupón");
+        expect((await res.json()).error).toContain("Quitá el cupón");
         expect(db.rpc).not.toHaveBeenCalled();
         expect(tokenize).not.toHaveBeenCalled();
     });

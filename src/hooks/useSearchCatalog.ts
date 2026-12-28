@@ -18,7 +18,7 @@ import {
     QuickSearchChipConfig,
     SearchSettingsConfig,
 } from '@/lib/search/searchSettingsTypes';
-import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
+import { buildCatalogHref, leagueHref } from '@/lib/seo/catalogRoutes';
 
 // Caché a nivel de módulo para que los resultados sigan instantáneos entre montajes de SearchBar
 let globalCatalog: Product[] | null = null;
@@ -226,7 +226,7 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
                 title: l.nombre,
                 subtitle: 'Liga',
                 image: l.imagen,
-                href: buildCatalogHref({ liga: l.slug }),
+                href: leagueHref(l, categories),
             });
         });
 
@@ -285,7 +285,7 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
             matchedClub: output.matchedClub,
             searchMeta: output.meta,
         };
-    }, [value, enableLiveResults, searchIndex, catalog, liveMatches]);
+    }, [value, enableLiveResults, searchIndex, catalog, categories, liveMatches]);
 
     return {
         catalog,

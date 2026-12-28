@@ -1,9 +1,10 @@
 import * as Sentry from "@sentry/nextjs";
+import { getConsentLevel } from "@/lib/privacy/consent";
 
 let hasConsentForReplay = false;
 try {
     if (typeof window !== "undefined") {
-        hasConsentForReplay = window.localStorage.getItem("90plus5_cookie_consent") === "all";
+        hasConsentForReplay = getConsentLevel() === "all";
     }
 } catch (error) {
     // Ignore localStorage access errors

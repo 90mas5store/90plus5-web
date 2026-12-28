@@ -320,6 +320,15 @@ describe('Unified Algorithmic Search Engine (Propuesta B)', () => {
         expect(searchCatalog(index, 'parissaintgermain').products[0]?.product.id).toBe('p-psg');
     });
 
+    it('las palabras genéricas no cuentan como coincidencia', () => {
+        const withWord = searchCatalog(index, 'camisa nedved');
+        expect(withWord.products).toHaveLength(searchCatalog(index, 'nedved').products.length);
+    });
+
+    it('entiende los apodos de la selección de Honduras', () => {
+        expect(searchCatalog(index, 'la bicolor').products[0]?.product.equipo).toMatch(/Honduras/);
+    });
+
     it('resuelve sinónimos administrables de atributos ("America dama", "America away", "Honduras kids")', () => {
         const damaRes = searchCatalog(index, 'America dama');
         expect(damaRes.meta.matchQuality).toBe('exact');
@@ -333,5 +342,31 @@ describe('Unified Algorithmic Search Engine (Propuesta B)', () => {
         const kidsRes = searchCatalog(index, 'Honduras kids');
         expect(kidsRes.meta.matchQuality).toBe('exact');
         expect(kidsRes.products[0]?.product.id).toBe('p-honduras-ninos');
+    });
+
+    describe('colores', () => {
+        const withColor = products.map((p) =>
+            p.id === 'p-motagua' ? { ...p, color_name: 'Negro / Azul' } : p
+        );
+        const run = (list: Product[], query: string) =>
+            searchCatalog(
+                buildSearchIndex({ products: list, categories, leagues, players: [], aliases: DEFAULT_SEARCH_SETTINGS.aliases }),
+                query
+            );
+
+        it.each(['camisa negra', 'motagua negra', 'motagua black', 'azules'])('«%s» encuentra el modelo de ese color', (query) => {
+            expect(run(withColor, query).products[0]?.product.id).toBe('p-motagua');
+        });
+
+        it('sin el color cargado muestra el equipo pedido y no adivina otra palabra', () => {
+            const output = run(products, 'motagua negra');
+            expect(output.products.every(({ product }) => product.equipo === 'Motagua')).toBe(true);
+            expect(output.meta).toMatchObject({
+                matchQuality: 'partial',
+                unmatchedCatalogTokens: ['negra'],
+                correctedTerms: [],
+                suggestedAlternative: null,
+            });
+        });
     });
 });

@@ -5,28 +5,31 @@ import Image from 'next/image';
 import { Loader2, Save } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import type { ProductDetailsSettings } from '@/lib/config/productDetails';
+import { COLOR_PRESETS, MAX_COLOR_NAME } from '@/lib/config/colors';
 import { MAX_DESCRIPTION, MAX_NAME, MAX_TEXTS_PER_SAVE } from '@/lib/config/productTexts';
 import { findForbiddenClaim, suggestProductName } from '@/lib/products/kitNames';
 import ProductDetailsForm from './ProductDetailsForm';
-import { CARD, INPUT, PRIMARY, SECONDARY } from './surfaces';
+import { CARD, INPUT, PRIMARY, SECONDARY } from '@/components/admin/surfaces';
 
 interface ProductText {
     id: string;
     slug: string | null;
     name: string;
     description: string;
+    color: string;
     season: string | null;
     image: string | null;
     owner: string;
     isShoe: boolean;
 }
-type Draft = Pick<ProductText, 'name' | 'description'>;
-type Filter = 'missing' | 'names' | 'all';
+type Draft = Pick<ProductText, 'name' | 'description' | 'color'>;
+type Filter = 'missing' | 'color' | 'names' | 'all';
 
 const PAGE = 15;
 
 const FILTERS: { id: Filter; label: string; matches: (p: ProductText) => boolean }[] = [
     { id: 'missing', label: 'Sin descripción', matches: (p) => !p.description.trim() },
+    { id: 'color', label: 'Sin color', matches: (p) => !p.color.trim() },
     { id: 'names', label: 'Nombre por revisar', matches: (p) => suggestProductName(p.name, p) !== null },
     { id: 'all', label: 'Todos', matches: () => true },
 ];
@@ -56,7 +59,12 @@ export default function ProductTextsTab() {
     const current = (product: ProductText): Draft => drafts[product.id] ?? product;
     const changed = products.filter((p) => {
         const draft = drafts[p.id];
-        return draft && (draft.name.trim() !== p.name || draft.description.trim() !== p.description.trim());
+        return (
+            draft &&
+            (draft.name.trim() !== p.name ||
+                draft.description.trim() !== p.description.trim() ||
+                draft.color.trim() !== p.color.trim())
+        );
     });
     const identity = (p: ProductText) => `${p.owner}|${current(p).name.trim()}|${p.season ?? ''}`.toLowerCase();
     const repeated = new Map<string, number>();
@@ -79,8 +87,8 @@ export default function ProductTextsTab() {
     const shown = products.filter(FILTERS.find(({ id }) => id === filter)!.matches);
     const edit = (product: ProductText, patch: Partial<Draft>) =>
         setDrafts((prev) => {
-            const { name, description } = prev[product.id] ?? product;
-            return { ...prev, [product.id]: { name, description, ...patch } };
+            const { name, description, color } = prev[product.id] ?? product;
+            return { ...prev, [product.id]: { name, description, color, ...patch } };
         });
 
     const batch = changed.slice(0, MAX_TEXTS_PER_SAVE);
@@ -100,7 +108,14 @@ export default function ProductTextsTab() {
 
             setProducts((prev) =>
                 prev.map((p) =>
-                    saved.has(p.id) ? { ...p, name: current(p).name.trim(), description: current(p).description.trim() } : p
+                    saved.has(p.id)
+                        ? {
+                              ...p,
+                              name: current(p).name.trim(),
+                              description: current(p).description.trim(),
+                              color: current(p).color.trim(),
+                          }
+                        : p
                 )
             );
             setDrafts((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !saved.has(id))));
@@ -130,10 +145,10 @@ export default function ProductTextsTab() {
             <section className={CARD}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.06] mb-4">
                     <div>
-                        <h2 className="text-base font-extrabold text-white">Nombre y descripción de cada producto</h2>
+                        <h2 className="text-base font-extrabold text-white">Nombre, color y descripción de cada producto</h2>
                         <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                            Primero salen los que más se venden y se ven. Escribí lo propio de cada uno: colores, detalles o
-                            historia. Cambiar el nombre no cambia su enlace.
+                            Primero salen los que más se venden y se ven. El color hace que aparezcan al buscar «camisa
+                            negra»; si tiene dos, escribí «Blanco / Rojo». Cambiar el nombre no cambia su enlace.
                         </p>
                     </div>
                     {saveButton}
@@ -159,6 +174,12 @@ export default function ProductTextsTab() {
                         </button>
                     ))}
                 </div>
+
+                <datalist id="product-colors">
+                    {COLOR_PRESETS.map(({ name }) => (
+                        <option key={name} value={name} />
+                    ))}
+                </datalist>
 
                 {shown.length === 0 ? (
                     <p className="py-10 text-center text-sm text-neutral-400">No queda ninguno por revisar.</p>
@@ -201,6 +222,15 @@ export default function ProductTextsTab() {
                                                 </button>
                                             )}
                                         </div>
+                                        <input
+                                            aria-label={`Color de ${label}`}
+                                            list="product-colors"
+                                            maxLength={MAX_COLOR_NAME}
+                                            placeholder="Color principal"
+                                            value={draft.color}
+                                            onChange={(e) => edit(product, { color: e.target.value })}
+                                            className={`${INPUT} sm:max-w-xs`}
+                                        />
                                         <textarea
                                             aria-label={`Descripción de ${label}`}
                                             rows={3}

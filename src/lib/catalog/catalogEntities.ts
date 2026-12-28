@@ -314,17 +314,17 @@ function buildEntityFaqs(entity: CatalogEntity, stats: EntityStats, policy: Orde
         },
         {
             question: `¿Dónde comprar ${subject} en ${SITE_CONFIG.country}?`,
-            answer: `En ${SITE_CONFIG.name}, tienda en línea de ${SITE_CONFIG.location}. Pides desde la web o por WhatsApp y enviamos a los 18 departamentos; en Tegucigalpa coordinamos la entrega contigo.`,
+            answer: `En ${SITE_CONFIG.name}, tienda en línea de ${SITE_CONFIG.location}. Pedís desde la web o por WhatsApp y enviamos a los 18 departamentos; en Tegucigalpa coordinamos la entrega con vos.`,
         },
         {
             question: '¿Cuánto tarda en llegar mi pedido?',
-            answer: `Trabajamos bajo pedido: llega a ${SITE_CONFIG.country} en ${formatLeadTime(policy)} desde que confirmas el anticipo.`,
+            answer: `Trabajamos bajo pedido: llega a ${SITE_CONFIG.country} en ${formatLeadTime(policy)} desde que confirmás el anticipo.`,
         },
     ];
     if (isJerseyPage && stats.allowsPersonalization) {
         faqs.push({
             question: `¿Puedo ponerle nombre y número a la camisa de ${entity.name}?`,
-            answer: 'Sí, en los modelos que lo permiten eliges nombre, número y parches al hacer el pedido.',
+            answer: 'Sí, en los modelos que lo permiten elegís nombre, número y parches al hacer el pedido.',
         });
     }
     return faqs;
@@ -364,10 +364,10 @@ export async function getCatalogSeoContent(entity: CatalogEntity): Promise<Catal
 
     // 2. Cómo se compra (bajo pedido + tiempos + personalización)
     const personalization = stats.allowsPersonalization && !entity.isShoe
-        ? ' Puedes personalizarla con nombre, número y parches.'
+        ? ' Podés personalizarla con nombre, número y parches.'
         : '';
     paragraphs.push(
-        `Trabajamos bajo pedido desde ${SITE_CONFIG.location}: haces tu pedido, lo confirmamos contigo y llega en ${formatLeadTime(policy)}.${personalization}`
+        `Trabajamos bajo pedido desde ${SITE_CONFIG.location}: hacés tu pedido, lo confirmamos con vos y llega en ${formatLeadTime(policy)}.${personalization}`
     );
 
     // 3. Tallas y envío

@@ -5,6 +5,7 @@ import { SearchResult } from '@/types/search';
 
 interface ProductResultItemProps {
     item: SearchResult;
+    optionId: string;
     isActive: boolean;
     query: string;
     onSelect: () => void;
@@ -12,6 +13,7 @@ interface ProductResultItemProps {
 
 export default function ProductResultItem({
     item,
+    optionId,
     isActive,
     query,
     onSelect,
@@ -19,7 +21,10 @@ export default function ProductResultItem({
     return (
         <button
             type="button"
-            data-search-item
+            role="option"
+            id={optionId}
+            aria-selected={isActive}
+            tabIndex={-1}
             onMouseDown={(e) => e.stopPropagation()}
             onClick={onSelect}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 active:scale-[0.985] text-left group cursor-pointer ${
@@ -31,7 +36,7 @@ export default function ProductResultItem({
             <div className="w-11 h-14 rounded-lg overflow-hidden shrink-0 border border-white/10 bg-neutral-900 flex items-center justify-center p-0.5">
                 <ProductImage
                     src={item.image || ''}
-                    alt={item.title}
+                    alt=""
                     width={44}
                     height={56}
                     className="w-full h-full object-cover rounded-md group-hover:scale-105 transition-transform duration-300"
@@ -45,17 +50,17 @@ export default function ProductResultItem({
 
                     {/* ⚡ Matchday Live Badge */}
                     {item.isLive && (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-primary text-white animate-pulse shadow-[0_0_8px_rgba(229,9,20,0.6)]">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-primary text-white animate-pulse shadow-[0_0_8px_rgba(229,9,20,0.6)]">
                             EN VIVO {item.liveScore} {item.liveMinute}
                         </span>
                     )}
                     {item.isUpcoming && (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-600/30 text-blue-300 border border-blue-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-600/30 text-blue-300 border border-blue-500/30">
                             JUEGA HOY
                         </span>
                     )}
                 </div>
-                <p className="text-[11px] text-gray-400 truncate uppercase tracking-wider mt-0.5">
+                <p className="text-xs text-gray-400 truncate uppercase tracking-wider mt-0.5">
                     <SearchHighlight
                         text={item.subtitle || ''}
                         query={query}
@@ -66,9 +71,6 @@ export default function ProductResultItem({
                 <div className="shrink-0 text-right">
                     <span className="text-sm font-black text-white group-hover:text-primary transition-colors">
                         L {item.price.toLocaleString('es-HN')}
-                    </span>
-                    <span className="block text-[10px] text-emerald-400 font-semibold">
-                        Disponible
                     </span>
                 </div>
             )}

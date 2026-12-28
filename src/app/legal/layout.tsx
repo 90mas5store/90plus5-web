@@ -13,7 +13,10 @@ export default function LegalLayout({
     children: React.ReactNode;
 }) {
     return (
-        <div className="min-h-dvh bg-[#07080a] text-white pt-24 pb-20 px-4 sm:px-6 md:px-8 font-satoshi relative overflow-hidden">
+        <div
+            style={{ paddingTop: 'calc(var(--header-height, 4.5rem) + 1.5rem)' }}
+            className="min-h-dvh bg-[#07080a] text-white pb-20 px-4 sm:px-6 md:px-8 font-satoshi relative overflow-hidden"
+        >
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[560px] h-[320px] bg-primary/[0.04] blur-[140px] -z-10 pointer-events-none" />
 
             <div className="max-w-3xl mx-auto relative">
@@ -31,8 +34,9 @@ export default function LegalLayout({
                         [&_p]:text-sm sm:[&_p]:text-[15px] [&_p]:text-neutral-300 [&_p]:leading-relaxed [&_p]:mb-3.5
                         [&_ul]:my-3.5 [&_ul]:pl-5 [&_ul]:space-y-2.5 [&_ul]:list-disc [&_ul]:marker:text-primary/80
                         [&_li]:text-sm sm:[&_li]:text-[15px] [&_li]:text-neutral-300 [&_li]:leading-relaxed [&_li]:pl-1
+                        [&_section_ol]:my-3.5 [&_section_ol]:pl-5 [&_section_ol]:space-y-2.5 [&_section_ol]:list-decimal [&_section_ol]:marker:text-white [&_section_ol]:marker:font-bold
                         [&_strong]:text-white [&_strong]:font-bold
-                        [&_a]:text-white [&_a]:underline [&_a]:decoration-white/30 [&_a]:underline-offset-4 hover:[&_a]:decoration-white
+                        [&_a:not(.no-underline)]:text-white [&_a:not(.no-underline)]:underline [&_a]:decoration-white/30 [&_a]:underline-offset-4 hover:[&_a]:decoration-white
                     "
                 >
                     {children}

@@ -1,47 +1,76 @@
-import Link from "next/link";
-import { AlertCircle, Home } from "lucide-react";
-import { buttonClass } from "@/lib/ui/button";
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { MessageCircle, Search } from 'lucide-react';
+import { getSearchSettings } from '@/lib/search/searchSettings';
+import { CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes';
+import { getWhatsappLink } from '@/lib/whatsapp';
+import { buttonClass } from '@/lib/ui/button';
 
-export default function NotFound() {
+export const metadata: Metadata = { title: 'Página no encontrada', robots: { index: false } };
+
+/** Qué hacer cuando el enlace no existe: buscar, ir a lo más pedido o preguntar. */
+export default async function NotFound() {
+    const { quickChips } = await getSearchSettings();
+    const suggestions = quickChips.filter((chip) => chip.active);
+
     return (
-        <div className="min-h-dvh bg-[#0a0a0a] text-white flex flex-col items-center justify-center p-4 relative overflow-hidden">
-            {/* 🔴 Background Effects */}
-            <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-primary/10 blur-[120px] -z-10 animate-pulse" />
-            <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-blue-600/10 blur-[120px] -z-10" />
+        <div
+            className="min-h-dvh bg-[#07080a] text-white px-4 pb-20"
+            style={{ paddingTop: 'calc(var(--header-height, 4.5rem) + 3rem)' }}
+        >
+            <div className="max-w-xl mx-auto">
+                <p className="text-sm font-bold text-neutral-400">Error 404</p>
+                <h1 className="mt-1 text-2xl sm:text-3xl font-black tracking-tight">Esta página no existe</h1>
+                <p className="mt-2 text-sm sm:text-base text-neutral-300">
+                    El enlace cambió o el modelo ya no está publicado. Buscalo por equipo o jugador:
+                </p>
 
-            <div className="text-center space-y-6 max-w-lg mx-auto z-10">
-                <div className="relative inline-block">
-                    <h1 className="text-[150px] font-black leading-none text-transparent bg-clip-text bg-gradient-to-b from-white/10 to-transparent select-none">
-                        404
-                    </h1>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        <AlertCircle className="w-24 h-24 text-primary drop-shadow-[0_0_30px_rgba(229,9,20,0.5)]" />
-                    </div>
-                </div>
+                <form action={CATALOG_BASE_PATH} role="search" className="mt-6 flex gap-2">
+                    <input
+                        type="search"
+                        name="query"
+                        required
+                        minLength={2}
+                        aria-label="Buscar en la tienda"
+                        placeholder="Equipo, jugador o liga"
+                        className="min-w-0 flex-1 bg-black/40 border border-white/15 rounded-xl px-3.5 py-3 text-base text-white placeholder:text-neutral-400 focus:border-white/40"
+                    />
+                    <button type="submit" className={buttonClass('primary')}>
+                        <Search className="w-4 h-4" aria-hidden="true" />
+                        Buscar
+                    </button>
+                </form>
 
-                <div className="space-y-4">
-                    <h2 className="text-3xl font-black uppercase tracking-tight">
-                        Fuera de Juego
-                    </h2>
-                    <p className="text-gray-400 text-lg leading-relaxed">
-                        Parece que la página que buscas ha sido sancionada o no existe en nuestro campo de juego.
-                    </p>
-                </div>
+                {suggestions.length > 0 && (
+                    <nav aria-labelledby="mas-buscado" className="mt-8">
+                        <h2 id="mas-buscado" className="text-base font-extrabold">Lo más buscado</h2>
+                        <ul className="mt-2 divide-y divide-white/[0.06]">
+                            {suggestions.map(({ id, label, query, href }) => (
+                                <li key={id}>
+                                    <Link
+                                        href={href || `${CATALOG_BASE_PATH}?query=${encodeURIComponent(query)}`}
+                                        className="block py-3 text-sm text-neutral-300 hover:text-white"
+                                    >
+                                        {label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+                )}
 
-                <div className="pt-8">
-                    <Link
-                        href="/"
-                        className={buttonClass('primary')}
+                <div className="mt-8 flex flex-wrap gap-3">
+                    <a
+                        href={getWhatsappLink({ message: 'Hola, no encontré una página en la tienda y busco este modelo: ' })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonClass('secondary')}
                     >
-                        <Home className="w-5 h-5" />
-                        Volver al Inicio
-                    </Link>
+                        <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                        Preguntar por WhatsApp
+                    </a>
+                    <Link href={CATALOG_BASE_PATH} className={buttonClass('secondary')}>Ver todo el catálogo</Link>
                 </div>
-            </div>
-
-            {/* ⚽ Footer decoration */}
-            <div className="absolute bottom-8 text-[10px] font-bold text-white/20 uppercase tracking-[0.2em]">
-                90+5 Store
             </div>
         </div>
     );

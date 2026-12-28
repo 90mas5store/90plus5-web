@@ -1,67 +1,116 @@
-import { Metadata } from "next";
-import { buildMetadata } from "@/lib/seo/buildMetadata";
-import { EXCHANGE_POLICY, formatLegalDate } from "@/lib/config/site";
-import { formatFreeZones, formatLeadTime } from "@/lib/config/orderPolicy";
-import { getOrderPolicy } from "@/lib/orderPolicySettings";
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import WhatsAppLink from '@/components/help/WhatsAppLink';
+import LegalContact from '@/components/legal/LegalContact';
+import LegalDocument from '@/components/legal/LegalDocument';
+import { formatFreeZones, formatLeadTime } from '@/lib/config/orderPolicy';
+import { INFO_ROUTES } from '@/lib/config/routes';
+import { EXCHANGE_POLICY, SERVICE_TIMES, SITE_CONFIG } from '@/lib/config/site';
+import { getStoreIdentity } from '@/lib/helpSettings';
+import { getOrderPolicy } from '@/lib/orderPolicySettings';
+import { buildMetadata } from '@/lib/seo/buildMetadata';
+
+// Plazos y tarifas salen del admin
+export const revalidate = 3600;
 
 export const metadata: Metadata = buildMetadata({
-  title: "Envíos y devoluciones",
-  description: "Información de envíos a todo Honduras: costos, tiempos de entrega y política de devoluciones de 90+5 Store.",
-  path: "/legal/envios",
+    title: 'Envíos, cambios y devoluciones',
+    description: `Costos y tiempos de envío a todo ${SITE_CONFIG.country}, y los pasos para pedir un cambio de talla o reportar un defecto en ${SITE_CONFIG.name}.`,
+    path: INFO_ROUTES.shipping,
 });
 
 export default async function EnviosPage() {
-    const policy = await getOrderPolicy();
+    const [policy, identity] = await Promise.all([getOrderPolicy(), getStoreIdentity()]);
     const freeZones = formatFreeZones(policy);
+    const { sizeChangeDays, defectReportHours } = EXCHANGE_POLICY;
 
     return (
-        <article>
-            <h1>Envíos y Devoluciones</h1>
-            <p className="!text-neutral-500 !text-xs !mb-0">Última actualización: {formatLegalDate()}</p>
-
-            <h2>1. Cobertura de Envíos</h2>
-            <p>
-                Realizamos envíos a <strong>todo el territorio nacional de Honduras</strong> (los 18 departamentos). Trabajamos con servicios confiables de mensajería nacional para garantizar que tu pedido llegue a tiempo, con seguimiento y en perfectas condiciones.
-            </p>
-
-            <h2>2. Modalidad Bajo Pedido y Tiempos de Entrega</h2>
-            <p>
-                En <strong>90+5 Store</strong> no disponemos de tienda física ni manejamos stock para venta inmediata. Operamos de manera 100% digital y principalmente <strong>bajo pedido (por encargo)</strong>. Este modelo nos permite ofrecerte cualquier camiseta del mundo, versión jugador o aficionado, talla exacta y personalización sin las limitaciones de inventario físico de las tiendas convencionales.
-            </p>
-            <ul>
-                <li>
-                    <strong>Tiempo de Importación / Llegada:</strong> Los pedidos bajo encargo tardan de <strong>{formatLeadTime(policy)}</strong> en llegar a Honduras una vez confirmado el anticipo del {policy.depositPercent}%.
-                </li>
-                {freeZones && <li>
-                    <strong>{freeZones}:</strong> Una vez recibido el pedido en el país, la entrega es <strong>Gratis</strong> vía entregas locales coordinadas en puntos convenidos o a domicilio.
-                </li>}
-                <li>
-                    <strong>Resto del país (Nacional):</strong> Envíos a San Pedro Sula, La Ceiba, Choluteca, Comayagua y los 18 departamentos mediante envío nacional con tarifa plana de <strong>L. {policy.shippingCost}</strong>. El tiempo de tránsito nacional es de 1 a 3 días hábiles una vez despachado.
-                </li>
-            </ul>
-
-            <h2>3. Rastreo de Pedido</h2>
-            <p>
-                Una vez que tu pedido llega a Honduras y es despachado, recibirás la confirmación y número de guía de tu envío. Puedes rastrear el estado de tu paquete en cualquier momento directamente en nuestra sección de <a href="/rastreo" className="text-[#E50914] no-underline hover:underline">Rastreo de Pedido</a>.
-            </p>
-
-            <h2>4. Política de Cambios</h2>
-            <p>
-                Queremos que estés feliz con tu fichaje.
-            </p>
-            <ul>
-                <li>
-                    <strong>Productos sin personalizar:</strong> Tienes {EXCHANGE_POLICY.sizeChangeDays} días calendario después de recibir el producto para solicitar un cambio de talla. La prenda debe estar nueva, sin uso, con etiquetas y en su empaque original. El cliente cubre los gastos de envío de retorno y reenvío.
-                </li>
-                <li>
-                    <strong>Productos personalizados:</strong> Las camisetas con nombre o número personalizado (ya sea de jugador o propio) <strong>NO tienen cambio ni devolución</strong>, salvo defecto de fábrica comprobado, ya que son productos creados exclusivamente para ti.
-                </li>
-            </ul>
-
-            <h2>5. Productos Defectuosos y Reembolsos</h2>
-            <p>
-                Si recibes un producto con defecto de fábrica (roturas, manchas, estampado dañado), contáctanos inmediatamente (máximo {EXCHANGE_POLICY.defectReportHours} horas tras recibirlo) con fotos del problema. Si procede la garantía, cubriremos los costos de reposición y envío. En caso de no contar con reposición disponible, tramitaremos el reembolso al mismo método de pago utilizado.
-            </p>
-        </article>
+        <LegalDocument
+            title="Envíos, cambios y devoluciones"
+            summary={[
+                <>Tu pedido llega a {SITE_CONFIG.country} en <strong>{formatLeadTime(policy)}</strong> desde que confirmamos el anticipo.</>,
+                <>El envío nacional cuesta <strong>L {policy.shippingCost}</strong>{freeZones && <>; en {freeZones} la entrega es gratis</>}.</>,
+                <>Tenés <strong>{sizeChangeDays} días</strong> para cambiar la talla si la prenda no lleva nombre ni número.</>,
+                <>Un defecto de fábrica se reporta dentro de las <strong>{defectReportHours} horas</strong> y lo cubrimos nosotros.</>,
+            ]}
+            sections={[
+                {
+                    id: 'tiempos',
+                    title: 'Tiempos de entrega',
+                    content: (
+                        <>
+                            <p>
+                                Trabajamos por encargo: no tenemos tienda física ni prendas para entrega inmediata. El tiempo
+                                total es la llegada al país más la entrega.
+                            </p>
+                            <ul>
+                                <li><strong>Llegada a {SITE_CONFIG.country}:</strong> {formatLeadTime(policy)} desde que confirmamos el anticipo del {policy.depositPercent}%. Es un estimado.</li>
+                                <li><strong>Envío nacional:</strong> {SERVICE_TIMES.nationalTransit} una vez despachado.</li>
+                            </ul>
+                        </>
+                    ),
+                },
+                {
+                    id: 'costos',
+                    title: 'Cobertura y costo',
+                    content: (
+                        <ul>
+                            {freeZones && <li><strong>{freeZones}:</strong> entrega gratis, en un punto convenido o a domicilio.</li>}
+                            <li><strong>{freeZones ? 'Resto del país' : 'Todo el país'}:</strong> tarifa única de L {policy.shippingCost} por mensajería, a los 18 departamentos.</li>
+                        </ul>
+                    ),
+                },
+                {
+                    id: 'rastreo',
+                    title: 'Seguimiento',
+                    content: (
+                        <p>
+                            Podés ver la etapa de tu pedido y tu saldo en <Link href={INFO_ROUTES.tracking}>Rastreo</Link> con tu
+                            código. Al despacharlo te damos el número de guía.
+                        </p>
+                    ),
+                },
+                {
+                    id: 'cambios',
+                    title: 'Cómo cambiar la talla',
+                    content: (
+                        <>
+                            <p>
+                                Aplica a prendas sin nombre ni número, nuevas, sin uso, con etiquetas y con su empaque. Los envíos
+                                de ida y vuelta corren por tu cuenta.
+                            </p>
+                            <ol>
+                                <li>Escribinos dentro de los {sizeChangeDays} días calendario después de recibirla, con tu código de pedido y la talla que necesitás.</li>
+                                <li>Te confirmamos si procede, adónde enviarla y cuándo llegaría la nueva.</li>
+                                <li>Nos la enviás y revisamos que esté en buen estado.</li>
+                                <li>Te enviamos la nueva talla.</li>
+                            </ol>
+                            <WhatsAppLink message="¡Hola! Quiero cambiar la talla de mi pedido. Mi código es: ">Pedir un cambio</WhatsAppLink>
+                            <p className="mt-4">
+                                Las prendas <strong>con nombre o número no se cambian ni se devuelven</strong>, porque se hacen solo
+                                para vos. La excepción es un defecto de fábrica.
+                            </p>
+                        </>
+                    ),
+                },
+                {
+                    id: 'defectos',
+                    title: 'Cómo reportar un defecto',
+                    content: (
+                        <>
+                            <p>Son defectos de fábrica las roturas, manchas o estampados dañados con los que llega la prenda.</p>
+                            <ol>
+                                <li>Escribinos dentro de las {defectReportHours} horas después de recibirla, con tu código de pedido y fotos del problema.</li>
+                                <li>Revisamos las fotos y te decimos si procede la garantía.</li>
+                                <li>Si procede, cubrimos la reposición y su envío.</li>
+                                <li>Si no hay reposición disponible, te devolvemos el dinero por el mismo medio con que pagaste.</li>
+                            </ol>
+                            <WhatsAppLink message="¡Hola! Mi pedido llegó con un defecto. Mi código es: ">Reportar un defecto</WhatsAppLink>
+                        </>
+                    ),
+                },
+                { id: 'contacto', title: 'Quién responde', content: <LegalContact identity={identity} /> },
+            ]}
+        />
     );
 }

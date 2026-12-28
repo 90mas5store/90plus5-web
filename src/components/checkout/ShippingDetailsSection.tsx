@@ -135,10 +135,10 @@ export default function ShippingDetailsSection({
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                 {/* Departamento */}
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
+                                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
                                         <span>Departamento *</span>
                                         {errores.departamento && (
-                                            <span className="text-rose-400 text-[11px] font-semibold flex items-center gap-1 normal-case tracking-normal">
+                                            <span className="text-rose-400 text-xs font-semibold flex items-center gap-1 normal-case tracking-normal">
                                                 <AlertCircle className="w-3 h-3" /> Requerido
                                             </span>
                                         )}
@@ -156,7 +156,7 @@ export default function ShippingDetailsSection({
                                             }`}
                                         >
                                             <option value="" className="bg-[#121318] text-zinc-400">
-                                                Selecciona...
+                                                Seleccioná...
                                             </option>
                                             {uniqueDepartments.map((dep) => (
                                                 <option key={dep} value={dep} className="bg-[#121318] text-white">
@@ -164,20 +164,20 @@ export default function ShippingDetailsSection({
                                                 </option>
                                             ))}
                                         </select>
-                                        <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
+                                        <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
                                     </div>
                                 </div>
 
                                 {/* Municipio */}
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
+                                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
                                         <span>Municipio *</span>
                                         {isFree ? (
-                                            <span className="text-emerald-400 text-[11px] font-bold normal-case tracking-normal">
+                                            <span className="text-emerald-400 text-xs font-bold normal-case tracking-normal">
                                                 Envío gratis
                                             </span>
                                         ) : errores.municipio ? (
-                                            <span className="text-rose-400 text-[11px] font-semibold flex items-center gap-1 normal-case tracking-normal">
+                                            <span className="text-rose-400 text-xs font-semibold flex items-center gap-1 normal-case tracking-normal">
                                                 <AlertCircle className="w-3 h-3" /> Requerido
                                             </span>
                                         ) : null}
@@ -196,7 +196,7 @@ export default function ShippingDetailsSection({
                                             }`}
                                         >
                                             <option value="" className="bg-[#121318] text-zinc-400">
-                                                {formData.departamento ? 'Selecciona...' : 'Elige departamento'}
+                                                {formData.departamento ? 'Seleccioná...' : 'Elegí departamento'}
                                             </option>
                                             {formData.departamento &&
                                                 municipalities.map((mun) => (
@@ -205,16 +205,16 @@ export default function ShippingDetailsSection({
                                                     </option>
                                                 ))}
                                         </select>
-                                        <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
+                                        <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
                                     </div>
                                 </div>
 
                                 {/* Dirección Exacta */}
                                 <div className="space-y-1.5 sm:col-span-2">
-                                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
+                                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
                                         <span>Dirección exacta *</span>
                                         {errores.direccion && (
-                                            <span className="text-rose-400 text-[11px] font-semibold flex items-center gap-1 normal-case tracking-normal">
+                                            <span className="text-rose-400 text-xs font-semibold flex items-center gap-1 normal-case tracking-normal">
                                                 <AlertCircle className="w-3 h-3" /> Requerido
                                             </span>
                                         )}

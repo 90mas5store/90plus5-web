@@ -92,9 +92,10 @@ export default function CategoriesDropdown({
         >
             <motion.button
                 type="button"
+                aria-expanded={isMenuOpen}
                 onClick={() => setMegaMenuPinned(!megaMenuPinned)}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-                className={`relative px-4 lg:px-5 py-2 rounded-full transition-all duration-200 flex items-center gap-2 select-none cursor-pointer ${
+                className={`relative px-3 lg:px-5 py-2 rounded-full transition-all duration-200 flex items-center gap-2 select-none cursor-pointer ${
                     isCategoryActive
                         ? "text-white font-semibold"
                         : isMenuOpen
@@ -211,14 +212,14 @@ export default function CategoriesDropdown({
                             {/* Lado derecho: Tarjeta Editorial sólida y compacta */}
                             <div className="hidden md:flex flex-col justify-between w-[220px] shrink-0 p-4 rounded-2xl bg-gradient-to-br from-red-950/40 via-white/[0.02] to-transparent border border-white/12 relative overflow-hidden group/card">
                                 <div className="relative z-20">
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold text-white uppercase tracking-wider mb-2">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-white uppercase tracking-wider mb-2">
                                         <Sparkles className="w-3 h-3 text-amber-400" />
                                         {currentCategory ? "COLECCIÓN" : seasonSettings.badge}
                                     </span>
                                     <h3 className="font-bold text-white text-sm leading-snug tracking-tight">
                                         {currentCategory ? currentCategory.nombre : seasonSettings.title}
                                     </h3>
-                                    <p className="text-[11px] text-white/70 mt-1 leading-relaxed">
+                                    <p className="text-xs text-white/70 mt-1 leading-relaxed">
                                         {currentCategory
                                             ? `Explorá las camisetas y versiones de ${currentCategory.nombre}.`
                                             : seasonSettings.subtitle}

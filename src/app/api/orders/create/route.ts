@@ -2,7 +2,7 @@ import { formatVersionLabel, isStandardVersion } from '@/lib/products/versionLab
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendOrderConfirmationEmail, sendAdminNewOrderEmail } from '@/lib/email';
-import { calcDeposit, calcShippingCost } from '@/lib/config/orderPolicy';
+import { quoteOrder, calcShippingCost } from '@/lib/config/orderPolicy';
 import { requireOrderPolicy } from '@/lib/orderPolicySettings';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import type { SupabaseRawOrderItem } from '@/lib/types';
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
         const { allowed, retryAfterMs } = await checkRateLimit(`orders:${ip}`, 10, 60 * 60_000);
         if (!allowed) {
             return NextResponse.json(
-                { success: false, error: 'Demasiadas solicitudes. Intenta más tarde.' },
+                { success: false, error: 'Demasiadas solicitudes. Intentá más tarde.' },
                 { status: 429, headers: { 'Retry-After': String(Math.ceil(retryAfterMs / 1000)) } }
             );
         }
@@ -96,16 +96,16 @@ export async function POST(request: NextRequest) {
         if (payload.idempotency_key) {
             const { data: existingOrder } = await supabase
                 .from('orders')
-                .select('id, order_number, total_amount, deposit_amount')
+                .select('id, total_amount, deposit_amount')
                 .eq('idempotency_key', payload.idempotency_key)
                 .maybeSingle();
 
             if (existingOrder) {
-                console.info('🔁 Idempotency hit: Retornando orden ya creada #', existingOrder.order_number);
+                console.info('🔁 Idempotency hit: Retornando orden ya creada #', existingOrder.id);
                 return NextResponse.json({
                     success: true,
                     order_id: existingOrder.id,
-                    order_number: existingOrder.order_number,
+                    order_number: existingOrder.id.slice(0, 8).toUpperCase(),
                     total: existingOrder.total_amount,
                     deposit: existingOrder.deposit_amount,
                     reused: true
@@ -132,9 +132,10 @@ export async function POST(request: NextRequest) {
             payload.shipping_municipality ?? '',
             policy
         );
-        const effectiveSubtotal = calculatedSubtotal - discountAmount;
-        const total_amount = effectiveSubtotal + shippingCost;
-        const deposit_amount = calcDeposit(total_amount, policy);
+        const { total: total_amount, deposit: deposit_amount } = quoteOrder(
+            { subtotal: calculatedSubtotal, discount: discountAmount, shipping: shippingCost },
+            policy
+        );
 
         // 3️⃣ CREAR ORDEN — transacción atómica via RPC PostgreSQL
         const cleanUUID = (id: string | null | undefined) => (!id || id.trim() === '') ? null : id;

@@ -10,6 +10,7 @@ import {
     INITIAL_ORDER_POLICY,
     calcDeposit,
     calcShippingCost,
+    quoteOrder,
     fillPolicyVariables,
     formatFreeZones,
     formatLeadTime,
@@ -18,7 +19,7 @@ import {
 } from '@/lib/config/orderPolicy';
 import { fetchBankAccounts, fetchPaymentMethods } from '@/lib/config/banks.server';
 import { getOrderPolicy, requireOrderPolicy } from '@/lib/orderPolicySettings';
-import { buildStoreFaqs } from '@/lib/config/faqs';
+import { INITIAL_HELP_CENTER, resolveHelpTopics } from '@/lib/config/helpCenter';
 
 const custom = {
     depositPercent: 60,
@@ -42,19 +43,27 @@ describe('reglas del pedido', () => {
         expect(calcShippingCost('Francisco Morazán', 'Distrito Central', INITIAL_ORDER_POLICY)).toBe(0);
     });
 
+    it('el anticipo no cobra el envío ni lo descontado', () => {
+        expect(quoteOrder({ subtotal: 1000, shipping: 140 }, INITIAL_ORDER_POLICY)).toEqual({ total: 1140, deposit: 500 });
+        expect(quoteOrder({ subtotal: 1000, discount: 100, shipping: 140 }, INITIAL_ORDER_POLICY)).toEqual({ total: 1040, deposit: 450 });
+        expect(quoteOrder({ subtotal: 1000, discount: 1000, shipping: 140 }, INITIAL_ORDER_POLICY)).toEqual({ total: 140, deposit: 140 });
+    });
+
     it('un pedido existente conserva el porcentaje acordado', () => {
-        expect(recalcDeposit(2000, { total: 1000, deposit: 500 }, custom)).toBe(1000);
-        expect(recalcDeposit(2000, { total: 1000, deposit: 0 }, custom)).toBe(1200);
+        expect(recalcDeposit(2000, { products: 1000, deposit: 500 }, custom)).toBe(1000);
+        expect(recalcDeposit(2000, { products: 1000, deposit: 0 }, custom)).toBe(1200);
     });
 
     it('los textos siguen a las reglas', () => {
         expect(fillPolicyVariables('{anticipo} hoy, {saldo} al recibir, en {plazo}. Cierres: {dias_cierre} {otro}', custom)).toBe(
             '60% hoy, 40% al recibir, en 2 a 4 semanas. Cierres: 10 y 20 {otro}'
         );
-        const faqs = JSON.stringify(buildStoreFaqs({ cardEnabled: false, banks: [] }, custom));
+        const faqs = JSON.stringify(
+            resolveHelpTopics(INITIAL_HELP_CENTER, { payment: { cardEnabled: false, banks: [] }, policy: custom })
+        );
         expect(faqs).toContain('San Pedro Sula');
-        expect(faqs).toContain('L. 95');
-        expect(faqs).not.toMatch(/50%|L\. 140/);
+        expect(faqs).toContain('L 95');
+        expect(faqs).not.toMatch(/50%|L 140/);
         expect(formatFreeZones({ ...custom, freeShippingZones: [] })).toBeNull();
         expect(formatLeadTime({ ...custom, leadTimeWeeks: { min: 1, max: 1 } })).toBe('1 semana');
     });

@@ -62,6 +62,7 @@ export async function generateStaticParams(): Promise<{ slug: string }[]> {
         .from('products')
         .select('slug')
         .eq('active', true)
+        .is('deleted_at', null)
         .eq('featured', true)
         .order('created_at', { ascending: false })
         .limit(30);
@@ -119,6 +120,7 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
         `)
         .in('slug', candidates)
         .eq('active', true)
+        .is('deleted_at', null)
         .limit(1);
 
     if (fullQuery.error) {
@@ -134,6 +136,7 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
             `)
             .in('slug', candidates)
             .eq('active', true)
+            .is('deleted_at', null)
             .limit(1);
 
         productRow =
@@ -166,6 +169,7 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
             .select('id, slug, name, image_url, color_name, color_hex, sort_order, created_at')
             .eq('model_group', modelGroup.trim())
             .eq('active', true)
+            .is('deleted_at', null)
             .order('sort_order', { ascending: true })
             .order('created_at', { ascending: true });
 
@@ -280,7 +284,9 @@ function buildProductTrail(product: SupabaseProduct, league: LeagueRef | null, i
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const data = await getProduct(params.slug);
 
-    if (!data || 'redirect' in data) return { title: 'Producto no encontrado' };
+    // Aquí, antes de enviar la página, para que el 404 y la redirección sean reales
+    if (!data) notFound();
+    if ('redirect' in data) redirect(data.redirect);
 
     const seoName = buildProductSeoName(data);
     const title = `${seoName} ${SEO.geoSuffix}`;

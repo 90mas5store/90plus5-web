@@ -49,6 +49,7 @@ export const DEFAULT_SEARCH_SETTINGS: SearchSettingsConfig = {
         { id: 'real-espana', targetTeam: 'Real España', aliases: ['aurinegros', 'maquina'], active: true },
         { id: 'marathon', targetTeam: 'Marathón', aliases: ['monstruo', 'verdolagas'], active: true },
         { id: 'al-nassr', targetTeam: 'Al Nassr', aliases: ['cr7'], active: true },
+        { id: 'honduras', targetTeam: 'Honduras', aliases: ['bicolor', 'catrachos', 'catracha'], active: true },
         { id: 'inter-miami', targetTeam: 'Inter Miami', aliases: ['garzas'], active: true },
     ],
     synonyms: [
@@ -59,9 +60,9 @@ export const DEFAULT_SEARCH_SETTINGS: SearchSettingsConfig = {
     ],
     quickChips: [
         { id: 'top-sellers', label: 'Más Vendidas', query: 'más vendidas', href: '/catalogo?orden=top_sellers', active: true },
-        { id: 'retro', label: 'Edición Retro', query: 'retro', href: '/categorias/retro', active: true },
+        { id: 'retro', label: 'Edición Retro', query: 'retro', href: '/categorias/streetwear-retro', active: true },
         { id: 'champions', label: 'Champions League', query: 'champions', href: '/ligas/champions-league', active: true },
         { id: 'manga-larga', label: 'Manga Larga', query: 'manga larga', href: '/catalogo?query=manga%20larga', active: true },
-        { id: 'ninos', label: 'Niños', query: 'niños', href: '/categorias/ninos', active: true },
+        { id: 'femenina', label: 'Femenina', query: 'femenina', href: '/categorias/femenina', active: true },
     ],
 };

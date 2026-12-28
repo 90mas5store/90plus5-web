@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { motion } from "@/lib/motion";
-import { useConsentLevel } from "@/components/CookieConsent";
+import { useConsentLevel } from "@/hooks/useConsentLevel";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { BUSINESS_LOGIC } from "@/lib/constants";
 import { hidesFloatingHelp } from "@/lib/navigation/purchaseFlow";

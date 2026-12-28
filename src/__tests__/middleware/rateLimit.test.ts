@@ -44,7 +44,7 @@ describe("Middleware - Rate Limiting", () => {
 
         const json = await blockedRes.json();
         expect(json.success).toBe(false);
-        expect(json.error).toContain("Has realizado demasiadas solicitudes");
+        expect(json.error).toContain("Hiciste muchas consultas");
     });
 
     it("permite peticiones OPTIONS (CORS preflight) sin consumir rate limit", async () => {

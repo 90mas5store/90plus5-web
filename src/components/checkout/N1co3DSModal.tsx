@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from '@/lib/motion';
+import { useModalDialog } from '@/hooks/useModalDialog';
 import { Loader2, ShieldCheck, X } from 'lucide-react';
 
 interface N1co3DSModalProps {
@@ -25,6 +26,10 @@ export default function N1co3DSModal({
 }: N1co3DSModalProps) {
     const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
     const handledRef = useRef(false);
+    // Mientras se confirma el cobro no se puede cancelar, tampoco con Escape
+    const dialogRef = useModalDialog<HTMLDivElement>(isOpen && Boolean(authenticationUrl), () => {
+        if (!isFinalizing) onCancel();
+    });
     const iframeLoaded = Boolean(isOpen && authenticationUrl && loadedUrl === authenticationUrl);
 
     useEffect(() => {
@@ -93,14 +98,19 @@ export default function N1co3DSModal({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+                    className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
                 >
                     <motion.div
+                        ref={dialogRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="payment-3ds-title"
+                        tabIndex={-1}
                         initial={{ opacity: 0, scale: 0.96, y: 12 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.96, y: 12 }}
                         transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-                        className="relative w-full max-w-lg rounded-2xl bg-[#0d0e12] border border-white/10 shadow-2xl overflow-hidden flex flex-col"
+                        className="relative w-full max-w-lg rounded-2xl bg-[#0d0e12] border border-white/10 shadow-2xl overflow-hidden flex flex-col outline-none"
                     >
                         {/* Specular top highlight */}
                         <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
@@ -112,11 +122,11 @@ export default function N1co3DSModal({
                                     <ShieldCheck className="w-4 h-4" />
                                 </div>
                                 <div>
-                                    <h3 className="text-sm font-black uppercase tracking-tight text-white">
+                                    <h3 id="payment-3ds-title" className="text-sm font-black uppercase tracking-tight text-white">
                                         Verificación 3D Secure
                                     </h3>
                                     <p className="text-xs text-zinc-400">
-                                        Confirma la operación con tu banco emisor
+                                        Confirmá la operación con tu banco emisor
                                     </p>
                                 </div>
                             </div>

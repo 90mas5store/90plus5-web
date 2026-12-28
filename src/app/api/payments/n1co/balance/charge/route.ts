@@ -28,7 +28,7 @@ const MIN_INSTALLMENT_HNL = 50;
 
 function validateCardInput(card: unknown): { valid: true; data: N1coCardInput } | { valid: false; error: string } {
     if (!card || typeof card !== 'object') {
-        return { valid: false, error: 'Ingresa los datos de tu tarjeta.' };
+        return { valid: false, error: 'Ingresá los datos de tu tarjeta.' };
     }
     const c = card as Record<string, unknown>;
     const number = typeof c.number === 'string' ? c.number.replace(/\D/g, '') : '';
@@ -41,7 +41,7 @@ function validateCardInput(card: unknown): { valid: true; data: N1coCardInput } 
         return { valid: false, error: 'Número de tarjeta inválido.' };
     }
     if (cardHolder.length < 3) {
-        return { valid: false, error: 'Ingresa el nombre del titular de la tarjeta.' };
+        return { valid: false, error: 'Ingresá el nombre del titular de la tarjeta.' };
     }
     const monthNum = parseInt(expirationMonth, 10);
     if (!Number.isFinite(monthNum) || monthNum < 1 || monthNum > 12) {
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
         const { allowed } = await checkRateLimit(`n1co-balance-charge:${ip}`, 15, 60_000);
         if (!allowed) {
             return NextResponse.json(
-                { success: false, error: 'Demasiadas solicitudes. Intenta en un momento.' },
+                { success: false, error: 'Demasiadas solicitudes. Intentá en un momento.' },
                 { status: 429 }
             );
         }
@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
         const minAllowed = Math.min(MIN_INSTALLMENT_HNL, remainingBalance);
 
         if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) {
-            return NextResponse.json({ success: false, error: 'Ingresa un monto válido para abonar.' }, { status: 400 });
+            return NextResponse.json({ success: false, error: 'Ingresá un monto válido para abonar.' }, { status: 400 });
         }
 
         if (requestedAmount < minAllowed - 0.01) {
@@ -285,7 +285,7 @@ export async function POST(req: NextRequest) {
             chargeResponse.error?.detail ||
             chargeResponse.error?.message ||
             chargeResponse.message ||
-            'El cobro fue rechazado por el banco emisor. Intenta con otra tarjeta.';
+            'El cobro fue rechazado por el banco emisor. Intentá con otra tarjeta.';
 
         await markN1coBalancePaymentFailed(supabase, paymentId, failureMessage);
 

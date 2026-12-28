@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { readAllRows } from '@/lib/supabase/readAllRows';
 import { getAnalyticsDateRange, isCancelledStatus } from '@/lib/analytics/range';
 import { aggregateEvents, normalizeProductKey, type RawAnalyticsEvent } from '@/lib/analytics/eventsAggregator';
 import { isAutomatedAnalyticsEvent } from '@/lib/analytics/exclusion';
@@ -15,6 +16,15 @@ import {
 export const dynamic = 'force-dynamic';
 
 const MAX_EVENTS_LIMIT = 25000;
+
+/** Todos los eventos del rango; si la tabla falla, el resto del resumen sigue mostrándose. */
+async function readEvents<T>(page: Parameters<typeof readAllRows<T>>[0]) {
+    try {
+        return { data: await readAllRows<T>(page, MAX_EVENTS_LIMIT), error: null };
+    } catch (error) {
+        return { data: null, error: error as Error & { code?: string } };
+    }
+}
 
 export async function GET(request: NextRequest) {
     try {
@@ -45,13 +55,16 @@ export async function GET(request: NextRequest) {
         const endIso = endDate.toISOString();
 
         const [eventsRes, ordersRes, prevEventsRes, prevOrdersRes, catalogProdsRes] = await Promise.all([
-            adminDb
-                .from('analytics_events')
-                .select('*')
-                .gte('created_at', startIso)
-                .lte('created_at', endIso)
-                .order('created_at', { ascending: false })
-                .limit(MAX_EVENTS_LIMIT),
+            readEvents<RawAnalyticsEvent>((from, to) =>
+                adminDb
+                    .from('analytics_events')
+                    .select('*')
+                    .gte('created_at', startIso)
+                    .lte('created_at', endIso)
+                    .order('created_at', { ascending: false })
+                    .order('id')
+                    .range(from, to)
+            ),
             adminDb
                 .from('orders')
                 .select(`
@@ -80,12 +93,16 @@ export async function GET(request: NextRequest) {
                 .gte('created_at', startIso)
                 .lte('created_at', endIso),
             prevStartDate && prevEndDate
-                ? adminDb
-                    .from('analytics_events')
-                    .select('event_type, session_id, path, referrer, device, country, city, metadata, created_at')
-                    .gte('created_at', prevStartDate.toISOString())
-                    .lte('created_at', prevEndDate.toISOString())
-                    .limit(MAX_EVENTS_LIMIT)
+                ? readEvents<Partial<RawAnalyticsEvent>>((from, to) =>
+                    adminDb
+                        .from('analytics_events')
+                        .select('event_type, session_id, path, referrer, device, country, city, metadata, created_at')
+                        .gte('created_at', prevStartDate.toISOString())
+                        .lte('created_at', prevEndDate.toISOString())
+                        .order('created_at')
+                        .order('id')
+                        .range(from, to)
+                )
                 : Promise.resolve({ data: null, error: null }),
             prevStartDate && prevEndDate
                 ? adminDb
@@ -111,7 +128,7 @@ export async function GET(request: NextRequest) {
             console.warn('[admin/analytics/stats] orders query warning:', ordersRes.error.message);
         }
 
-        const rawEvents = (eventsRes.data || []) as RawAnalyticsEvent[];
+        const rawEvents = eventsRes.data || [];
         const events = rawEvents.filter((ev) => !isAutomatedAnalyticsEvent(ev));
         const orders = (ordersRes.data || []) as RawAnalyticsOrder[];
 
@@ -181,7 +198,7 @@ export async function GET(request: NextRequest) {
 
         let previousBaseline: PreviousPeriodBaseline | null = null;
         if (prevStartDate && prevEndDate) {
-            const prevEvents = (prevEventsRes.data || []) as Partial<RawAnalyticsEvent>[];
+            const prevEvents = prevEventsRes.data || [];
             const prevOrders = (prevOrdersRes.data || []) as { status?: string | null; total_amount?: number | null }[];
 
             const prevVisitors = new Set<string>();

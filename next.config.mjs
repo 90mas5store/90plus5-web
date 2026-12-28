@@ -96,11 +96,15 @@ const nextConfig = {
   },
 
   async redirects() {
-    return Object.entries(legacySlugs.producto).map(([oldSlug, newSlug]) => ({
-      source: `/producto/${oldSlug}`,
-      destination: `/producto/${newSlug}`,
-      statusCode: 301,
-    }));
+    return [
+      // Contacto y preguntas frecuentes compartían /conectar; ahora son /contacto y /ayuda
+      { source: '/conectar', destination: '/contacto', statusCode: 301 },
+      ...Object.entries(legacySlugs.producto).map(([oldSlug, newSlug]) => ({
+        source: `/producto/${oldSlug}`,
+        destination: `/producto/${newSlug}`,
+        statusCode: 301,
+      })),
+    ];
   },
 
   /**

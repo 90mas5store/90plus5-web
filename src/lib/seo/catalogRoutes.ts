@@ -31,8 +31,11 @@ export const CATALOG_ROUTE_PREFIX: Record<CatalogPrimaryKey, string> = {
 export const CATALOG_BASE_PATH = '/catalogo';
 
 /** Filtros secundarios, en el orden en que se escriben en la query string. */
-const SECONDARY_KEYS = ['query', 'temporada', 'genero', 'precio', 'talla', 'version', 'orden'] as const;
+const SECONDARY_KEYS = ['query', 'temporada', 'genero', 'precio', 'talla', 'version', 'orden', 'pagina'] as const;
 type SecondaryKey = (typeof SECONDARY_KEYS)[number];
+
+/** Valores que son el punto de partida: no se escriben en la URL. */
+const DEFAULT_SECONDARY: Partial<Record<SecondaryKey, string>> = { orden: 'relevance', pagina: '1' };
 
 export type CatalogUrlValues = Partial<Record<CatalogPrimaryKey | SecondaryKey, string | null | undefined>>;
 
@@ -49,6 +52,7 @@ export const CATALOG_PARAM_ALIASES: Record<CatalogPrimaryKey | SecondaryKey, str
     talla: ['talla', 'size'],
     version: ['version'],
     orden: ['orden', 'sortBy', 'sort'],
+    pagina: ['pagina', 'page'],
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -112,6 +116,11 @@ export function entityMatches(entity: SluggedEntity, value: string | null | unde
     if (entitySlug && entitySlug === normVal) return true;
     const nameSlug = slugifyName(entity.name);
     return Boolean(nameSlug && nameSlug === normVal);
+}
+
+/** Página pedida en la URL (1 si falta o no es un número válido). */
+export function catalogPage(values: CatalogUrlValues): number {
+    return /^[1-9]\d{0,3}$/.test(values.pagina ?? '') ? Number(values.pagina) : 1;
 }
 
 /** Lee los valores del catálogo desde URLSearchParams (acepta alias). */
@@ -190,6 +199,15 @@ export function leaguePathFor(leagueSlug: string, categorySlug?: string | null):
         : catalogPathFor('liga', cleanLeague);
 }
 
+/** Enlace directo a una liga, sin pasar por la redirección de /ligas/{liga}. */
+export function leagueHref(
+    league: { slug?: string | null; category_id?: string | null },
+    categories: readonly { id: string; slug?: string | null }[]
+): string {
+    const category = categories.find((c) => c.id === league.category_id);
+    return buildCatalogHref({ liga: league.slug, categoria: category?.slug });
+}
+
 /**
  * Ruta de un equipo:
  *   categoría + liga → /categorias/futbol/premier-league/liverpool
@@ -266,7 +284,7 @@ export function buildCatalogHref(values: CatalogUrlValues): string {
     }
     for (const key of SECONDARY_KEYS) {
         const v = values[key];
-        if (v && !(key === 'orden' && v === 'relevance')) params.set(key, v);
+        if (v && v !== DEFAULT_SECONDARY[key]) params.set(key, v);
     }
 
     const qs = params.toString();

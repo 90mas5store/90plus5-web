@@ -455,7 +455,7 @@ export const sendPaymentReceivedEmail = async ({
     : "¡Abono Confirmado!";
 
   const introMessage = isFullyPaid
-    ? `Recibimos tu pago de <strong>L ${amountPaid.toLocaleString("es-HN")}</strong>. Tu pedido queda <strong>100% saldado</strong> y no necesitas realizar ningún pago adicional.`
+    ? `Recibimos tu pago de <strong>L ${amountPaid.toLocaleString("es-HN")}</strong>. Tu pedido queda <strong>100% saldado</strong> y no necesitás realizar ningún pago adicional.`
     : `Recibimos tu abono de <strong>L ${amountPaid.toLocaleString("es-HN")}</strong>. Ya quedó acreditado correctamente a tu pedido.`;
 
   const htmlContent = `

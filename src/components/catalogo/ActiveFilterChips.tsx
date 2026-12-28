@@ -1,8 +1,9 @@
 'use client';
 
 import { Filter, X, RotateCcw } from 'lucide-react';
-import { CatalogFilters } from './CatalogFilterPanel';
-import { PRICE_LABEL_MAP, SORT_LABEL_MAP } from '@/constants/catalogo';
+import { CatalogFilters } from '@/lib/catalog/filters';
+import { priceRangeLabel } from '@/lib/catalog/priceRanges';
+import { SORT_LABEL_MAP } from '@/constants/catalogo';
 import { convertShoeSizeLabel } from '@/lib/utils/shoeSizes';
 
 interface ActiveFilterChipsProps {
@@ -69,7 +70,7 @@ export default function ActiveFilterChips({
     return (
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 mt-3 mb-2">
             <div className="relative flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
-                <div className="flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-white/40 shrink-0 mr-1">
+                <div className="flex items-center gap-1 text-xs font-black uppercase tracking-wider text-white/60 shrink-0 mr-1">
                     <Filter className="w-3 h-3 text-primary" />
                     <span>Filtros activos:</span>
                 </div>
@@ -141,7 +142,7 @@ export default function ActiveFilterChips({
 
                 {filters.priceRange && (
                     <span className={chipClass}>
-                        <span>{PRICE_LABEL_MAP[filters.priceRange] || filters.priceRange}</span>
+                        <span>{priceRangeLabel(filters.priceRange)}</span>
                         <button onClick={onRemovePrice} className={closeBtnClass} title="Eliminar precio">
                             <X className="w-2.5 h-2.5" />
                         </button>

@@ -77,7 +77,7 @@ export default function CartDrawer() {
 
                         {items.length === 0 ? (
                             <div className="flex-1 flex flex-col justify-center items-center px-6 text-center">
-                                <ShoppingBag className="w-10 h-10 text-neutral-500 mb-4" aria-hidden="true" />
+                                <ShoppingBag className="w-10 h-10 text-neutral-400 mb-4" aria-hidden="true" />
                                 <p className="text-lg font-bold text-white">Tu carrito está vacío</p>
                                 <p className="mt-1 text-sm text-neutral-400 max-w-[260px]">
                                     Entrá al catálogo y elegí equipo, versión y talla.
