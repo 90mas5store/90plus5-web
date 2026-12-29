@@ -99,7 +99,7 @@ export const SEO = {
  * Única fuente para las 3 páginas legales; se muestra formateada ("diciembre de 2026").
  */
 export const LEGAL = {
-  lastUpdated: "2026-12-27",
+  lastUpdated: "2026-12-29",
 } as const;
 
 export function formatLegalDate(isoDate: string = LEGAL.lastUpdated): string {

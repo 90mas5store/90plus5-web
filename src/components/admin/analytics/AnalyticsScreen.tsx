@@ -10,6 +10,7 @@ import AnalyticsLiveFeedCard from './AnalyticsLiveFeedCard';
 import AnalyticsMonthlyCard from './AnalyticsMonthlyCard';
 import AnalyticsToolbar from './AnalyticsToolbar';
 import AnalyticsTrafficTrendCard from './AnalyticsTrafficTrendCard';
+import AnalyticsVisitsCard from './AnalyticsVisitsCard';
 import { PlacesReport, SourcesReport } from './AudienceCards';
 import { ChoicesReport, SearchesReport, ShirtsReport } from './CatalogCards';
 import GoogleSearchView from './google/GoogleSearchView';
@@ -25,6 +26,7 @@ function StoreReport({ analytics }: { analytics: ReturnType<typeof useAnalyticsD
     if (activeView === 'overview') {
         return (
             <>
+                <AnalyticsVisitsCard range={range} />
                 <AnalyticsKpiGrid data={data} loading={loading} />
                 <AnalyticsTrafficTrendCard viewsTrend={data.viewsTrend} hourlyData={data.hourlyDistribution} loading={loading} />
                 <AnalyticsFunnelCard funnel={data.conversionFunnel} loading={loading} />
