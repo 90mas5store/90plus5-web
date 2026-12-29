@@ -1,3 +1,5 @@
+import { WHATSAPP_SOURCE } from '@/lib/config/share';
+
 export interface SharePayload {
     title: string;
     message: string;
@@ -6,11 +8,18 @@ export interface SharePayload {
 
 export type ShareChannel = 'copy' | 'whatsapp' | 'email';
 
+/** El mismo enlace, con la marca del lugar donde se comparte. */
+export function withSource(url: string, source: string): string {
+    const marked = new URL(url);
+    marked.searchParams.set('utm_source', source);
+    return marked.toString();
+}
+
 const composeText = ({ message, url }: SharePayload) => `${message}\n${url}`;
 
 /** Sin número de destino: WhatsApp deja elegir a qué contacto enviarlo. */
 export function buildWhatsAppShareUrl(payload: SharePayload): string {
-    return `https://api.whatsapp.com/send?text=${encodeURIComponent(composeText(payload))}`;
+    return `https://api.whatsapp.com/send?text=${encodeURIComponent(composeText({ ...payload, url: withSource(payload.url, WHATSAPP_SOURCE) }))}`;
 }
 
 export function buildEmailShareUrl(payload: SharePayload): string {

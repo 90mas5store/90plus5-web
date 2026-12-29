@@ -5,7 +5,14 @@ import { Check, Copy } from 'lucide-react';
 import { TEXT_BUTTON } from '@/components/admin/ui/styles';
 import useToastMessage from '@/hooks/useToastMessage';
 
-export default function CopyButton({ text, label = 'Copiar' }: { text: string; label?: string }) {
+interface CopyButtonProps {
+    text: string;
+    label?: string;
+    /** Cuando hay varios iguales en la pantalla: dice qué copia cada uno. */
+    accessibleLabel?: string;
+}
+
+export default function CopyButton({ text, label = 'Copiar', accessibleLabel }: CopyButtonProps) {
     const toast = useToastMessage();
     const [copied, setCopied] = useState(false);
 
@@ -20,7 +27,7 @@ export default function CopyButton({ text, label = 'Copiar' }: { text: string; l
     };
 
     return (
-        <button type="button" onClick={copy} className={TEXT_BUTTON}>
+        <button type="button" onClick={copy} aria-label={copied ? undefined : accessibleLabel} className={TEXT_BUTTON}>
             {copied ? <Check aria-hidden className="h-4 w-4 text-white" /> : <Copy aria-hidden className="h-4 w-4" />}
             {copied ? 'Copiado' : label}
         </button>

@@ -4,6 +4,8 @@ import type { CatalogView } from './catalogView';
 /** Un producto en la lista del panel. */
 export interface CatalogProduct {
     id: string;
+    /** Su dirección en la tienda; null si todavía no tiene. */
+    slug: string | null;
     name: string;
     image: string | null;
     /** El más bajo entre sus versiones a la venta. */
