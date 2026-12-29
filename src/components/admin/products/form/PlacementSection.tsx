@@ -1,0 +1,82 @@
+import { INPUT } from '@/components/admin/surfaces';
+import { productPath } from '@/lib/config/routes';
+import { sanitizeSlugPart } from '@/lib/utils/slug';
+import type { FeaturedProduct } from '../productAdminService';
+import type { ProductForm } from '../useProductForm';
+import Field from './Field';
+import FormSection from './FormSection';
+import Switch from './Switch';
+import { TEXT_BUTTON } from './styles';
+
+const CONTROL = `${INPUT} min-h-11 !text-base sm:!text-sm`;
+
+function nameOf({ name, teams }: FeaturedProduct): string {
+    const team = Array.isArray(teams) ? teams[0] : teams;
+    return team ? `${team.name} · ${name}` : name;
+}
+
+/** Lo que casi nunca se toca: su lugar en la portada y su dirección en la tienda. */
+export default function PlacementSection({ form }: { form: ProductForm }) {
+    const { slug, setFields } = form;
+    const { formData } = form.draft;
+    const occupant = form.catalogs.featuredProducts.find((p) => p.id !== form.productId && p.sort_order === Number(formData.sort_order));
+
+    const slugHint = slug.slugChecking
+        ? 'Revisando si está libre…'
+        : slug.slugIsUnique === false
+          ? 'Ya lo usa otro producto: al guardar se le agrega un número.'
+          : 'Si lo cambiás, los enlaces que ya compartiste dejan de funcionar.';
+
+    return (
+        <FormSection
+            title="Portada y enlace"
+            summary={formData.featured ? `Destacado · puesto ${Number(formData.sort_order) + 1}` : 'No sale en destacados'}
+            collapsed
+        >
+            <div className="space-y-4">
+                <Switch
+                    label="Destacado en la portada"
+                    checked={formData.featured}
+                    onChange={(featured) => setFields({ featured })}
+                />
+                {formData.featured && (
+                    <Field label="Puesto" hint={occupant && `Hoy está ahí «${nameOf(occupant)}»: al guardar, ese y los que siguen bajan un puesto.`}>
+                        {(id) => (
+                            <input
+                                id={id}
+                                inputMode="numeric"
+                                value={Number(formData.sort_order) + 1 || ''}
+                                onChange={(event) => setFields({ sort_order: Math.max(0, (Number(event.target.value.replace(/\D/g, '')) || 1) - 1) })}
+                                className={CONTROL}
+                            />
+                        )}
+                    </Field>
+                )}
+                <Field label="Enlace en la tienda" hint={form.productId || slug.slugIsUnique === false ? slugHint : 'Se arma solo con el equipo y el nombre.'}>
+                    {(id) => (
+                        <input
+                            id={id}
+                            type="text"
+                            autoCapitalize="none"
+                            value={formData.slug}
+                            onChange={(event) => {
+                                slug.setIsAutoSlug(false);
+                                // Se deja un guion al final mientras se escribe la palabra siguiente
+                                const dash = /[a-z0-9][^a-z0-9]+$/i.test(event.target.value) ? '-' : '';
+                                setFields({ slug: sanitizeSlugPart(event.target.value) + dash });
+                            }}
+                            onBlur={() => setFields({ slug: sanitizeSlugPart(formData.slug) })}
+                            className={`${CONTROL} font-mono`}
+                        />
+                    )}
+                </Field>
+                {formData.slug && <p className="break-all text-xs text-neutral-500">{productPath(formData.slug)}</p>}
+                {!slug.isAutoSlug && (
+                    <button type="button" onClick={() => slug.setIsAutoSlug(true)} className={TEXT_BUTTON}>
+                        Armarlo solo otra vez
+                    </button>
+                )}
+            </div>
+        </FormSection>
+    );
+}

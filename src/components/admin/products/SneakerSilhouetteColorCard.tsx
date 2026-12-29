@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Footprints, Sparkles, Palette, Plus, X, Check } from 'lucide-react';
+import { Sparkles, Palette, Plus, X, Check } from 'lucide-react';
 import { AdminProductFormData, CatalogItem } from '@/types/adminProduct';
 import { COLOR_PRESETS } from '@/lib/config/colors';
 import { sanitizeSlugPart } from '@/lib/utils/slug';
@@ -174,16 +174,13 @@ export default function SneakerSilhouetteColorCard({
     };
 
     return (
-        <div className="md:col-span-2 bg-[#0a0c10]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl sm:rounded-3xl p-4 sm:p-6 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent space-y-5">
+        <div className="md:col-span-2 space-y-5 border-t border-white/[0.06] pt-4">
             {/* Encabezado homologado */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.06]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20 shrink-0">
-                        <Footprints className="w-4 h-4" />
-                    </div>
                     <div>
                         <h3 className="text-sm sm:text-base font-black text-white tracking-tight">
-                            Silueta y Color (Colores Hermanos)
+                            Modelo y color
                         </h3>
                         <p className="text-[11px] text-neutral-400">
                             Agrupá varios colores del mismo modelo y creá cualquier tono personalizado libremente.
@@ -257,7 +254,7 @@ export default function SneakerSilhouetteColorCard({
             </div>
 
             {/* 2. Creador Libre de Color (Nombre + Color Picker Visual + HEX Editable) */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-black/35 border border-white/[0.07] space-y-3.5">
+            <div className="space-y-3.5 border-t border-white/[0.06] pt-4">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-[11px] font-bold text-neutral-300 uppercase tracking-wider flex items-center gap-1.5">
                         <Palette className="w-3.5 h-3.5 text-primary" />

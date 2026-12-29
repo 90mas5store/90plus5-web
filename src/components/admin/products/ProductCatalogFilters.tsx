@@ -1,6 +1,7 @@
 import React from 'react'
 import { Search, SlidersHorizontal, X, LayoutGrid, List as ListIcon } from 'lucide-react'
-import { CatalogItem, FilterStatus } from './useAdminProducts'
+import type { FilterStatus } from '@/lib/products/editor/catalogView'
+import { CatalogItem } from './useAdminProducts'
 
 interface ProductCatalogFiltersProps {
     search: string

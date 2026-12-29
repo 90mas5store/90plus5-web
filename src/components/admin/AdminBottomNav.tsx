@@ -67,7 +67,7 @@ interface SheetLinkItem {
 const MAIN_ITEMS: MainNavItem[] = [
     { label: 'Inicio', href: '/admin', icon: LayoutDashboard },
     { label: 'Pedidos', href: '/admin/orders', icon: Package },
-    { label: 'Productos', href: '/admin/productos', icon: Shirt },
+    { label: 'Productos', href: ADMIN_ROUTES.products, icon: Shirt },
     { label: 'Portada', href: '/admin/escaparate', icon: LayoutTemplate, liveDot: true },
 ];
 

@@ -1,14 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-const { syncFeatured } = vi.hoisted(() => ({ syncFeatured: vi.fn() }));
+const { save } = vi.hoisted(() => ({ save: vi.fn() }));
 vi.mock('@/lib/api', () => ({ clearProductCache: vi.fn() }));
-vi.mock('@/app/admin/actions', () => ({
-    syncFeaturedOrderAction: syncFeatured,
-    deleteProductPermanentlyAction: vi.fn(),
-}));
+vi.mock('@/app/admin/actions', () => ({ deleteProductPermanentlyAction: vi.fn() }));
+vi.mock('@/app/admin/product-actions', () => ({ saveProductAction: save }));
 
-import { duplicateProduct } from '@/components/admin/products/productAdminService';
+import { duplicateProduct, fetchProductForEdit } from '@/components/admin/products/productAdminService';
 
 type Row = Record<string, unknown>;
 
@@ -28,8 +26,8 @@ const PRODUCT: Row = {
     sort_order: 3,
     allows_customization: false,
     product_variants: [
-        { id: 'v1', version: 'Jugador', price: 900, active: true, original_price: 1000, active_original_price: true, product_variant_costs: { cost: 450 } },
-        { id: 'v2', version: 'Aficionado', price: 700, active: false, product_variant_costs: { cost: 300 } },
+        { id: 'v1', version: 'Player', price: 900, active: true, original_price: 1000, active_original_price: true, product_variant_costs: { cost: 450 } },
+        { id: 'v2', version: 'Fan', price: 700, active: false, product_variant_costs: { cost: 0 } },
     ],
     product_leagues: [{ league_id: 'l1' }, { league_id: 'l2' }],
     product_images: [{ id: 'i1', image_url: 'https://x/2.jpg', sort_order: 0 }],
@@ -43,81 +41,72 @@ const READS: Record<string, Row[]> = {
         { variant_id: 'v1', size_id: 's2' },
         { variant_id: 'v2', size_id: 's1' },
     ],
+    order_items: [{ variant_id: 'v2' }],
 };
 
-/** Cliente mínimo: responde lecturas fijas y registra lo que se escribe por tabla. */
+/** Cliente mínimo que responde lecturas fijas. */
 function fakeSupabase(failOn?: string) {
-    const writes: Record<string, Row[]> = {};
     const from = (table: string) => {
-        let result: { data: unknown; error: unknown; count?: number } = {
-            data: table === 'products' ? PRODUCT : READS[table] ?? [],
-            error: null,
-            count: 0,
-        };
-        const write = (payload: Row | Row[]) => {
-            const rows = Array.isArray(payload) ? payload : [payload];
-            (writes[table] ??= []).push(...rows);
-            result = failOn === table
-                ? { data: null, error: new Error(`fallo ${table}`) }
-                : { data: { id: `${table}-${writes[table].length}` }, error: null };
-            return query;
-        };
-        const query: Record<string, unknown> = { insert: write, upsert: write };
-        for (const m of ['select', 'eq', 'neq', 'is', 'in', 'single']) query[m] = () => query;
+        const result = failOn === table ? { data: null, error: new Error(`fallo ${table}`) } : { data: table === 'products' ? PRODUCT : READS[table] ?? [], error: null };
+        const query: Record<string, unknown> = {};
+        for (const m of ['select', 'eq', 'in', 'single']) query[m] = () => query;
         query.then = (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) => Promise.resolve(result).then(ok, ko);
         return query;
     };
-    return { client: { from } as unknown as SupabaseClient, writes };
+    return { from } as unknown as SupabaseClient;
 }
 
+beforeEach(() => {
+    vi.clearAllMocks();
+    save.mockResolvedValue({ success: true, id: 'nuevo', slug: 'equipo-local-copia', hiddenVariants: 0 });
+});
+
 describe('duplicateProduct', () => {
-    beforeEach(() => vi.clearAllMocks());
-
     it('crea una copia inactiva y sin destacar con los mismos datos', async () => {
-        const { client, writes } = fakeSupabase();
-        const res = await duplicateProduct(client, 'p1');
-
-        expect(res).toEqual({ id: 'products-1', slug: 'equipo-local-copia' });
-        expect(writes.products).toEqual([
-            expect.objectContaining({
-                name: 'Local (Copia)',
-                active: false,
-                featured: false,
-                sort_order: 0,
-                team_id: 't1',
-                season: 'S1',
-                allows_customization: false,
-            }),
-        ]);
-        expect(syncFeatured).not.toHaveBeenCalled();
+        expect(await duplicateProduct(fakeSupabase(), 'p1')).toMatchObject({ id: 'nuevo', slug: 'equipo-local-copia' });
+        const input = save.mock.calls[0][0];
+        expect(input.id).toBeNull();
+        expect(input.product).toMatchObject({
+            name: 'Local (Copia)',
+            slug: 'equipo-local-copia',
+            active: false,
+            featured: false,
+            sort_order: 0,
+            team_id: 't1',
+            season: 'S1',
+            allows_customization: false,
+        });
     });
 
     it('copia versiones, costos, tallas, galería, ligas, parches y jugadores', async () => {
-        const { client, writes } = fakeSupabase();
-        await duplicateProduct(client, 'p1');
-
-        // Las versiones se cargan ordenadas por precio
-        expect(writes.product_variants).toEqual([
-            expect.objectContaining({ product_id: 'products-1', version: 'Aficionado', price: 700, active: false }),
-            expect.objectContaining({ version: 'Jugador', price: 900, original_price: 1000, active_original_price: true }),
+        await duplicateProduct(fakeSupabase(), 'p1');
+        const input = save.mock.calls[0][0];
+        // Las versiones se cargan ordenadas por precio y entran como nuevas; un costo en cero es «sin costo»
+        expect(input.variants).toEqual([
+            { id: null, version: 'Fan', price: 700, cost: null, active: false, original_price: 0, active_original_price: false, size_ids: ['s1'] },
+            { id: null, version: 'Player', price: 900, cost: 450, active: true, original_price: 1000, active_original_price: true, size_ids: ['s1', 's2'] },
         ]);
-        expect(writes.product_variant_costs).toEqual([
-            { variant_id: 'product_variants-1', cost: 300 },
-            { variant_id: 'product_variants-2', cost: 450 },
-        ]);
-        expect(writes.variant_sizes.map((s) => [s.variant_id, s.size_id])).toEqual([
-            ['product_variants-1', 's1'],
-            ['product_variants-2', 's1'],
-            ['product_variants-2', 's2'],
-        ]);
-        expect(writes.product_images).toEqual([{ product_id: 'products-1', image_url: 'https://x/2.jpg', sort_order: 0 }]);
-        expect(writes.product_leagues.map((l) => l.league_id)).toEqual(['l1', 'l2']);
-        expect(writes.product_patches).toEqual([{ product_id: 'products-1', patch_id: 'pa1' }]);
-        expect(writes.product_players).toEqual([{ product_id: 'products-1', player_id: 'j1', sort_order: 10 }]);
+        expect(input.images).toEqual(['https://x/2.jpg']);
+        expect(input.league_ids).toEqual(['l1', 'l2']);
+        expect(input.patch_ids).toEqual(['pa1']);
+        expect(input.players).toEqual([{ id: 'j1', sort_order: 10 }]);
     });
 
-    it('avisa si falla una parte en lugar de dar la copia por buena', async () => {
-        const { client } = fakeSupabase('product_variants');
-        await expect(duplicateProduct(client, 'p1')).rejects.toThrow('fallo product_variants');
+    it('avisa si no se pudo guardar en lugar de dar la copia por buena', async () => {
+        save.mockResolvedValue({ success: false, error: 'No se pudo guardar.' });
+        await expect(duplicateProduct(fakeSupabase(), 'p1')).rejects.toThrow('No se pudo guardar.');
+    });
+});
+
+describe('fetchProductForEdit', () => {
+    it('marca las versiones que ya tienen pedidos', async () => {
+        const { variants } = await fetchProductForEdit(fakeSupabase(), 'p1');
+        expect(variants.map((v) => [v.version, v.sold])).toEqual([['Fan', true], ['Player', false]]);
+    });
+
+    it('no abre el producto si le falta una parte: guardarlo la borraría', async () => {
+        for (const table of ['product_patches', 'product_players', 'variant_sizes']) {
+            await expect(fetchProductForEdit(fakeSupabase(table), 'p1')).rejects.toThrow(table);
+        }
     });
 });

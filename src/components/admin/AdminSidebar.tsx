@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ADMIN_ROUTES } from '@/lib/config/routes';
 import { usePathname } from 'next/navigation';
 import {
     LogOut,
@@ -59,7 +60,7 @@ export default function AdminSidebar({ userEmail }: AdminSidebarProps) {
         {
             title: 'Catálogo',
             items: [
-                { label: 'Productos', href: '/admin/productos', icon: Shirt },
+                { label: 'Productos', href: ADMIN_ROUTES.products, icon: Shirt },
                 {
                     label: 'Estructura',
                     href: '/admin/catalogo',

@@ -70,6 +70,8 @@ export interface PendingShirt {
     printName: string;
     printNumber: string;
     image: string | null;
+    /** Null en las ventas escritas a mano, que no salen del catálogo. */
+    productId: string | null;
     modelKey: string;
 }
 
@@ -115,6 +117,7 @@ export function buildPendingShirts(orders: PendingOrderRow[], now: Date = new Da
                     printName: (isPlayer ? player?.name : isCustom ? item.custom_name : null) ?? '',
                     printNumber: String((isPlayer ? player?.number : isCustom ? item.custom_number : null) ?? ''),
                     image: product?.image_url ?? null,
+                    productId: product?.id ?? null,
                     modelKey: `${product?.id ?? item.item_label ?? item.id}|${version}`,
                 };
             });

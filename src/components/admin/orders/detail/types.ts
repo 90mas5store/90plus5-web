@@ -13,6 +13,7 @@ export interface OrderDetailItem {
     custom_name?: string | null;
     custom_number?: string | number | null;
     patch_id?: string | null;
+    product_id?: string | null;
     products?: {
         name?: string | null;
         image_url?: string | null;

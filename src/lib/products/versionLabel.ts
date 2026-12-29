@@ -15,3 +15,6 @@ export function formatVersionLabel(version?: string | null): string {
         .replace(/\bplayer\b/gi, VERSION_NAMES.player)
         .replace(/\bfan\b/gi, VERSION_NAMES.fan);
 }
+
+/** Versiones que admite la base de datos (tipo `Type_Product`), en el orden en que se ofrecen al crear. */
+export const PRODUCT_VERSIONS = ['Fan', 'Player', 'Estandar'] as const;

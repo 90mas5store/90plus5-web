@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { ADMIN_ROUTES } from '@/lib/config/routes';
 import { Layers, Shirt, ArrowRight } from 'lucide-react';
 
 export default function CatalogoHeader() {
@@ -27,7 +28,7 @@ export default function CatalogoHeader() {
             </div>
 
             <Link
-                href="/admin/productos"
+                href={ADMIN_ROUTES.products}
                 className="bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-200 hover:text-white border border-white/[0.08] rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 shadow-xs shrink-0 cursor-pointer"
             >
                 <Shirt className="w-4 h-4 text-primary" />

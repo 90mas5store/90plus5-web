@@ -30,7 +30,8 @@ import {
     Mail,
 } from 'lucide-react';
 import { stageHref } from '@/lib/config/orderStatus';
-import { ADMIN_ROUTES } from '@/lib/config/routes';
+import { ADMIN_ROUTES, editProductPath } from '@/lib/config/routes';
+import { requestLeave } from '@/lib/navigation/leaveGuard';
 import { getStatusColor, getStatusLabel } from '@/components/admin/OrderStatusBadge';
 import { formatDate } from '@/lib/utils';
 import type {
@@ -54,7 +55,7 @@ const STATIC_QUICK_ACTIONS: QuickActionItem[] = [
         id: 'new-product',
         title: 'Crear Nueva Camiseta',
         subtitle: 'Subir nuevo producto, tallas y variantes',
-        href: '/admin/productos/nuevo',
+        href: ADMIN_ROUTES.newProduct,
         category: 'Catálogo',
         icon: Plus,
         keywords: ['nueva', 'crear', 'camiseta', 'producto', 'jersey', 'agregar'],
@@ -340,7 +341,7 @@ export default function AdminCommandPalette() {
             orders.forEach((o) => items.push({ type: 'order', data: o, href: `/admin/orders/${o.id}` }));
         }
         if (activeTab === 'all' || activeTab === 'products') {
-            products.forEach((p) => items.push({ type: 'product', data: p, href: `/admin/productos/editar/${p.id}` }));
+            products.forEach((p) => items.push({ type: 'product', data: p, href: editProductPath(p.id) }));
         }
         if (activeTab === 'all' || activeTab === 'customers') {
             customers.forEach((c) => items.push({ type: 'customer', data: c, href: `/admin/orders?q=${encodeURIComponent(c.phone || c.name)}` }));
@@ -363,7 +364,7 @@ export default function AdminCommandPalette() {
                 if (flatItems[selectedIndex]) {
                     const target = flatItems[selectedIndex];
                     setIsOpen(false);
-                    router.push(target.href);
+                    requestLeave(() => router.push(target.href));
                 }
             }
         },
@@ -682,7 +683,7 @@ export default function AdminCommandPalette() {
                                 {products.map((product) => (
                                     <Link
                                         key={product.id}
-                                        href={`/admin/productos/editar/${product.id}`}
+                                        href={editProductPath(product.id)}
                                         onClick={() => setIsOpen(false)}
                                         className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 transition-all active:scale-[0.98] group"
                                     >

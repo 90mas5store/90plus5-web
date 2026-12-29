@@ -16,7 +16,7 @@ export default function DashboardQuickActions() {
         {
             label: 'Nueva Camiseta',
             sub: 'Al catálogo',
-            href: '/admin/productos/nuevo',
+            href: ADMIN_ROUTES.newProduct,
             icon: Shirt,
         },
         {

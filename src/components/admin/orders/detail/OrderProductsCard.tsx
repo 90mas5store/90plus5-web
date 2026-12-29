@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { Pencil } from 'lucide-react';
+import { editProductPath } from '@/lib/config/routes';
 import { getVariantCost } from '@/lib/catalog/variantCost';
 import { isWaitingShirts } from '@/lib/orders/pendingShirts';
 import { OrderDetailItem, getItemDisplayName, isCancelledOrder } from './types';
@@ -99,7 +101,13 @@ export default function OrderProductsCard({
                             <div className="flex-1 min-w-0 space-y-2">
                                 <div className="space-y-1">
                                     <h3 className="font-extrabold text-white text-sm sm:text-base leading-snug">
-                                        {getItemDisplayName(item)}
+                                        {item.product_id && item.products ? (
+                                            <Link href={editProductPath(item.product_id)} className="hover:underline underline-offset-4">
+                                                {getItemDisplayName(item)}
+                                            </Link>
+                                        ) : (
+                                            getItemDisplayName(item)
+                                        )}
                                     </h3>
 
                                     {/* Ley de proximidad: precio y su control de edición juntos */}

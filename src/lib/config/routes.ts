@@ -15,6 +15,9 @@ export const INFO_ROUTES = {
     measurement: '/legal/privacidad#medicion',
 } as const;
 
+/** Ficha del producto en la tienda. */
+export const productPath = (slug: string) => `/producto/${slug}`;
+
 /** Páginas del panel a las que se llega desde correos, redirecciones y avisos. */
 export const ADMIN_ROUTES = {
     home: '/admin',
@@ -23,8 +26,14 @@ export const ADMIN_ROUTES = {
     verify: '/admin/verificar',
     invitation: '/admin/invitacion',
     updatePassword: '/admin/update-password',
+    products: '/admin/productos',
+    newProduct: '/admin/productos/nuevo',
     /** Camisas pendientes: por pedir, por llegar y en mano. */
     shirts: '/admin/orders?tab=camisas',
     security: '/admin/settings?tab=security',
     activity: '/admin/settings?tab=activity',
 } as const;
+
+export const editProductPath = (id: string) => `${ADMIN_ROUTES.products}/editar/${id}`;
+/** Producto nuevo con los datos de otro, para agregarle un color. */
+export const newColorPath = (id: string) => `${ADMIN_ROUTES.newProduct}?${new URLSearchParams({ cloneColorFrom: id })}`;

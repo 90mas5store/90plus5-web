@@ -15,6 +15,7 @@ import useToastMessage from '@/hooks/useToastMessage';
 import { blobToFile } from '@/lib/image/browserImage';
 import { findPhotoOriginal, savePhotoOriginal } from '@/lib/image/photoOriginal';
 import type { Rect } from '@/lib/images/photoFrame';
+import { PHOTO_ACCEPT, photoFileProblem } from '@/lib/images/photoUploadRules';
 import { uploadToStorage } from '@/lib/images/uploadToStorage';
 import ImageTouchUpModal from './image-editor/ImageTouchUpModal';
 
@@ -26,7 +27,12 @@ interface ImageUploadProps {
     enableBackgroundRemoval?: boolean;
     /** Fotos de producto: al recortar, todas quedan en el mismo lienzo */
     uniformSize?: boolean;
+    /** `side`: foto pequeña con sus botones al lado, para que quepa junto a otros campos. */
+    layout?: 'stack' | 'side';
 }
+
+const SIDE_BUTTON =
+    'flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] hover:bg-white/10 px-3 text-xs sm:text-sm font-semibold text-neutral-200 active:scale-[0.98] transition-all disabled:opacity-50';
 
 export default function ImageUpload({
     value,
@@ -35,6 +41,7 @@ export default function ImageUpload({
     bucket = 'products',
     enableBackgroundRemoval = true,
     uniformSize = false,
+    layout = 'stack',
 }: ImageUploadProps) {
     const [isUploading, setIsUploading] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
@@ -57,8 +64,16 @@ export default function ImageUpload({
     const supabase = supabaseRef.current;
     const toast = useToastMessage();
 
+    // La foto cambió desde afuera: el recorte y el original que se recordaban eran de la anterior
+    const previewRef = useRef(preview);
+    previewRef.current = preview;
     useEffect(() => {
-        setPreview(value || '');
+        const next = value || '';
+        if (next === previewRef.current) return;
+        setPreview(next);
+        setOriginalBackupUrl('');
+        setOriginalPlacement(null);
+        setIsCutout(false);
     }, [value]);
 
     // Subir un archivo al bucket (genera también sus versiones optimizadas)
@@ -67,17 +82,9 @@ export default function ImageUpload({
 
     // Procesar y subir archivo directamente (rápido, sin congelar la UI)
     const processSelectedFile = async (file: File) => {
-        const isSupportedImage =
-            file.type.startsWith('image/') ||
-            /\.(jpe?g|png|webp|avif)$/i.test(file.name);
-
-        if (!isSupportedImage) {
-            toast.error('Formato no soportado. Usa JPG, PNG, WEBP o AVIF');
-            return;
-        }
-
-        if (file.size > 15 * 1024 * 1024) {
-            toast.error('La imagen no debe superar los 15MB');
+        const problem = photoFileProblem(file);
+        if (problem) {
+            toast.error(problem);
             return;
         }
 
@@ -184,15 +191,17 @@ export default function ImageUpload({
         if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
+    const isSide = layout === 'side';
+    const actionsGrid = isSide ? 'grid-cols-1' : 'grid-cols-2';
     const canRestoreOriginal = Boolean(originalBackupUrl && originalBackupUrl !== preview);
 
     return (
-        <div className="w-full space-y-3">
+        <div className={isSide ? 'grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-start gap-4' : 'w-full space-y-3'}>
             {/* Input oculto siempre montado para que "Cambiar" funcione con preview activa */}
             <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/avif"
+                accept={PHOTO_ACCEPT}
                 className="hidden"
                 onChange={handleFileChange}
                 disabled={disabled || isUploading}
@@ -252,7 +261,7 @@ export default function ImageUpload({
                                 href={preview}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="w-8 h-8 rounded-xl bg-black/65 hover:bg-black/85 active:scale-[0.95] text-neutral-300 hover:text-white border border-white/[0.1] backdrop-blur-md flex items-center justify-center transition-all"
+                                className={`w-8 h-8 rounded-xl bg-black/65 hover:bg-black/85 active:scale-[0.95] text-neutral-300 hover:text-white border border-white/[0.1] backdrop-blur-md flex items-center justify-center transition-all ${isSide ? '!hidden' : ''}`}
                                 title="Abrir imagen en nueva pestaña"
                                 aria-label="Abrir imagen en nueva pestaña"
                             >
@@ -317,23 +326,23 @@ export default function ImageUpload({
             {preview && (
                 <div className="space-y-2">
                     {enableBackgroundRemoval && (
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className={`grid ${actionsGrid} gap-2`}>
                             <button
                                 type="button"
                                 onClick={() => void openStudio(true)}
                                 disabled={disabled || isUploading || isOpeningStudio}
-                                className="flex items-center justify-center gap-1.5 bg-white text-black font-extrabold hover:bg-neutral-200 active:scale-[0.98] rounded-xl px-3 py-2.5 text-xs transition-all shadow-sm disabled:opacity-40 cursor-pointer min-w-0"
+                                className={isSide ? SIDE_BUTTON : 'flex items-center justify-center gap-1.5 bg-white text-black font-extrabold hover:bg-neutral-200 active:scale-[0.98] rounded-xl px-3 py-2.5 text-xs transition-all shadow-sm disabled:opacity-40 cursor-pointer min-w-0'}
                                 title="Abrir Estudio IA y recortar fondo automáticamente"
                             >
                                 <Wand2 className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">Quitar Fondo IA</span>
+                                <span className="truncate">{isSide ? 'Quitar fondo' : 'Quitar Fondo IA'}</span>
                             </button>
 
                             <button
                                 type="button"
                                 onClick={() => void openStudio(false)}
                                 disabled={disabled || isUploading || isOpeningStudio}
-                                className="flex items-center justify-center gap-1.5 bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-200 hover:text-white border border-white/[0.08] rounded-xl px-3 py-2.5 text-xs font-bold transition-all disabled:opacity-40 cursor-pointer min-w-0"
+                                className={isSide ? SIDE_BUTTON : 'flex items-center justify-center gap-1.5 bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-200 hover:text-white border border-white/[0.08] rounded-xl px-3 py-2.5 text-xs font-bold transition-all disabled:opacity-40 cursor-pointer min-w-0'}
                                 title="Abrir Estudio IA para retocar con pincel"
                             >
                                 {isOpeningStudio ? (
@@ -348,14 +357,14 @@ export default function ImageUpload({
 
                     <div
                         className={`grid gap-2 ${
-                            canRestoreOriginal ? 'grid-cols-2' : 'grid-cols-1'
+                            canRestoreOriginal ? actionsGrid : 'grid-cols-1'
                         }`}
                     >
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={disabled || isUploading}
-                            className="flex items-center justify-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.08] active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] rounded-xl px-3 py-2 text-xs font-semibold transition-all disabled:opacity-40 cursor-pointer min-w-0"
+                            className={isSide ? SIDE_BUTTON : 'flex items-center justify-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.08] active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] rounded-xl px-3 py-2 text-xs font-semibold transition-all disabled:opacity-40 cursor-pointer min-w-0'}
                         >
                             <Upload className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">Cambiar</span>
@@ -366,7 +375,7 @@ export default function ImageUpload({
                                 type="button"
                                 onClick={handleRestoreOriginal}
                                 disabled={disabled || isUploading}
-                                className="flex items-center justify-center gap-1.5 bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.98] text-amber-300 border border-amber-500/20 rounded-xl px-3 py-2 text-xs font-semibold transition-all disabled:opacity-40 cursor-pointer min-w-0"
+                                className={isSide ? SIDE_BUTTON : 'flex items-center justify-center gap-1.5 bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.98] text-amber-300 border border-amber-500/20 rounded-xl px-3 py-2 text-xs font-semibold transition-all disabled:opacity-40 cursor-pointer min-w-0'}
                                 title="Restaurar imagen original con fondo"
                             >
                                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
@@ -378,7 +387,7 @@ export default function ImageUpload({
             )}
 
             {/* Helper de formatos y estado */}
-            <div className="flex flex-wrap justify-between items-center gap-2 text-[10px] text-neutral-500 px-1">
+            <div className={`${isSide ? 'hidden' : 'flex'} flex-wrap justify-between items-center gap-2 text-[10px] text-neutral-500 px-1`}>
                 <p className="leading-tight">Formatos: JPG, PNG, WEBP, AVIF · Máx 15MB</p>
                 {preview && (
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold uppercase">

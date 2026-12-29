@@ -5,6 +5,7 @@ import AdminBottomNav from '@/components/admin/AdminBottomNav'
 import AdminMobileHeader from '@/components/admin/AdminMobileHeader'
 import AdminCommandPalette from '@/components/admin/command/AdminCommandPalette'
 import TwoFactorNotice from '@/components/admin/security/TwoFactorNotice'
+import { ADMIN_SCROLL_ID } from '@/lib/config/adminLayout'
 import { hasSecondFactor } from '@/lib/auth/mfa'
 import { Metadata } from 'next'
 
@@ -48,7 +49,7 @@ export default async function AdminLayout({
                 <AdminMobileHeader userEmail={user.email} />
 
                 {/* Contenido scrollable */}
-                <div className="flex-1 overflow-y-auto p-3 pb-24 md:p-8 md:pb-8 w-full">
+                <div id={ADMIN_SCROLL_ID} className="flex-1 overflow-y-auto p-3 pb-24 md:p-8 md:pb-8 w-full">
                     {!hasSecondFactor(user) && <TwoFactorNotice />}
                     {children}
                 </div>

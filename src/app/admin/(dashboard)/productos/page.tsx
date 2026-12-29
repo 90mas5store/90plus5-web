@@ -7,6 +7,7 @@ import { useAdminProducts } from '@/components/admin/products/useAdminProducts'
 import ProductCatalogFilters from '@/components/admin/products/ProductCatalogFilters'
 import ProductCatalogGrid from '@/components/admin/products/ProductCatalogGrid'
 import ProductCatalogList from '@/components/admin/products/ProductCatalogList'
+import { ADMIN_ROUTES } from '@/lib/config/routes'
 
 export default function ProductsPage() {
     const {
@@ -69,7 +70,7 @@ export default function ProductsPage() {
                 </div>
 
                 <Link
-                    href="/admin/productos/nuevo"
+                    href={ADMIN_ROUTES.newProduct}
                     className="bg-white text-black font-extrabold px-4 py-2.5 rounded-xl hover:bg-neutral-200 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-xs sm:text-sm shadow-sm shrink-0"
                 >
                     <Plus className="w-4 h-4" />

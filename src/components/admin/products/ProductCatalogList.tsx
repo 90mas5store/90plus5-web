@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Edit, Copy, Loader2, Zap, Trash2, Tag, Trophy } from 'lucide-react'
 import { ProductView } from './useAdminProducts'
+import { editProductPath } from '@/lib/config/routes'
 
 interface ProductCatalogListProps {
     products: ProductView[]
@@ -45,7 +46,7 @@ export default function ProductCatalogList({
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2">
-                                        <p className="font-bold text-white truncate text-sm">{product.name}</p>
+                                        <Link href={editProductPath(product.id)} className="block font-bold text-white truncate text-sm">{product.name}</Link>
                                         {product.season && (
                                             <span className="text-[9px] font-bold text-gray-300 bg-white/10 px-1.5 py-0.2 rounded-full border border-white/10 shrink-0">
                                                 {product.season}
@@ -74,7 +75,7 @@ export default function ProductCatalogList({
                             </div>
                             <div className="flex items-center gap-2 pt-1 border-t border-white/5">
                                 <Link
-                                    href={`/admin/productos/editar/${product.id}`}
+                                    href={editProductPath(product.id)}
                                     className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-white/5 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors text-xs font-bold"
                                 >
                                     <Edit className="w-3.5 h-3.5" /> Editar
@@ -134,7 +135,7 @@ export default function ProductCatalogList({
                                             <div>
                                                 <div className="flex items-center gap-2">
                                                     <p className="font-bold text-white group-hover:text-primary transition-colors">
-                                                        {product.name}
+                                                        <Link href={editProductPath(product.id)}>{product.name}</Link>
                                                     </p>
                                                     {product.featured && (
                                                         <span className="text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -184,7 +185,7 @@ export default function ProductCatalogList({
                                     <td className="p-4 text-center">
                                         <div className="flex items-center justify-center gap-2 opacity-50 group-hover:opacity-100 transition-opacity">
                                             <Link
-                                                href={`/admin/productos/editar/${product.id}`}
+                                                href={editProductPath(product.id)}
                                                 title="Editar"
                                                 className="w-9 h-9 flex items-center justify-center bg-white/5 hover:bg-white text-white hover:text-black rounded-lg transition-colors"
                                             >

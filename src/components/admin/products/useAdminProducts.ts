@@ -6,6 +6,9 @@ import useToastMessage from '@/hooks/useToastMessage'
 import { usePublishChanges } from '@/hooks/usePublishChanges'
 import { useAdminRole } from '@/hooks/useAdminRole'
 import { setProductTrending, syncFeaturedOrderAction } from '@/app/admin/actions'
+import { DEFAULT_VIEW, type CatalogView, type FilterStatus } from '@/lib/products/editor/catalogView'
+import { saveProductQueue } from '@/lib/products/editor/productQueue'
+import { useCatalogView } from './hooks/useCatalogView'
 import { duplicateProduct } from '@/components/admin/products/productAdminService'
 
 export type ProductView = {
@@ -28,8 +31,6 @@ export type ProductView = {
 
 export type CatalogItem = { id: string; name: string }
 
-export type FilterStatus = 'all' | 'active' | 'inactive' | 'featured'
-
 export function useAdminProducts() {
     const supabaseRef = useRef(createClient())
     const supabase = supabaseRef.current
@@ -40,13 +41,16 @@ export function useAdminProducts() {
     // Estados
     const [products, setProducts] = useState<ProductView[]>([])
     const [loading, setLoading] = useState(true)
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
-    const [search, setSearch] = useState('')
-    const [filterCategory, setFilterCategory] = useState('all')
-    const [filterLeague, setFilterLeague] = useState('all')
-    const [filterGender, setFilterGender] = useState('all')
-    const [filterSeason, setFilterSeason] = useState('all')
-    const [filterStatus, setFilterStatus] = useState<FilterStatus>('all')
+    const { view, updateView } = useCatalogView(!loading)
+    const {
+        mode: viewMode,
+        search,
+        category: filterCategory,
+        league: filterLeague,
+        gender: filterGender,
+        season: filterSeason,
+        status: filterStatus,
+    } = view
     const [showFiltersModal, setShowFiltersModal] = useState(false)
     const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
     const [duplicating, setDuplicating] = useState<string | null>(null)
@@ -152,14 +156,7 @@ export function useAdminProducts() {
         (filterGender !== 'all' ? 1 : 0) +
         (filterSeason !== 'all' ? 1 : 0)
 
-    const handleClearFilters = () => {
-        setFilterStatus('all')
-        setFilterCategory('all')
-        setFilterLeague('all')
-        setFilterGender('all')
-        setFilterSeason('all')
-        setSearch('')
-    }
+    const handleClearFilters = () => updateView({ ...DEFAULT_VIEW, mode: viewMode })
 
     const handleDelete = (id: string) => setDeleteTarget(id)
 
@@ -256,24 +253,29 @@ export function useAdminProducts() {
         return list
     }, [products, search, filterCategory, filterLeague, filterStatus, filterGender, filterSeason])
 
+    // «Anterior» y «siguiente» en el producto siguen este mismo orden
+    useEffect(() => {
+        if (!loading) saveProductQueue(filteredProducts.map((p) => p.id))
+    }, [loading, filteredProducts])
+
     return {
         products,
         filteredProducts,
         loading,
         viewMode,
-        setViewMode,
+        setViewMode: (mode: CatalogView['mode']) => updateView({ mode }),
         search,
-        setSearch,
+        setSearch: (value: string) => updateView({ search: value }),
         filterCategory,
-        setFilterCategory,
+        setFilterCategory: (category: string) => updateView({ category }),
         filterLeague,
-        setFilterLeague,
+        setFilterLeague: (league: string) => updateView({ league }),
         filterGender,
-        setFilterGender,
+        setFilterGender: (gender: string) => updateView({ gender }),
         filterSeason,
-        setFilterSeason,
+        setFilterSeason: (season: string) => updateView({ season }),
         filterStatus,
-        setFilterStatus,
+        setFilterStatus: (status: FilterStatus) => updateView({ status }),
         showFiltersModal,
         setShowFiltersModal,
         allCategories,

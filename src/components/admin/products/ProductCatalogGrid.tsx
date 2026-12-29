@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Edit, Copy, Loader2, Zap, Trophy } from 'lucide-react'
 import { ProductView } from './useAdminProducts'
+import { editProductPath } from '@/lib/config/routes'
 
 interface ProductCatalogGridProps {
     products: ProductView[]
@@ -44,6 +45,9 @@ export default function ProductCatalogGrid({
                             {/* Gradiente Overlay */}
                             <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 to-transparent opacity-60 group-hover:opacity-80 transition-opacity z-1 pointer-events-none" />
 
+                            {/* Toda la foto abre el producto; las acciones quedan por encima */}
+                            <Link href={editProductPath(product.id)} aria-label={`Editar ${product.name}`} className="absolute inset-0 z-[5]" />
+
                             {/* Badges de Categoría, EN VIVO y Destacado */}
                             <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 flex flex-col gap-1 pointer-events-none">
                                 <span className="px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold bg-black/70 backdrop-blur-md text-white border border-white/10 flex items-center gap-1.5">
@@ -70,7 +74,7 @@ export default function ProductCatalogGrid({
                             {/* Menú Flotante de Acciones */}
                             <div className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all sm:translate-x-2 sm:group-hover:translate-x-0 flex flex-col gap-1.5">
                                 <Link
-                                    href={`/admin/productos/editar/${product.id}`}
+                                    href={editProductPath(product.id)}
                                     className="p-2 sm:p-2.5 bg-white text-black rounded-full shadow-lg hover:scale-110 active:scale-95 transition-transform"
                                     title="Editar"
                                 >
@@ -140,7 +144,7 @@ export default function ProductCatalogGrid({
                                     )}
                                 </div>
                                 <h3 className="text-xs sm:text-lg font-bold text-white mb-1 line-clamp-1 group-hover:text-primary transition-colors">
-                                    {product.name}
+                                    <Link href={editProductPath(product.id)}>{product.name}</Link>
                                 </h3>
                                 <div className="flex items-center gap-1.5 text-[10px] sm:text-xs text-gray-400 mb-2 sm:mb-4 truncate">
                                     <Trophy className="w-3 h-3 shrink-0" />
