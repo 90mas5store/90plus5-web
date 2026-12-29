@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchVariantCosts, getVariantCost, saveVariantCost } from '@/lib/catalog/variantCost';
-import { computeMetrics } from '@/components/admin/contabilidad/accountingUtils';
+import { toSale } from '@/lib/accounting/sales';
+import { INITIAL_DELIVERY_COSTS } from '@/lib/config/accounting';
 
 describe('variantCost', () => {
     it('lee el costo como objeto o arreglo y distingue 0 de "sin registrar"', () => {
@@ -30,7 +31,7 @@ describe('variantCost', () => {
     it('Contabilidad usa el costo de catálogo cuando el pedido no lo congeló', () => {
         const order = (cost: number | null) => ({
             id: '1',
-            created_at: '',
+            created_at: '2026-01-02T18:00:00Z',
             status: 'completed',
             total_amount: 950,
             subtotal: 950,
@@ -41,7 +42,8 @@ describe('variantCost', () => {
             ],
             payments: [],
         });
-        expect(computeMetrics(order(300))).toMatchObject({ productCost: 600, missingCosts: false });
-        expect(computeMetrics(order(null))).toMatchObject({ productCost: 0, missingCosts: true });
+        expect(toSale(order(300), INITIAL_DELIVERY_COSTS)).toMatchObject({ shirtsCost: 600, uncosted: 0, profit: 350 });
+        // Sin costo no se inventa una ganancia
+        expect(toSale(order(null), INITIAL_DELIVERY_COSTS)).toMatchObject({ shirtsCost: 0, uncosted: 950, profit: 0 });
     });
 });

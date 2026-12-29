@@ -70,3 +70,11 @@ export function formatCurrency(amount: number): string {
         minimumFractionDigits: 2
     }).format(amount);
 }
+
+const SHORT_DATE = new Intl.DateTimeFormat("es-HN", { day: "numeric", month: "short", year: "numeric", timeZone: HONDURAS_TIMEZONE });
+
+/** «26 dic 2026», para filas de listas. */
+export const formatShortDate = (date: string) => SHORT_DATE.format(new Date(date));
+
+/** «1 camisa», «3 camisas». */
+export const countOf = (total: number, one: string, many = `${one}s`) => `${total} ${total === 1 ? one : many}`;

@@ -172,17 +172,7 @@ export async function GET() {
         }
 
         const customers: AudienceCustomerRow[] = Array.from(customerMap.values())
-            .map((c) => {
-                let loyaltyTier: AudienceCustomerRow['loyaltyTier'] = 'STARTER_FAN';
-                if (c.totalJerseys >= 5) loyaltyTier = 'VIP_LEGEND';
-                else if (c.totalJerseys >= 3) loyaltyTier = 'LOYAL_FAN';
-
-                return {
-                    ...c,
-                    loyaltyTier,
-                    isUnsubscribed: unsubscribedSet.has(c.email),
-                };
-            })
+            .map((c) => ({ ...c, isUnsubscribed: unsubscribedSet.has(c.email) }))
             .sort((a, b) => b.totalSpent - a.totalSpent);
 
         const nowIso = new Date().toISOString();

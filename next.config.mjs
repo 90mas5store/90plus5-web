@@ -38,6 +38,26 @@ const withPWA = require("next-pwa")({
   ],
 });
 
+/** Direcciones viejas del panel → la pestaña donde quedó cada pantalla. */
+const ADMIN_TABS = {
+  '/admin/equipos': '/admin/catalogo?tab=equipos',
+  '/admin/ligas': '/admin/catalogo?tab=ligas',
+  '/admin/categorias': '/admin/catalogo?tab=categorias',
+  '/admin/marcas': '/admin/catalogo?tab=marcas',
+  '/admin/estilos': '/admin/catalogo?tab=estilos',
+  '/admin/clientes': '/admin/orders?tab=clientes',
+  '/admin/analiticas': '/admin/orders?tab=analiticas',
+  '/admin/settings/special-banners': '/admin/escaparate?tab=special',
+  '/admin/settings/marquesina': '/admin/escaparate?tab=marquesina',
+  '/admin/settings/torneos': '/admin/escaparate?tab=matchday',
+  '/admin/settings/estilos-home': '/admin/escaparate?tab=estilos',
+  '/admin/settings/temporada': '/admin/escaparate?tab=temporada',
+  '/admin/settings/admins': '/admin/settings?tab=admins',
+  '/admin/settings/activity': '/admin/settings?tab=activity',
+  '/admin/settings/tasa-cambio': '/admin/settings?tab=tasa-cambio',
+  '/admin/settings/trash': '/admin/settings?tab=trash',
+};
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   /**
@@ -101,6 +121,8 @@ const nextConfig = {
       { source: '/conectar', destination: '/contacto', statusCode: 301 },
       // El perfil se quitó: lo que la gente busca ahí son sus pedidos
       { source: '/perfil', destination: '/mis-pedidos', statusCode: 301 },
+      // Pantallas del panel que ahora son pestañas
+      ...Object.entries(ADMIN_TABS).map(([source, destination]) => ({ source, destination, permanent: false })),
       ...Object.entries(legacySlugs.producto).map(([oldSlug, newSlug]) => ({
         source: `/producto/${oldSlug}`,
         destination: `/producto/${newSlug}`,

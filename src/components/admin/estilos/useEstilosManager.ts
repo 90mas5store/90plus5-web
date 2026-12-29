@@ -2,14 +2,16 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import useToastMessage from "@/hooks/useToastMessage";
 import { usePublishChanges } from "@/hooks/usePublishChanges";
-import { Patch, Size, Team, Player, League, Category, EMPTY_PATCH, EMPTY_SIZE } from "./types";
+import { findShoeCategory, SIZE_PRESETS, type SizePreset } from "./sizePresets";
+import { Patch, Size, Team, Player, League, Category, StylesView, EMPTY_PATCH, EMPTY_PLAYER, EMPTY_SIZE } from "./types";
+import { saveErrorMessage } from '@/lib/admin/saveError';
 
 export function useEstilosManager() {
     const supabaseRef = useRef(createClient());
     const supabase = supabaseRef.current;
     const toast = useToastMessage();
 
-    const [activeTab, setActiveTab] = useState<"parches" | "tallas" | "plantillas">("parches");
+    const [activeTab, setActiveTab] = useState<StylesView>("parches");
 
     /** Tallas, parches y dorsales salen en el HTML de cada ficha: hay que regenerarlas al cambiarlos. */
     const publishChanges = usePublishChanges();
@@ -19,6 +21,7 @@ export function useEstilosManager() {
     const [patchesLoading, setPatchesLoading] = useState(true);
     const [patchSaving, setPatchSaving] = useState(false);
     const [editingPatch, setEditingPatch] = useState<Patch | null>(null);
+    const [patchOpen, setPatchOpen] = useState(false);
     const [patchForm, setPatchForm] = useState(EMPTY_PATCH);
     const [patchDeleteTarget, setPatchDeleteTarget] = useState<string | null>(null);
     const [leagues, setLeagues] = useState<League[]>([]);
@@ -29,21 +32,20 @@ export function useEstilosManager() {
     const [sizesLoading, setSizesLoading] = useState(true);
     const [sizeSaving, setSizeSaving] = useState(false);
     const [editingSize, setEditingSize] = useState<Size | null>(null);
+    const [sizeOpen, setSizeOpen] = useState(false);
     const [sizeForm, setSizeForm] = useState(EMPTY_SIZE);
     const [sizeDeleteTarget, setSizeDeleteTarget] = useState<string | null>(null);
 
-    // ── Plantillas ────────────────────────────────────────
+    // ── Dorsales ─────────────────────────────────────────
     const [teams, setTeams] = useState<Team[]>([]);
     const [selectedTeamId, setSelectedTeamId] = useState("");
     const [players, setPlayers] = useState<Player[]>([]);
     const [playersLoading, setPlayersLoading] = useState(false);
-    const [newPlayer, setNewPlayer] = useState({ name: "", number: "" });
-    const [addingPlayer, setAddingPlayer] = useState(false);
     const [playerDeleteTarget, setPlayerDeleteTarget] = useState<string | null>(null);
     const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
-    const [editPlayerForm, setEditPlayerForm] = useState({ name: "", number: "" });
+    const [playerOpen, setPlayerOpen] = useState(false);
+    const [playerForm, setPlayerForm] = useState(EMPTY_PLAYER);
     const [savingPlayer, setSavingPlayer] = useState(false);
-    const [showInactive, setShowInactive] = useState(false);
 
     // ── Carga inicial ─────────────────────────────────────
     const fetchPatches = useCallback(async () => {
@@ -52,7 +54,7 @@ export function useEstilosManager() {
             .from("patches")
             .select("*")
             .order("name");
-        if (error) toast.error("Error al cargar parches");
+        if (error) toast.error("No se pudieron cargar los parches");
         else setPatches(data || []);
         setPatchesLoading(false);
     }, [supabase, toast]);
@@ -80,7 +82,7 @@ export function useEstilosManager() {
             .from("sizes")
             .select("*")
             .order("sort_order", { ascending: true, nullsFirst: false });
-        if (error) toast.error("Error al cargar tallas");
+        if (error) toast.error("No se pudieron cargar las tallas");
         else setSizes(data || []);
         setSizesLoading(false);
     }, [supabase, toast]);
@@ -128,11 +130,13 @@ export function useEstilosManager() {
             category_id: p.category_id || "",
             active: p.active,
         });
+        setPatchOpen(true);
     };
 
     const openNewPatch = () => {
         setEditingPatch(null);
         setPatchForm(EMPTY_PATCH);
+        setPatchOpen(true);
     };
 
     const handleSavePatch = async () => {
@@ -162,11 +166,11 @@ export function useEstilosManager() {
                 if (error) throw error;
                 toast.success("Parche creado");
             }
-            openNewPatch();
+            setPatchOpen(false);
             fetchPatches();
             publishChanges();
         } catch (err: unknown) {
-            toast.error(`Error: ${(err as Error).message}`);
+            toast.error(saveErrorMessage(err));
         } finally {
             setPatchSaving(false);
         }
@@ -189,7 +193,7 @@ export function useEstilosManager() {
                         .update({ active: false })
                         .eq("id", id);
                     if (updateError) throw updateError;
-                    toast.success("Parche desactivado — está vinculado a pedidos históricos");
+                    toast.success("Parche oculto: hay pedidos que lo usan");
                 } else {
                     throw error;
                 }
@@ -199,7 +203,7 @@ export function useEstilosManager() {
             fetchPatches();
             publishChanges();
         } catch (err: unknown) {
-            toast.error(`Error: ${(err as Error).message}`);
+            toast.error(saveErrorMessage(err));
         } finally {
             setPatchDeleteTarget(null);
         }
@@ -216,11 +220,13 @@ export function useEstilosManager() {
             active: s.active,
             additional_cost: s.additional_cost?.toString() ?? "",
         });
+        setSizeOpen(true);
     };
 
     const openNewSize = () => {
         setEditingSize(null);
         setSizeForm(EMPTY_SIZE);
+        setSizeOpen(true);
     };
 
     const handleSaveSize = async () => {
@@ -238,7 +244,7 @@ export function useEstilosManager() {
                     s.label.trim().toLowerCase() === trimmedLabel.toLowerCase()
             );
             if (isDuplicate) {
-                toast.error(`Ya existe la talla "${trimmedLabel}" en el catálogo. No necesitas duplicarla.`);
+                toast.error(`La talla ${trimmedLabel} ya existe`);
                 return;
             }
         }
@@ -267,134 +273,25 @@ export function useEstilosManager() {
                 if (error) throw error;
                 toast.success("Talla creada");
             }
-            openNewSize();
+            setSizeOpen(false);
             fetchSizes();
             publishChanges();
         } catch (err: unknown) {
-            toast.error(`Error: ${(err as Error).message}`);
+            toast.error(saveErrorMessage(err));
         } finally {
             setSizeSaving(false);
         }
     };
 
-    // ⚡ Generación de Presets Oficiales sin duplicación
-    const handleGeneratePreset = async (
-        presetType: 'clothing' | 'kids' | 'shoes_us' | 'shoes_eu' | 'adult' | 'woman' | 'shoes_man' | 'shoes_woman' | 'shoes_kids'
-    ) => {
+    /** Crea o reactiva las tallas que falten de una escala, sin duplicar. */
+    const handleGeneratePreset = async (preset: SizePreset) => {
         setSizeSaving(true);
         try {
-            const PRESET_DEFINITIONS: Record<
-                string,
-                Array<{ label: string; sort_order: number; additional_cost: number; gender: string | null }>
-            > = {
-                // 👕 Escala Universal de Ropa (Hombre, Mujer y Unisex: XS a 4XL)
-                clothing: [
-                    { label: 'XS', sort_order: 1, additional_cost: 0, gender: null },
-                    { label: 'S', sort_order: 2, additional_cost: 0, gender: null },
-                    { label: 'M', sort_order: 3, additional_cost: 0, gender: null },
-                    { label: 'L', sort_order: 4, additional_cost: 0, gender: null },
-                    { label: 'XL', sort_order: 5, additional_cost: 0, gender: null },
-                    { label: '2XL', sort_order: 6, additional_cost: 0, gender: null },
-                    { label: '3XL', sort_order: 7, additional_cost: 100, gender: null },
-                    { label: '4XL', sort_order: 8, additional_cost: 100, gender: null },
-                ],
-                adult: [
-                    { label: 'XS', sort_order: 1, additional_cost: 0, gender: null },
-                    { label: 'S', sort_order: 2, additional_cost: 0, gender: null },
-                    { label: 'M', sort_order: 3, additional_cost: 0, gender: null },
-                    { label: 'L', sort_order: 4, additional_cost: 0, gender: null },
-                    { label: 'XL', sort_order: 5, additional_cost: 0, gender: null },
-                    { label: '2XL', sort_order: 6, additional_cost: 0, gender: null },
-                    { label: '3XL', sort_order: 7, additional_cost: 100, gender: null },
-                    { label: '4XL', sort_order: 8, additional_cost: 100, gender: null },
-                ],
-                woman: [
-                    { label: 'XS', sort_order: 1, additional_cost: 0, gender: null },
-                    { label: 'S', sort_order: 2, additional_cost: 0, gender: null },
-                    { label: 'M', sort_order: 3, additional_cost: 0, gender: null },
-                    { label: 'L', sort_order: 4, additional_cost: 0, gender: null },
-                    { label: 'XL', sort_order: 5, additional_cost: 0, gender: null },
-                ],
-                // 👶 Escala de Ropa Infantil
-                kids: [
-                    { label: '2 años', sort_order: 1, additional_cost: 0, gender: 'kid' },
-                    { label: '4 años', sort_order: 2, additional_cost: 0, gender: 'kid' },
-                    { label: '6 años', sort_order: 3, additional_cost: 0, gender: 'kid' },
-                    { label: '8 años', sort_order: 4, additional_cost: 0, gender: 'kid' },
-                    { label: '10 años', sort_order: 5, additional_cost: 0, gender: 'kid' },
-                    { label: '12 años', sort_order: 6, additional_cost: 0, gender: 'kid' },
-                    { label: '14 años', sort_order: 7, additional_cost: 0, gender: 'kid' },
-                    { label: '16 años', sort_order: 8, additional_cost: 0, gender: 'kid' },
-                ],
-                // 👟 Calzado Numeración US
-                shoes_us: [
-                    { label: '5', sort_order: 1, additional_cost: 0, gender: 'woman' },
-                    { label: '5.5', sort_order: 2, additional_cost: 0, gender: 'woman' },
-                    { label: '6', sort_order: 3, additional_cost: 0, gender: 'woman' },
-                    { label: '6.5', sort_order: 4, additional_cost: 0, gender: 'woman' },
-                    { label: '7', sort_order: 5, additional_cost: 0, gender: null },
-                    { label: '7.5', sort_order: 6, additional_cost: 0, gender: null },
-                    { label: '8', sort_order: 7, additional_cost: 0, gender: null },
-                    { label: '8.5', sort_order: 8, additional_cost: 0, gender: null },
-                    { label: '9', sort_order: 9, additional_cost: 0, gender: 'man' },
-                    { label: '9.5', sort_order: 10, additional_cost: 0, gender: 'man' },
-                    { label: '10', sort_order: 11, additional_cost: 0, gender: 'man' },
-                    { label: '10.5', sort_order: 12, additional_cost: 0, gender: 'man' },
-                    { label: '11', sort_order: 13, additional_cost: 0, gender: 'man' },
-                    { label: '12', sort_order: 14, additional_cost: 0, gender: 'man' },
-                ],
-                shoes_man: [
-                    { label: '7.5', sort_order: 6, additional_cost: 0, gender: null },
-                    { label: '8', sort_order: 7, additional_cost: 0, gender: null },
-                    { label: '8.5', sort_order: 8, additional_cost: 0, gender: null },
-                    { label: '9', sort_order: 9, additional_cost: 0, gender: 'man' },
-                    { label: '9.5', sort_order: 10, additional_cost: 0, gender: 'man' },
-                    { label: '10', sort_order: 11, additional_cost: 0, gender: 'man' },
-                    { label: '11', sort_order: 13, additional_cost: 0, gender: 'man' },
-                    { label: '12', sort_order: 14, additional_cost: 0, gender: 'man' },
-                ],
-                // 👟 Calzado Numeración EU
-                shoes_eu: [
-                    { label: '35 EU', sort_order: 1, additional_cost: 0, gender: 'woman' },
-                    { label: '36 EU', sort_order: 2, additional_cost: 0, gender: 'woman' },
-                    { label: '37 EU', sort_order: 3, additional_cost: 0, gender: 'woman' },
-                    { label: '38 EU', sort_order: 4, additional_cost: 0, gender: null },
-                    { label: '39 EU', sort_order: 5, additional_cost: 0, gender: null },
-                    { label: '40 EU', sort_order: 6, additional_cost: 0, gender: null },
-                    { label: '41 EU', sort_order: 7, additional_cost: 0, gender: null },
-                    { label: '42 EU', sort_order: 8, additional_cost: 0, gender: 'man' },
-                    { label: '43 EU', sort_order: 9, additional_cost: 0, gender: 'man' },
-                    { label: '44 EU', sort_order: 10, additional_cost: 0, gender: 'man' },
-                    { label: '45 EU', sort_order: 11, additional_cost: 0, gender: 'man' },
-                ],
-                shoes_woman: [
-                    { label: '5', sort_order: 1, additional_cost: 0, gender: 'woman' },
-                    { label: '5.5', sort_order: 2, additional_cost: 0, gender: 'woman' },
-                    { label: '6', sort_order: 3, additional_cost: 0, gender: 'woman' },
-                    { label: '6.5', sort_order: 4, additional_cost: 0, gender: 'woman' },
-                    { label: '7', sort_order: 5, additional_cost: 0, gender: null },
-                    { label: '7.5', sort_order: 6, additional_cost: 0, gender: null },
-                    { label: '8', sort_order: 7, additional_cost: 0, gender: null },
-                ],
-                shoes_kids: [
-                    { label: '28 EU', sort_order: 1, additional_cost: 0, gender: 'kid' },
-                    { label: '29 EU', sort_order: 2, additional_cost: 0, gender: 'kid' },
-                    { label: '30 EU', sort_order: 3, additional_cost: 0, gender: 'kid' },
-                    { label: '31 EU', sort_order: 4, additional_cost: 0, gender: 'kid' },
-                    { label: '32 EU', sort_order: 5, additional_cost: 0, gender: 'kid' },
-                    { label: '33 EU', sort_order: 6, additional_cost: 0, gender: 'kid' },
-                    { label: '34 EU', sort_order: 7, additional_cost: 0, gender: 'kid' },
-                    { label: '35 EU', sort_order: 8, additional_cost: 0, gender: 'kid' },
-                ],
-            };
-
-            const targetDefs = PRESET_DEFINITIONS[presetType] || [];
-            const shoeCat = categories.find((c) => /tenis|calzado|zapato/i.test(c.name));
-            const isShoePreset = presetType.startsWith('shoes');
-            const targetCatId = isShoePreset && shoeCat ? shoeCat.id : null;
+            const isShoePreset = preset.startsWith("shoes");
+            const targetCatId = (isShoePreset && findShoeCategory(categories)?.id) || null;
             let createdCount = 0;
 
-            for (const item of targetDefs) {
+            for (const item of SIZE_PRESETS[preset].sizes) {
                 // Verificar si ya existe con esa etiqueta
                 const existing = sizes.find(
                     (s) => s.label.trim().toLowerCase() === item.label.toLowerCase()
@@ -432,19 +329,19 @@ export function useEstilosManager() {
 
             toast.success(
                 createdCount > 0
-                    ? `Se agregaron/activaron ${createdCount} tallas del preset`
-                    : 'Las tallas de este preset ya estaban completas'
+                    ? `Se agregaron ${createdCount} tallas`
+                    : 'Esas tallas ya estaban completas'
             );
             fetchSizes();
             publishChanges();
         } catch (err: unknown) {
-            toast.error(`Error: ${(err as Error).message}`);
+            toast.error(saveErrorMessage(err));
         } finally {
             setSizeSaving(false);
         }
     };
 
-    // 🧹 Herramienta de Limpieza de Duplicados en Base de Datos
+    /** Une las tallas repetidas: los productos pasan a la que queda y la otra se oculta. */
     const handleCleanupDuplicates = async () => {
         setSizeSaving(true);
         try {
@@ -478,7 +375,7 @@ export function useEstilosManager() {
             }
 
             if (toDeactivate.length === 0) {
-                toast.info('No se detectaron tallas duplicadas activas.');
+                toast.info('No hay tallas repetidas');
                 return;
             }
 
@@ -493,11 +390,11 @@ export function useEstilosManager() {
                 await supabase.from('sizes').update({ active: false }).eq('id', pair.duplicateId);
             }
 
-            toast.success(`Se consolidaron y desactivaron ${toDeactivate.length} tallas duplicadas.`);
+            toast.success(`Se unieron ${toDeactivate.length} tallas repetidas`);
             fetchSizes();
             publishChanges();
         } catch (err: unknown) {
-            toast.error(`Error al limpiar duplicados: ${(err as Error).message}`);
+            toast.error(saveErrorMessage(err));
         } finally {
             setSizeSaving(false);
         }
@@ -514,7 +411,7 @@ export function useEstilosManager() {
                         .update({ active: false })
                         .eq("id", id);
                     if (updateError) throw updateError;
-                    toast.success("Talla desactivada — estaba en uso por productos existentes");
+                    toast.success("Talla oculta: hay productos que la usan");
                 } else {
                     throw error;
                 }
@@ -524,44 +421,13 @@ export function useEstilosManager() {
             fetchSizes();
             publishChanges();
         } catch (err: unknown) {
-            toast.error(`Error: ${(err as Error).message}`);
+            toast.error(saveErrorMessage(err));
         } finally {
             setSizeDeleteTarget(null);
         }
     };
 
     // ── Players CRUD ──────────────────────────────────────
-    const handleAddPlayer = async () => {
-        if (!newPlayer.name.trim() || !newPlayer.number || !selectedTeamId) return;
-        const num = parseInt(newPlayer.number);
-        if (players.filter(p => p.active).some(p => p.number === num)) {
-            toast.error(`Ya existe un jugador con el dorsal ${num}`);
-            return;
-        }
-        setAddingPlayer(true);
-        try {
-            const { data, error } = await supabase
-                .from("players")
-                .insert({
-                    name: newPlayer.name.trim(),
-                    number: num,
-                    team_id: selectedTeamId,
-                    active: true,
-                })
-                .select()
-                .single();
-            if (error) throw error;
-            setPlayers(prev => [...prev, data].sort((a, b) => a.number - b.number));
-            setNewPlayer({ name: "", number: "" });
-            publishChanges();
-            toast.success("Jugador agregado");
-        } catch (err: unknown) {
-            toast.error(`Error: ${(err as Error).message}`);
-        } finally {
-            setAddingPlayer(false);
-        }
-    };
-
     const handleDeletePlayer = async (id: string) => {
         try {
             const { error } = await supabase
@@ -571,9 +437,9 @@ export function useEstilosManager() {
             if (error) throw error;
             setPlayers(prev => prev.map(p => p.id === id ? { ...p, active: false } : p));
             publishChanges();
-            toast.success("Jugador desactivado");
+            toast.success("Jugador oculto");
         } catch (err: unknown) {
-            toast.error(`Error: ${(err as Error).message}`);
+            toast.error(saveErrorMessage(err));
         } finally {
             setPlayerDeleteTarget(null);
         }
@@ -590,38 +456,37 @@ export function useEstilosManager() {
             publishChanges();
             toast.success("Jugador restaurado");
         } catch (err: unknown) {
-            toast.error(`Error: ${(err as Error).message}`);
+            toast.error(saveErrorMessage(err));
         }
     };
 
-    const openEditPlayer = (p: Player) => {
-        setEditingPlayer(p);
-        setEditPlayerForm({ name: p.name, number: String(p.number) });
+    const openPlayer = (player: Player | null) => {
+        setEditingPlayer(player);
+        setPlayerForm(player ? { name: player.name, number: String(player.number) } : EMPTY_PLAYER);
+        setPlayerOpen(true);
     };
 
     const handleSavePlayer = async () => {
-        if (!editingPlayer || !editPlayerForm.name.trim() || !editPlayerForm.number) return;
-        const num = parseInt(editPlayerForm.number);
-        if (players.filter(p => p.active && p.id !== editingPlayer.id).some(p => p.number === num)) {
-            toast.error(`Ya existe un jugador con el dorsal ${num}`);
+        const name = playerForm.name.trim();
+        const number = parseInt(playerForm.number);
+        if (!name || Number.isNaN(number) || !selectedTeamId) return;
+        if (players.some((p) => p.active && p.number === number && p.id !== editingPlayer?.id)) {
+            toast.error(`Ya hay un jugador con el dorsal ${number}`);
             return;
         }
         setSavingPlayer(true);
         try {
-            const { error } = await supabase
-                .from("players")
-                .update({ name: editPlayerForm.name.trim(), number: num })
-                .eq("id", editingPlayer.id);
+            const query = editingPlayer
+                ? supabase.from("players").update({ name, number }).eq("id", editingPlayer.id)
+                : supabase.from("players").insert({ name, number, team_id: selectedTeamId, active: true });
+            const { data, error } = await query.select().single();
             if (error) throw error;
-            setPlayers(prev =>
-                prev.map(p => p.id === editingPlayer.id ? { ...p, name: editPlayerForm.name.trim(), number: num } : p)
-                    .sort((a, b) => a.number - b.number)
-            );
-            setEditingPlayer(null);
+            setPlayers((prev) => [...prev.filter((p) => p.id !== data.id), data].sort((a, b) => a.number - b.number));
+            setPlayerOpen(false);
             publishChanges();
-            toast.success("Jugador actualizado");
+            toast.success(editingPlayer ? "Jugador actualizado" : "Jugador agregado");
         } catch (err: unknown) {
-            toast.error(`Error: ${(err as Error).message}`);
+            toast.error(saveErrorMessage(err));
         } finally {
             setSavingPlayer(false);
         }
@@ -636,6 +501,8 @@ export function useEstilosManager() {
         patchesLoading,
         patchSaving,
         editingPatch,
+        patchOpen,
+        setPatchOpen,
         patchForm,
         setPatchForm,
         patchDeleteTarget,
@@ -652,6 +519,8 @@ export function useEstilosManager() {
         sizesLoading,
         sizeSaving,
         editingSize,
+        sizeOpen,
+        setSizeOpen,
         sizeForm,
         setSizeForm,
         sizeDeleteTarget,
@@ -663,28 +532,24 @@ export function useEstilosManager() {
         handleGeneratePreset,
         handleCleanupDuplicates,
 
-        // Plantillas
+        // Dorsales
         teams,
         selectedTeamId,
         setSelectedTeamId,
         players,
         playersLoading,
-        newPlayer,
-        setNewPlayer,
-        addingPlayer,
         playerDeleteTarget,
         setPlayerDeleteTarget,
         editingPlayer,
-        setEditingPlayer,
-        editPlayerForm,
-        setEditPlayerForm,
+        playerOpen,
+        setPlayerOpen,
+        playerForm,
+        setPlayerForm,
         savingPlayer,
-        showInactive,
-        setShowInactive,
-        handleAddPlayer,
+        openPlayer,
+        handleSavePlayer,
         handleDeletePlayer,
         handleRestorePlayer,
-        openEditPlayer,
-        handleSavePlayer,
     };
 }
+export type EstilosManager = ReturnType<typeof useEstilosManager>;

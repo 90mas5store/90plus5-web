@@ -1,20 +1,20 @@
-'use client'
+'use client';
 
-import { useEffect } from 'react'
+import { useEffect } from 'react';
+import { CARD, PRIMARY } from '@/components/admin/surfaces';
 
 export default function AdminError({ error, reset }: { error: Error; reset: () => void }) {
-    useEffect(() => { console.error(error) }, [error])
+    useEffect(() => {
+        console.error('[admin]', error);
+    }, [error]);
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-white">
-            <h2 className="text-xl font-bold">Algo salió mal</h2>
-            <p className="text-gray-400 text-sm">{error.message}</p>
-            <button
-                onClick={reset}
-                className="px-4 py-2 bg-white text-black rounded-xl font-bold hover:bg-gray-200 transition-colors"
-            >
-                Reintentar
+        <section role="alert" className={`${CARD} flex min-h-[50vh] flex-col items-center justify-center text-center`}>
+            <h1 className="text-xl font-black tracking-tight text-white">Esta pantalla no se pudo abrir</h1>
+            <p className="mt-1 max-w-sm text-sm text-neutral-400">Puede ser la conexión. Lo que ya habías guardado sigue guardado.</p>
+            <button type="button" onClick={reset} className={`${PRIMARY} mt-5 min-h-11`}>
+                Probar de nuevo
             </button>
-        </div>
-    )
+        </section>
+    );
 }

@@ -1,10 +1,11 @@
 import { createAdminClient } from '@/lib/supabase/admin';
+import type { LeagueCategory } from '@/lib/config/leagueCategories';
 import { ESPN_GLOBAL_LEAGUES_CATALOG } from './espnGlobalCatalog';
 
 export interface LeagueDefinition {
   slug: string;
   name: string;
-  category: 'Ligas Principales' | 'Copas Nacionales' | 'Torneos Continentales' | 'Selecciones & FIFA' | 'Personalizados';
+  category: LeagueCategory;
   country?: string;
   flag?: string;
   keywords?: string[];

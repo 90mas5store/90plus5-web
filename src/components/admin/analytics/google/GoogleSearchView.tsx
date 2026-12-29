@@ -1,67 +1,40 @@
-import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { CARD } from '@/components/admin/surfaces';
+import { ListLoading, LoadFailed } from '@/components/admin/ui/ListState';
+import { HINT } from '@/components/admin/ui/styles';
+import { periodLabel } from '@/lib/analytics/periodLabel';
 import type { SearchConsoleResponse } from '@/lib/search-console/types';
 import GoogleKpis from './GoogleKpis';
 import GoogleRowsCard from './GoogleRowsCard';
 import GoogleSetupCard from './GoogleSetupCard';
 import GoogleSitemapsCard from './GoogleSitemapsCard';
 import GoogleTrendCard from './GoogleTrendCard';
-import { CARD_CLASS } from './styles';
 
 interface GoogleSearchViewProps {
     response: SearchConsoleResponse | null;
     loading: boolean;
     failed: boolean;
+    onRetry: () => void;
 }
 
-export default function GoogleSearchView({ response, loading, failed }: GoogleSearchViewProps) {
-    if (failed) {
-        return (
-            <div className={`${CARD_CLASS} text-center`} role="alert">
-                <p className="text-sm font-bold text-white">No se pudo consultar Google</p>
-                <p className="text-xs text-neutral-400 mt-1">Usa el botón de actualizar para intentarlo de nuevo.</p>
-            </div>
-        );
-    }
-    if (loading || !response) {
-        return (
-            <div className={`${CARD_CLASS} flex justify-center`} role="status" aria-label="Cargando datos de Google">
-                <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />
-            </div>
-        );
-    }
+export default function GoogleSearchView({ response, loading, failed, onRetry }: GoogleSearchViewProps) {
+    if (failed) return <section className={CARD}><LoadFailed onRetry={onRetry} /></section>;
+    if (loading || !response) return <section className={CARD}><ListLoading label="Cargando datos de Google" /></section>;
     if (response.status !== 'ready') return <GoogleSetupCard response={response as Exclude<SearchConsoleResponse, { status: 'ready' }>} />;
 
     const { report } = response as Extract<SearchConsoleResponse, { status: 'ready' }>;
     return (
-        <div className="space-y-4 sm:space-y-5">
-            <p className="text-xs text-neutral-400 px-1">
-                Del {report.startDate} al {report.endDate} · Google publica los datos definitivos con unos días de retraso
+        <>
+            <p className={HINT}>
+                Del {periodLabel(report.startDate)} al {periodLabel(report.endDate)}. Google publica los datos con unos días de atraso.
             </p>
             <GoogleKpis report={report} />
             <GoogleTrendCard trend={report.trend} />
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-                <GoogleRowsCard
-                    title="Búsquedas que traen clientes"
-                    description="Lo que la gente escribe en Google antes de ver la tienda"
-                    emptyText="Google no reportó búsquedas en este período."
-                    rows={report.topQueries}
-                />
-                <GoogleRowsCard
-                    title="Oportunidades"
-                    description="Búsquedas cerca de los primeros resultados: mejora el texto de esas páginas"
-                    emptyText="Aún no hay búsquedas con suficientes impresiones cerca de los primeros resultados."
-                    rows={report.opportunities}
-                />
-                <GoogleRowsCard
-                    title="Páginas con más clics"
-                    description="Dónde aterrizan los visitantes que llegan desde Google"
-                    emptyText="Google no reportó páginas en este período."
-                    rows={report.topPages}
-                    isUrl
-                />
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2 lg:items-start">
+                <GoogleRowsCard title="Búsquedas que traen clientes" description="Lo que escriben en Google antes de entrar a la tienda." emptyText="Sin búsquedas en estas fechas" rows={report.topQueries} />
+                <GoogleRowsCard title="Oportunidades" description="Búsquedas cerca de los primeros resultados: mejorá el texto de esas páginas." emptyText="Todavía no hay oportunidades claras" rows={report.opportunities} />
+                <GoogleRowsCard title="Páginas con más clics" description="A dónde entran los que llegan desde Google." emptyText="Sin páginas en estas fechas" rows={report.topPages} isUrl />
                 <GoogleSitemapsCard sitemaps={report.sitemaps} />
             </div>
-        </div>
+        </>
     );
 }

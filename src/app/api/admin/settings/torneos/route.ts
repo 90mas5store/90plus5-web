@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({
           valid: false,
           slug: testSlug,
-          message: `ESPN respondió con estado HTTP ${res.status}. Verifica que el slug sea exacto.`,
+          message: `ESPN respondió con estado HTTP ${res.status}. Revisá que el código sea exacto.`,
         });
       } catch (err: any) {
         return NextResponse.json({

@@ -2,14 +2,17 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { Loader2, Save } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import type { ProductDetailsSettings } from '@/lib/config/productDetails';
 import { COLOR_PRESETS, MAX_COLOR_NAME } from '@/lib/config/colors';
 import { MAX_DESCRIPTION, MAX_NAME, MAX_TEXTS_PER_SAVE } from '@/lib/config/productTexts';
 import { findForbiddenClaim, suggestProductName } from '@/lib/products/kitNames';
 import ProductDetailsForm from './ProductDetailsForm';
-import { CARD, INPUT, PRIMARY, SECONDARY } from '@/components/admin/surfaces';
+import { CARD, CONTROL, INPUT, PRIMARY } from '@/components/admin/surfaces';
+import { ListEmpty, ListLoading } from '@/components/admin/ui/ListState';
+import SectionHeader from '@/components/admin/ui/SectionHeader';
+import Segmented from '@/components/admin/ui/Segmented';
+import { ADD_BUTTON } from '@/components/admin/ui/styles';
 
 interface ProductText {
     id: string;
@@ -77,12 +80,12 @@ export default function ProductTextsTab() {
 
     if (loadError) {
         return (
-            <p className="py-10 text-center text-sm text-neutral-400">
-                No se pudieron cargar los textos. Recargá la página para intentarlo de nuevo.
-            </p>
+            <section className={CARD}>
+                <ListEmpty title="No se pudieron cargar los textos">Recargá la página para intentarlo de nuevo.</ListEmpty>
+            </section>
         );
     }
-    if (!details) return <Loader2 className="w-6 h-6 mx-auto my-10 animate-spin text-neutral-400" aria-label="Cargando" />;
+    if (!details) return <section className={CARD}><ListLoading label="Cargando textos" /></section>;
 
     const shown = products.filter(FILTERS.find(({ id }) => id === filter)!.matches);
     const edit = (product: ProductText, patch: Partial<Draft>) =>
@@ -132,9 +135,8 @@ export default function ProductTextsTab() {
     };
 
     const saveButton = (
-        <button type="button" onClick={handleSave} disabled={saving || batch.length === 0 || hasEmptyName} className={PRIMARY}>
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {batch.length > 0 ? `Guardar ${batch.length}` : 'Guardar'}
+        <button type="button" onClick={handleSave} disabled={saving || batch.length === 0 || hasEmptyName} className={`${PRIMARY} min-h-11`}>
+            {saving ? 'Guardando…' : batch.length > 0 ? `Guardar ${batch.length}` : 'Guardar'}
         </button>
     );
 
@@ -143,37 +145,21 @@ export default function ProductTextsTab() {
             <ProductDetailsForm initial={details} />
 
             <section className={CARD}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.06] mb-4">
-                    <div>
-                        <h2 className="text-base font-extrabold text-white">Nombre, color y descripción de cada producto</h2>
-                        <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                            Primero salen los que más se venden y se ven. El color hace que aparezcan al buscar «camisa
-                            negra»; si tiene dos, escribí «Blanco / Rojo». Cambiar el nombre no cambia su enlace.
-                        </p>
-                    </div>
-                    {saveButton}
-                </div>
+                <SectionHeader
+                    title="Nombre, color y descripción"
+                    description="Primero salen los que más se venden y se ven. El color hace que aparezcan al buscar «camisa negra»; si tiene dos, escribí «Blanco / Rojo». Cambiar el nombre no cambia su enlace."
+                />
 
-                <div className="inline-flex max-w-full items-center gap-1 bg-white/[0.04] p-1 rounded-xl sm:rounded-2xl border border-white/[0.06] overflow-x-auto">
-                    {FILTERS.map(({ id, label }) => (
-                        <button
-                            key={id}
-                            type="button"
-                            aria-pressed={filter === id}
-                            onClick={() => {
-                                setFilter(id);
-                                setVisible(PAGE);
-                            }}
-                            className={`whitespace-nowrap text-xs px-3 py-1.5 rounded-lg sm:rounded-xl transition-all ${
-                                filter === id
-                                    ? 'bg-white text-black font-extrabold active:scale-[0.98]'
-                                    : 'text-neutral-300 hover:text-white hover:bg-white/5 font-semibold'
-                            }`}
-                        >
-                            {label} · {counts[id]}
-                        </button>
-                    ))}
-                </div>
+                <Segmented
+                    wrap
+                    label="Qué productos ver"
+                    options={FILTERS.map(({ id, label }) => ({ value: id, label: `${label} · ${counts[id]}` }))}
+                    value={filter}
+                    onChange={(next) => {
+                        setFilter(next);
+                        setVisible(PAGE);
+                    }}
+                />
 
                 <datalist id="product-colors">
                     {COLOR_PRESETS.map(({ name }) => (
@@ -182,7 +168,7 @@ export default function ProductTextsTab() {
                 </datalist>
 
                 {shown.length === 0 ? (
-                    <p className="py-10 text-center text-sm text-neutral-400">No queda ninguno por revisar.</p>
+                    <ListEmpty title="No queda ninguno por revisar" />
                 ) : (
                     <ul className="mt-2 divide-y divide-white/[0.06]">
                         {shown.slice(0, visible).map((product) => {
@@ -214,10 +200,10 @@ export default function ProductTextsTab() {
                                                 maxLength={MAX_NAME}
                                                 value={draft.name}
                                                 onChange={(e) => edit(product, { name: e.target.value })}
-                                                className={INPUT}
+                                                className={CONTROL}
                                             />
                                             {suggestion && (
-                                                <button type="button" onClick={() => edit(product, { name: suggestion })} className={`${SECONDARY} sm:shrink-0 sm:max-w-[50%]`}>
+                                                <button type="button" onClick={() => edit(product, { name: suggestion })} className={`${ADD_BUTTON} sm:max-w-[50%] sm:shrink-0`}>
                                                     Usar «{suggestion}»
                                                 </button>
                                             )}
@@ -229,7 +215,7 @@ export default function ProductTextsTab() {
                                             placeholder="Color principal"
                                             value={draft.color}
                                             onChange={(e) => edit(product, { color: e.target.value })}
-                                            className={`${INPUT} sm:max-w-xs`}
+                                            className={`${CONTROL} sm:max-w-xs`}
                                         />
                                         <textarea
                                             aria-label={`Descripción de ${label}`}
@@ -253,9 +239,9 @@ export default function ProductTextsTab() {
                     </ul>
                 )}
 
-                <div className="mt-4 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+                <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     {visible < shown.length ? (
-                        <button type="button" onClick={() => setVisible(visible + PAGE)} className={SECONDARY}>
+                        <button type="button" onClick={() => setVisible(visible + PAGE)} className={ADD_BUTTON}>
                             Ver {Math.min(PAGE, shown.length - visible)} más
                         </button>
                     ) : (

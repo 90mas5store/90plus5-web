@@ -5,6 +5,7 @@ import { cartEmailProduct, composeAlert, modelEmailProduct } from '@/lib/alerts/
 import { renderStoreEmail } from '@/lib/communications/storeEmail';
 import type { AlertKind, AlertSamples, CustomerAlertsSettings } from '@/lib/config/customerAlerts';
 import { INFO_ROUTES } from '@/lib/config/routes';
+import { LABEL } from '@/components/admin/ui/styles';
 import EmailFrame from './EmailFrame';
 
 /** Cómo le llega el aviso al cliente, con productos y fechas reales de la tienda. */
@@ -39,7 +40,7 @@ export default function AlertPreview({ kind, settings, samples }: { kind: AlertK
 
     return (
         <div>
-            <p className="text-xs font-semibold text-neutral-300">Así le llega al cliente</p>
+            <p className={LABEL}>Así le llega al cliente</p>
             <p className="mt-1.5 mb-3 text-sm text-neutral-400 break-words">
                 Asunto: <span className="font-bold text-white">{subject}</span>
             </p>

@@ -4,7 +4,8 @@ import {
     buildQuickSaleReceipt,
     resolveSaleTimestamp,
 } from '@/lib/sales/quickSale';
-import { computeMetrics } from '@/components/admin/contabilidad/accountingUtils';
+import { toSale } from '@/lib/accounting/sales';
+import { INITIAL_DELIVERY_COSTS } from '@/lib/config/accounting';
 import { quickSaleSchema } from '@/lib/validations';
 
 describe('Venta rápida (entrega inmediata)', () => {
@@ -57,12 +58,11 @@ describe('Venta rápida (entrega inmediata)', () => {
     });
 
     it('prioriza unit_cost congelado sobre el costo de catálogo en Contabilidad', () => {
-        const metrics = computeMetrics({
+        const sale = toSale({
             id: '11111111-1111-4111-8111-111111111111',
             created_at: '2026-12-17T18:00:00.000Z',
             status: 'completed',
             sales_channel: 'whatsapp',
-            fulfillment_type: 'inmediata',
             total_amount: 950,
             subtotal: 950,
             discount_amount: 0,
@@ -77,13 +77,10 @@ describe('Venta rápida (entrega inmediata)', () => {
                     products: null,
                 },
             ],
-            payments: [{ amount: 950, method: 'Transferencia', notes: 'Banco: BAC', status: 'verified', type: 'final' }],
-        });
+            payments: [{ amount: 950, method: 'Transferencia', notes: 'Banco: BAC', status: 'verified' }],
+        }, INITIAL_DELIVERY_COSTS);
 
-        expect(metrics.missingCosts).toBe(false);
-        expect(metrics.productCost).toBe(600);
-        expect(metrics.grossProfit).toBe(350);
-        expect(metrics.verifiedPaid).toBe(950);
+        expect(sale).toMatchObject({ uncosted: 0, shirtsCost: 600, profit: 350, collected: 950, banks: ['BAC'] });
     });
 
     it('valida artículos de catálogo y libres en quickSaleSchema', () => {

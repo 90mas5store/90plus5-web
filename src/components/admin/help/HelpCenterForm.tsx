@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { ExternalLink, Loader2, Plus, Save } from 'lucide-react';
-import { CARD, PRIMARY, SECONDARY } from '@/components/admin/surfaces';
+import { ExternalLink, Plus } from 'lucide-react';
+import { CARD } from '@/components/admin/surfaces';
+import FormFooter from '@/components/admin/ui/FormFooter';
+import SectionHeader from '@/components/admin/ui/SectionHeader';
+import { ADD_BUTTON, HINT, NOTICE, TEXT_BUTTON } from '@/components/admin/ui/styles';
 import {
     HELP_LIMITS,
     HELP_VARIABLES,
@@ -31,7 +34,7 @@ export default function HelpCenterForm({ initial }: { initial: HelpCenter }) {
     const problem = !parsed.success
         ? parsed.error.issues[0]?.message
         : unknown.length > 0
-        ? `La variable {${unknown[0]}} no existe`
+        ? `{${unknown[0]}} no existe. Revisá la lista de datos que se llenan solos.`
         : null;
 
     const handleSubmit = async (event: React.FormEvent) => {
@@ -43,20 +46,15 @@ export default function HelpCenterForm({ initial }: { initial: HelpCenter }) {
 
     return (
         <form onSubmit={handleSubmit} className={CARD}>
-            <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-white/[0.06] mb-4">
-                <div>
-                    <h2 className="text-base font-extrabold text-white">Preguntas frecuentes</h2>
-                    <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                        Se muestran en Ayuda. Las de «Seguimiento» también salen en Rastreo.
-                    </p>
-                </div>
-                <a href={INFO_ROUTES.help} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-300 hover:text-white">
-                    Ver página <ExternalLink className="w-3.5 h-3.5" />
+            <SectionHeader title="Preguntas frecuentes" description="Salen en Ayuda. Las de «Seguimiento» también salen en Rastreo.">
+                <a href={INFO_ROUTES.help} target="_blank" rel="noopener noreferrer" className={TEXT_BUTTON}>
+                    <ExternalLink aria-hidden className="h-4 w-4" />
+                    Ver
                 </a>
-            </div>
+            </SectionHeader>
 
-            <details className="mb-4 text-xs sm:text-sm text-neutral-400">
-                <summary className="cursor-pointer font-semibold text-neutral-200">Variables que se actualizan solas</summary>
+            <details className={`mb-2 ${HINT}`}>
+                <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-neutral-200">Datos que se llenan solos</summary>
                 <ul className="mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-1">
                     {Object.entries(HELP_VARIABLES).map(([name, { hint }]) => (
                         <li key={name}><code className="text-white">{`{${name}}`}</code> · {hint}</li>
@@ -75,22 +73,18 @@ export default function HelpCenterForm({ initial }: { initial: HelpCenter }) {
                 ))}
             </div>
 
-            <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="mt-4 space-y-4">
                 <button
                     type="button"
                     disabled={topics.length >= HELP_LIMITS.topics}
                     onClick={() => setTopics([...topics, { id: newTopicId(topics), title: '', items: [] }])}
-                    className={SECONDARY}
+                    className={ADD_BUTTON}
                 >
-                    <Plus className="w-4 h-4" /> Agregar tema
+                    <Plus aria-hidden className="h-4 w-4" /> Agregar tema
                 </button>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                    {problem && <p role="alert" className="text-xs text-rose-400">{problem}</p>}
-                    <button type="submit" disabled={saving || Boolean(problem)} className={PRIMARY}>
-                        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                        Guardar preguntas
-                    </button>
-                </div>
+                <FormFooter saving={saving} disabled={Boolean(problem)} submitLabel="Guardar preguntas">
+                    {problem && <p role="alert" className={NOTICE}>{problem}</p>}
+                </FormFooter>
             </div>
         </form>
     );

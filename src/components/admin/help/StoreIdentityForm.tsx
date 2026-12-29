@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
-import { CARD, INPUT, SECONDARY } from '@/components/admin/surfaces';
+import { CARD, CONTROL } from '@/components/admin/surfaces';
+import Field from '@/components/admin/ui/Field';
+import FormFooter from '@/components/admin/ui/FormFooter';
+import SectionHeader from '@/components/admin/ui/SectionHeader';
+import { NOTICE } from '@/components/admin/ui/styles';
 import { storeIdentitySchema, type StoreIdentity } from '@/lib/config/storeIdentity';
 import { useSaveSetting } from './useSaveSetting';
 
@@ -27,35 +30,27 @@ export default function StoreIdentityForm({ initial }: { initial: StoreIdentity 
 
     return (
         <form onSubmit={handleSubmit} className={CARD}>
-            <div className="pb-3.5 border-b border-white/[0.06] mb-4">
-                <h2 className="text-base font-extrabold text-white">Horario y datos legales</h2>
-                <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                    Aparecen en el pie, en Contacto y en las políticas. Lo que dejés vacío no se muestra.
-                </p>
-            </div>
-            <div className="grid md:grid-cols-2 gap-5">
+            <SectionHeader title="Horario y datos legales" description="Salen en el pie, en Contacto y en las políticas. Lo que dejés vacío no se muestra." />
+            <div className="grid gap-4 sm:grid-cols-2">
                 {FIELDS.map(({ id, label, hint, numeric }) => (
-                    <div key={id}>
-                        <label htmlFor={`identity-${id}`} className="block text-xs font-bold text-white mb-1.5">
-                            {label} <span className="font-normal text-neutral-400">· {hint}</span>
-                        </label>
-                        <input
-                            id={`identity-${id}`}
-                            autoComplete="off"
-                            inputMode={numeric ? 'numeric' : undefined}
-                            value={identity[id]}
-                            onChange={(e) => setIdentity({ ...identity, [id]: e.target.value })}
-                            className={INPUT}
-                        />
-                    </div>
+                    <Field key={id} label={label} hint={hint}>
+                        {(fieldId) => (
+                            <input
+                                id={fieldId}
+                                autoComplete="off"
+                                inputMode={numeric ? 'numeric' : undefined}
+                                value={identity[id]}
+                                onChange={(e) => setIdentity({ ...identity, [id]: e.target.value })}
+                                className={CONTROL}
+                            />
+                        )}
+                    </Field>
                 ))}
             </div>
-            <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-end gap-3">
-                {!parsed.success && <p role="alert" className="text-xs text-rose-400">{parsed.error.issues[0]?.message}</p>}
-                <button type="submit" disabled={saving || !parsed.success} className={SECONDARY}>
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    Guardar datos
-                </button>
+            <div className="mt-5">
+                <FormFooter saving={saving} disabled={!parsed.success} submitLabel="Guardar datos">
+                    {!parsed.success && <p role="alert" className={NOTICE}>{parsed.error.issues[0]?.message}</p>}
+                </FormFooter>
             </div>
         </form>
     );

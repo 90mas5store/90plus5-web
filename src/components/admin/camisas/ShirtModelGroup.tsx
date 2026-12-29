@@ -1,4 +1,6 @@
 import Image from 'next/image';
+import Link from 'next/link';
+import { editProductPath } from '@/lib/config/routes';
 import type { ShirtGroup } from '@/lib/orders/pendingShirts';
 import ShirtRow from './ShirtRow';
 
@@ -21,7 +23,15 @@ export default function ShirtModelGroup({ group, selected, onToggle }: ShirtMode
                     {first.image && <Image src={first.image} alt="" fill sizes="44px" className="object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
-                    <h3 className="text-sm sm:text-base font-extrabold text-white leading-snug break-words">{first.model}</h3>
+                    <h3 className="text-sm sm:text-base font-extrabold text-white leading-snug break-words">
+                        {first.productId ? (
+                            <Link href={editProductPath(first.productId)} className="hover:underline underline-offset-4">
+                                {first.model}
+                            </Link>
+                        ) : (
+                            first.model
+                        )}
+                    </h3>
                     <p className="text-xs text-neutral-400">
                         {[first.team, first.version, first.season, group.shirts.length === 1 ? '1 camisa' : `${group.shirts.length} camisas`].filter(Boolean).join(' · ')}
                     </p>

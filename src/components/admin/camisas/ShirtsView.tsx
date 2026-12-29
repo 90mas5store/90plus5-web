@@ -2,9 +2,12 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileDown, Loader2, Search } from 'lucide-react';
+import { FileDown, Loader2 } from 'lucide-react';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
-import { CARD, INPUT, PRIMARY, SECONDARY } from '@/components/admin/surfaces';
+import { CARD, PRIMARY, SECONDARY } from '@/components/admin/surfaces';
+import CountTabs from '@/components/admin/ui/CountTabs';
+import { ListEmpty } from '@/components/admin/ui/ListState';
+import SearchInput from '@/components/admin/ui/SearchInput';
 import { setItemsReceived } from '@/app/admin/shirt-actions';
 import useToastMessage from '@/hooks/useToastMessage';
 import { downloadFactorySheet } from '@/lib/orders/factorySheet';
@@ -53,8 +56,8 @@ export default function ShirtsView({ shirts, errorMessage }: ShirtsViewProps) {
 
     if (errorMessage) {
         return (
-            <div role="alert" className="text-red-400 bg-red-500/10 border border-red-500/20 p-4 rounded-2xl text-sm">
-                No se pudieron cargar las camisas: {errorMessage}
+            <div role="alert" className={CARD}>
+                <ListEmpty title="No se pudieron cargar las camisas">Actualizá la página para probar de nuevo.</ListEmpty>
             </div>
         );
     }
@@ -104,38 +107,18 @@ export default function ShirtsView({ shirts, errorMessage }: ShirtsViewProps) {
 
     return (
         <>
-            <div className="space-y-4 sm:space-y-5">
-                <div role="tablist" aria-label="Dónde están las camisas" className="grid grid-cols-3 gap-1 bg-white/[0.04] p-1 rounded-xl sm:rounded-2xl border border-white/[0.06]">
-                    {SHIRT_PLACES.map((p) => (
-                        <button
-                            key={p.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={place === p.id}
-                            onClick={() => changePlace(p.id)}
-                            className={`min-h-[48px] flex flex-col items-center justify-center rounded-lg sm:rounded-xl transition-all active:scale-[0.98] ${
-                                place === p.id ? 'bg-white text-black shadow-xs' : 'text-neutral-300 hover:text-white hover:bg-white/5'
-                            }`}
-                        >
-                            <span className="text-sm font-black font-mono leading-tight">{byPlace[p.id].length}</span>
-                            <span className={`text-xs leading-tight ${place === p.id ? 'font-extrabold' : 'font-semibold'}`}>{p.label}</span>
-                        </button>
-                    ))}
-                </div>
+            <div className="space-y-4 sm:space-y-6">
+                <CountTabs
+                    label="Dónde están las camisas"
+                    tabs={SHIRT_PLACES.map(({ id, label }) => ({ key: id, label, count: byPlace[id].length }))}
+                    active={place}
+                    onChange={(key) => changePlace(key as ShirtPlace)}
+                    columns="grid-cols-3"
+                />
 
                 <div className={CARD}>
                     <div className="flex items-center gap-2 pb-3.5 border-b border-white/[0.06] mb-4">
-                        <div className="relative flex-1 min-w-0">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" aria-hidden />
-                            <input
-                                type="search"
-                                value={term}
-                                onChange={(e) => setTerm(e.target.value)}
-                                placeholder="Equipo, talla o cliente"
-                                aria-label="Buscar camisas"
-                                className={`${INPUT} pl-9`}
-                            />
-                        </div>
+                        <SearchInput value={term} onChange={setTerm} placeholder="Equipo, talla o cliente" className="min-w-0 flex-1" />
                         {place !== 'mano' && (
                             <button type="button" onClick={download} disabled={downloading || visible.length === 0} aria-label="Descargar la lista en Excel" className={`${SECONDARY} min-h-[44px] shrink-0 disabled:opacity-50`}>
                                 {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
@@ -145,9 +128,9 @@ export default function ShirtsView({ shirts, errorMessage }: ShirtsViewProps) {
                     </div>
 
                     {visible.length === 0 ? (
-                        <p className="py-10 text-center text-sm text-neutral-400">{term ? 'Ninguna camisa coincide con la búsqueda.' : current.empty}</p>
+                        <ListEmpty title={term ? 'Ninguna camisa con esa búsqueda' : current.empty} />
                     ) : place === 'mano' ? (
-                        <div className="divide-y divide-white/10">
+                        <div className="divide-y divide-white/[0.06]">
                             {groupByOrder(visible).map((group) => (
                                 <ReadyOrderGroup
                                     key={group.key}
@@ -159,7 +142,7 @@ export default function ShirtsView({ shirts, errorMessage }: ShirtsViewProps) {
                             ))}
                         </div>
                     ) : (
-                        <div className="divide-y divide-white/10">
+                        <div className="divide-y divide-white/[0.06]">
                             {groupByModel(visible).map((group) => (
                                 <ShirtModelGroup key={group.key} group={group} selected={selected} onToggle={toggle} />
                             ))}

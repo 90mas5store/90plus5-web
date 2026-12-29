@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { saveErrorMessage } from '@/lib/admin/saveError';
 import { z } from 'zod';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
 import { createClient } from '@/lib/supabase/server';
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
             const targetEmail = data.testEmail || adminEmail;
             if (!targetEmail || !targetEmail.includes('@')) {
                 return NextResponse.json(
-                    { error: 'Ingresa un correo válido para la prueba.' },
+                    { error: 'Escribí un correo válido para la prueba.' },
                     { status: 400 }
                 );
             }
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
         // 2. Modo envío real
         if (data.recipients.length === 0) {
             return NextResponse.json(
-                { error: 'Selecciona al menos un destinatario antes de enviar.' },
+                { error: 'Elegí al menos un destinatario antes de enviar.' },
                 { status: 400 }
             );
         }
@@ -190,9 +191,7 @@ export async function POST(request: NextRequest) {
         if (insertCampaignError || !campaign) {
             return NextResponse.json(
                 {
-                    error:
-                        insertCampaignError?.message ||
-                        'No se pudo registrar la campaña. Verifica que la migración SQL esté aplicada.',
+                    error: saveErrorMessage(insertCampaignError, 'No se pudo registrar la campaña. No se envió ningún correo.'),
                 },
                 { status: 500 }
             );
@@ -273,7 +272,7 @@ export async function POST(request: NextRequest) {
             skippedUnsubscribed: skippedRecipients.length,
         });
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Error enviando correos';
+        const message = saveErrorMessage(err, 'No se pudieron enviar los correos. Revisá el historial antes de repetir.');
         return NextResponse.json({ error: message }, { status: 500 });
     }
 }

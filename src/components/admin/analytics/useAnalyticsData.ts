@@ -1,100 +1,80 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import type { AnalyticsRange, AnalyticsSummary } from '@/lib/analytics/types';
-import type { BestSellerItem, ShareStatItem } from '@/components/admin/reportes/types';
+import { useCallback, useEffect, useState } from 'react';
 import { getStoreRangeDateStrings } from '@/lib/analytics/range';
+import type { BestSellerItem, ShareStatItem } from '@/lib/analytics/reports';
+import type { AnalyticsRange, AnalyticsSummary } from '@/lib/analytics/types';
 import useToastMessage from '@/hooks/useToastMessage';
+import type { AnalyticsSubView } from './analyticsTabs';
 
-export type AnalyticsSubView = 'overview' | 'catalog' | 'audience' | 'monthly' | 'google';
+const TOP_SHARES = 10;
 
-function aggregateShareRows(rows: Array<{
-    product_name: string;
-    team_name?: string | null;
-    season?: string | null;
-    created_at?: string;
-}>): ShareStatItem[] {
-    const map = new Map<string, ShareStatItem>();
-    for (const row of rows || []) {
-        const key = `${row.team_name || ''}::${row.product_name}::${row.season || ''}`;
-        const existing = map.get(key) || {
-            product_name: row.product_name,
-            team_name: row.team_name ?? null,
-            season: row.season ?? null,
-            count: 0,
-            last_shared_at: row.created_at,
-        };
-        existing.count++;
-        if (
-            row.created_at &&
-            (!existing.last_shared_at || new Date(row.created_at) > new Date(existing.last_shared_at))
-        ) {
-            existing.last_shared_at = row.created_at;
-        }
-        map.set(key, existing);
+type ShareRow = Omit<ShareStatItem, 'count' | 'last_shared_at'> & { created_at?: string };
+
+function countShares(rows: ShareRow[]): ShareStatItem[] {
+    const byShirt = new Map<string, ShareStatItem>();
+    for (const { product_name, team_name = null, season = null, created_at } of rows) {
+        const key = `${team_name}::${product_name}::${season}`;
+        const found = byShirt.get(key) ?? { product_name, team_name, season, count: 0, last_shared_at: created_at };
+        found.count += 1;
+        if (created_at && (!found.last_shared_at || created_at > found.last_shared_at)) found.last_shared_at = created_at;
+        byShirt.set(key, found);
     }
-    return Array.from(map.values())
+    return Array.from(byShirt.values())
         .sort((a, b) => b.count - a.count)
-        .slice(0, 10);
+        .slice(0, TOP_SHARES);
 }
 
-export function useAnalyticsData(initialRange: AnalyticsRange = '7d') {
+async function getJson<T>(url: string, signal: AbortSignal): Promise<T | null> {
+    try {
+        const response = await fetch(url, { signal });
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+interface Loaded {
+    /** De qué pedido es: cambiar de fechas rápido no puede dejar en pantalla la respuesta anterior. */
+    key: string;
+    data: AnalyticsSummary | null;
+    bestSellers: BestSellerItem[] | null;
+    kitShares: ShareStatItem[] | null;
+}
+
+export function useAnalyticsData() {
     const toast = useToastMessage();
-    const [range, setRange] = useState<AnalyticsRange>(initialRange);
-    const [activeView, setActiveViewState] = useState<AnalyticsSubView>('overview');
-    const [loading, setLoading] = useState(true);
-    const [data, setData] = useState<AnalyticsSummary | null>(null);
-    const [bestSellers, setBestSellers] = useState<BestSellerItem[]>([]);
-    const [kitShares, setKitShares] = useState<ShareStatItem[]>([]);
+    const [range, setRange] = useState<AnalyticsRange>('7d');
+    const [activeView, setView] = useState<AnalyticsSubView>('overview');
+    const [attempt, setAttempt] = useState(0);
+    const [loaded, setLoaded] = useState<Loaded | null>(null);
+    const key = `${range}:${attempt}`;
 
     const setActiveView = useCallback((view: AnalyticsSubView) => {
-        setActiveViewState(view);
-        // Google publica con días de retraso: "Hoy" no existe en esa vista.
+        setView(view);
+        // Google publica con días de atraso: ahí «Hoy» no existe
         if (view === 'google') setRange((current) => (current === 'today' ? '7d' : current));
     }, []);
 
-    const loadAll = useCallback(async () => {
-        setLoading(true);
-        try {
-            const { startStr, endStr } = getStoreRangeDateStrings(range);
-
-            const [statsRes, sellersRes, sharesRes] = await Promise.allSettled([
-                fetch(`/api/admin/analytics/stats?range=${range}`),
-                fetch(`/api/admin/reports/best-sellers?startDate=${startStr}&endDate=${endStr}&status=all`),
-                fetch(`/api/admin/reports/shares?startDate=${startStr}&endDate=${endStr}`),
-            ]);
-
-            if (statsRes.status === 'fulfilled' && statsRes.value.ok) {
-                const statsJson: AnalyticsSummary = await statsRes.value.json();
-                setData(statsJson);
-            } else {
-                toast.error('Error al cargar estadísticas principales');
-            }
-
-            if (sellersRes.status === 'fulfilled' && sellersRes.value.ok) {
-                const sellersJson: BestSellerItem[] = await sellersRes.value.json();
-                setBestSellers(sellersJson || []);
-            } else {
-                setBestSellers([]);
-            }
-
-            if (sharesRes.status === 'fulfilled' && sharesRes.value.ok) {
-                const sharesRaw = await sharesRes.value.json();
-                setKitShares(aggregateShareRows(sharesRaw || []));
-            } else {
-                setKitShares([]);
-            }
-        } catch (err) {
-            console.error('[useAnalyticsData] Error:', err);
-            toast.error('Error al cargar analíticas');
-        } finally {
-            setLoading(false);
-        }
-    }, [range]);
-
     useEffect(() => {
-        loadAll();
-    }, [loadAll]);
+        const request = new AbortController();
+        const { startStr, endStr } = getStoreRangeDateStrings(range);
+        const dates = `startDate=${startStr}&endDate=${endStr}`;
+        Promise.all([
+            getJson<AnalyticsSummary>(`/api/admin/analytics/stats?range=${range}`, request.signal),
+            getJson<BestSellerItem[]>(`/api/admin/reports/best-sellers?${dates}&status=all`, request.signal),
+            getJson<ShareRow[]>(`/api/admin/reports/shares?${dates}`, request.signal),
+        ]).then(([data, bestSellers, shares]) => {
+            if (request.signal.aborted) return;
+            // Sin respuesta no se dejan los números de las fechas anteriores como si fueran de estas
+            setLoaded({ key, data, bestSellers, kitShares: shares && countShares(shares) });
+            if (!data) toast.error('No se pudieron cargar las analíticas');
+        });
+        return () => request.abort();
+    }, [key, range, toast]);
+
+    const refresh = useCallback(() => setAttempt((current) => current + 1), []);
+    const loading = loaded?.key !== key;
 
     return {
         range,
@@ -102,10 +82,10 @@ export function useAnalyticsData(initialRange: AnalyticsRange = '7d') {
         activeView,
         setActiveView,
         loading,
-        data,
-        bestSellers,
-        kitShares,
-        refresh: loadAll,
+        failed: loaded !== null && !loaded.data,
+        data: loaded?.data ?? null,
+        bestSellers: loaded?.bestSellers ?? null,
+        kitShares: loaded?.kitShares ?? null,
+        refresh,
     };
 }
-

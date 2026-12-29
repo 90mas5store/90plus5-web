@@ -9,21 +9,26 @@ import { checkRateLimit } from '@/lib/rateLimit'
 import { registerPaymentSchema, updateOrderItemPriceSchema, updateOrderShippingCostSchema } from '@/lib/validations'
 import { resolveDbPaymentType } from '@/lib/payments/paymentType'
 import { getVariantCost, VARIANT_COST_SELECT } from '@/lib/catalog/variantCost'
-import { writeAdminLog } from '@/lib/audit/writeAdminLog'
+import { tryAdminLog, writeAdminLog } from '@/lib/audit/writeAdminLog'
+import { formatPrice } from '@/lib/products/price'
+import { productDetails, readProductSnapshot } from '@/lib/products/editor/productChanges'
 import { ADMIN_LOG } from '@/lib/config/adminLog'
 import { ALL_ORDER_STATUSES, getStatusLabel, normalizeOrderStatus, ORDER_STATUS_SEQUENCE } from '@/lib/config/orderStatus';
 import { recalcDeposit } from '@/lib/config/orderPolicy';
 import { getOrderPolicy } from '@/lib/orderPolicySettings';
+import { saveErrorMessage } from '@/lib/admin/saveError'
 
 const SEQUENCE: readonly string[] = ORDER_STATUS_SEQUENCE;
 
 const VERIFIED_PAYMENT_STATUSES = new Set(['verified', 'succeeded', 'completed']);
 
+const orderSubject = (orderId: string) => `Pedido ${orderId.slice(0, 8).toUpperCase()}`;
+const lempiras = (value: number) => `L ${formatPrice(value)}`;
+
 function revalidateOrderFinancialPaths(orderId: string) {
     revalidatePath('/admin/orders');
     revalidatePath(`/admin/orders/${orderId}`);
     revalidatePath('/admin/contabilidad');
-    revalidatePath('/admin/analiticas');
     revalidatePath('/admin');
 }
 
@@ -108,7 +113,7 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
             // Solo bloquear si ambos están en la secuencia y se salta más de 1 paso adelante
             if (newStatus !== 'Cancelled' && newStatus !== 'cancelled' && currentIndex !== -1 && newIndex !== -1) {
                 if (newIndex > currentIndex + 1 && !isSecondPaymentExemptJump) {
-                    return { success: false, error: 'No puedes saltarte estados. Debes seguir la secuencia uno a uno.' }
+                    return { success: false, error: 'El pedido avanza de a un paso: no se puede saltar ninguno.' }
                 }
             }
         }
@@ -119,7 +124,7 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
             .eq('id', orderId)
 
         if (error) {
-            return { success: false, error: error.message }
+            return { success: false, error: saveErrorMessage(error) }
         }
 
         // Registrar historial de estado
@@ -161,7 +166,7 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
         return { success: true }
     } catch (err: any) {
         console.error('Error in updateOrderStatus:', err);
-        return { success: false, error: err.message || String(err) }
+        return { success: false, error: saveErrorMessage(err) }
     }
 }
 
@@ -193,7 +198,7 @@ export async function updatePaymentStatus(paymentId: string, newStatus: 'pending
         .update(updatePayload)
         .eq('id', paymentId)
 
-    if (error) throw new Error(error.message)
+    if (error) throw new Error(saveErrorMessage(error))
 
     // 3. Auto-update Order Status if initial payment is verified
     if (newStatus === 'verified' && (payment.type === 'deposit' || payment.type === 'final')) {
@@ -364,7 +369,7 @@ export async function recordOrderPaymentAction(
         }
 
         if (paymentError) {
-            return { success: false, error: 'Error al registrar pago: ' + paymentError.message };
+            return { success: false, error: saveErrorMessage(paymentError, 'No se pudo registrar el pago. Probá de nuevo.') };
         }
 
         const requestedStatus = payload.targetStatus && payload.targetStatus !== order.status
@@ -417,7 +422,7 @@ export async function recordOrderPaymentAction(
             finalStatus,
         };
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = saveErrorMessage(err);
         console.error('Error in recordOrderPaymentAction:', message);
         return { success: false, error: message };
     }
@@ -466,13 +471,13 @@ export async function rejectPaymentAction(paymentId: string, reason?: string) {
             .eq('id', paymentId);
 
         if (updateError) {
-            return { success: false, error: updateError.message };
+            return { success: false, error: saveErrorMessage(updateError) };
         }
 
         revalidateOrderFinancialPaths(payment.order_id);
         return { success: true };
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = saveErrorMessage(err);
         console.error('Error in rejectPaymentAction:', message);
         return { success: false, error: message };
     }
@@ -620,10 +625,10 @@ export async function updateOrderItemPriceAction(input: {
             ) {
                 return {
                     success: false,
-                    error: 'Ejecuta primero la migración SQL 20261217_quick_sales.sql en Supabase para guardar costos por pedido.',
+                    error: 'Falta preparar la base de datos para guardar costos por pedido.',
                 };
             }
-            return { success: false, error: 'Error al actualizar el artículo: ' + itemUpdateError.message };
+            return { success: false, error: saveErrorMessage(itemUpdateError, 'No se pudo guardar el artículo. Probá de nuevo.') };
         }
 
         // 4. Recalcular totales del pedido solo si cambió el precio de venta
@@ -658,7 +663,7 @@ export async function updateOrderItemPriceAction(input: {
                 .eq('id', orderId);
 
             if (orderUpdateError) {
-                return { success: false, error: 'Error al recalcular totales del pedido: ' + orderUpdateError.message };
+                return { success: false, error: saveErrorMessage(orderUpdateError, 'El artículo se guardó, pero no el total del pedido. Volvé a guardar.') };
             }
         }
 
@@ -695,6 +700,17 @@ export async function updateOrderItemPriceAction(input: {
             console.warn('No se pudo registrar nota de auditoría del ajuste:', noteError);
         }
 
+        const ownCost = normalizedNewCost === null ? 'el del catálogo' : lempiras(normalizedNewCost);
+        await tryAdminLog(user, ADMIN_LOG.orderPriceChanged, {
+            order_id: orderId,
+            subject: orderSubject(orderId),
+            note: reason || null,
+            changes: [
+                priceChanged && { label: 'Precio', before: lempiras(oldUnitPrice), after: lempiras(normalizedNewPrice) },
+                costChanged && { label: 'Costo', before: oldEffectiveCost == null ? 'nada' : lempiras(oldEffectiveCost), after: ownCost },
+            ].filter(Boolean),
+        });
+
         revalidateOrderFinancialPaths(orderId);
 
         return {
@@ -703,7 +719,7 @@ export async function updateOrderItemPriceAction(input: {
             newTotal,
         };
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = saveErrorMessage(err);
         console.error('Error in updateOrderItemPriceAction:', message);
         return { success: false, error: message };
     }
@@ -766,7 +782,7 @@ export async function updateOrderShippingCostAction(input: {
             .eq('id', orderId);
 
         if (updateError) {
-            return { success: false, error: 'Error al actualizar envío: ' + updateError.message };
+            return { success: false, error: saveErrorMessage(updateError, 'No se pudo guardar el envío. Probá de nuevo.') };
         }
 
         try {
@@ -783,6 +799,13 @@ export async function updateOrderShippingCostAction(input: {
             console.warn('No se pudo registrar nota de auditoría del ajuste de envío:', noteError);
         }
 
+        await tryAdminLog(user, ADMIN_LOG.orderShippingChanged, {
+            order_id: orderId,
+            subject: orderSubject(orderId),
+            note: reason || null,
+            changes: [{ label: 'Envío', before: lempiras(oldShipping), after: lempiras(newShipping) }],
+        });
+
         revalidateOrderFinancialPaths(orderId);
 
         return {
@@ -791,7 +814,7 @@ export async function updateOrderShippingCostAction(input: {
             newTotal,
         };
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = saveErrorMessage(err);
         console.error('Error in updateOrderShippingCostAction:', message);
         return { success: false, error: message };
     }
@@ -814,8 +837,8 @@ export async function registerPaymentAction(orderId: string, statusConfig: { new
  * @param hours  Duración en horas (2 | 4 | 8). Pasar null para desactivar.
  */
 export async function setProductTrending(productId: string, hours: number | null) {
+    if (!(await getAdminUser())) return { success: false, error: 'No autorizado' }
     const supabase = await createClient()
-    if (!(await getAdminUser())) throw new Error('Unauthorized')
 
     const trendingUntil = hours
         ? new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
@@ -826,9 +849,10 @@ export async function setProductTrending(productId: string, hours: number | null
         .update({ trending_until: trendingUntil })
         .eq('id', productId)
 
-    if (error) throw new Error(error.message)
+    if (error) return { success: false, error: saveErrorMessage(error) }
 
     await refreshStore()
+    return { success: true }
 }
 
 /**
@@ -858,7 +882,7 @@ export async function syncFeaturedOrderAction(params: {
 
     if (error) {
         console.error('Error fetching featured products in syncFeaturedOrderAction:', error)
-        return { success: false, error: error.message }
+        return { success: false, error: saveErrorMessage(error) }
     }
 
     const targetId = params.targetProductId
@@ -956,7 +980,7 @@ export async function setOrderArchivedAction(orderId: string, archived: boolean)
             .maybeSingle()
 
         if (error) {
-            return { success: false, error: 'No se pudo guardar el cambio: ' + error.message }
+            return { success: false, error: saveErrorMessage(error) }
         }
         if (!order) {
             return { success: false, error: archived ? 'El pedido no existe o ya estaba archivado' : 'El pedido no existe o no estaba archivado' }
@@ -970,6 +994,7 @@ export async function setOrderArchivedAction(orderId: string, archived: boolean)
         if (noteError) console.error('No se pudo anotar el archivado:', noteError.message)
 
         await writeAdminLog(adminEmail, archived ? ADMIN_LOG.orderArchived : ADMIN_LOG.orderRestored, {
+            order_id: orderId,
             Pedido: orderId.slice(0, 8).toUpperCase(),
             Estado: getStatusLabel(order.status),
             Total: `L ${(Number(order.total_amount) || 0).toLocaleString('es-HN')}`,
@@ -978,7 +1003,7 @@ export async function setOrderArchivedAction(orderId: string, archived: boolean)
         revalidateOrderFinancialPaths(orderId)
         return { success: true }
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err)
+        const message = saveErrorMessage(err)
         console.error('Error en setOrderArchivedAction:', message)
         return { success: false, error: message }
     }
@@ -1029,6 +1054,8 @@ export async function deleteProductPermanentlyAction(
             return { success: false, error: 'Solo un Super Admin puede eliminar productos.' }
         }
 
+        const product = await readProductSnapshot(supabase, productId)
+
         // 1. Obtener todas las variantes del producto
         const { data: variantsData, error: variantsFetchError } = await supabase
             .from('product_variants')
@@ -1038,7 +1065,7 @@ export async function deleteProductPermanentlyAction(
         if (variantsFetchError) {
             return {
                 success: false,
-                error: 'Error al consultar variantes del producto: ' + variantsFetchError.message,
+                error: saveErrorMessage(variantsFetchError, 'No se pudo revisar el producto. Probá de nuevo.'),
             }
         }
 
@@ -1055,7 +1082,7 @@ export async function deleteProductPermanentlyAction(
         if (prodOrderErr) {
             return {
                 success: false,
-                error: 'Error al verificar pedidos vinculados: ' + prodOrderErr.message,
+                error: saveErrorMessage(prodOrderErr, 'No se pudo revisar si tiene pedidos. No se borró nada.'),
             }
         }
 
@@ -1070,7 +1097,7 @@ export async function deleteProductPermanentlyAction(
             if (varOrderErr) {
                 return {
                     success: false,
-                    error: 'Error al verificar variantes en pedidos: ' + varOrderErr.message,
+                    error: saveErrorMessage(varOrderErr, 'No se pudo revisar si tiene pedidos. No se borró nada.'),
                 }
             }
 
@@ -1095,7 +1122,7 @@ export async function deleteProductPermanentlyAction(
                 if (softDeleteError) {
                     return {
                         success: false,
-                        error: 'Error al mover el producto a la papelera: ' + softDeleteError.message,
+                        error: saveErrorMessage(softDeleteError, 'No se pudo mover a la papelera. Probá de nuevo.'),
                     }
                 }
 
@@ -1103,6 +1130,8 @@ export async function deleteProductPermanentlyAction(
                     targetProductId: productId,
                     isFeatured: false,
                 })
+
+                if (product) await tryAdminLog(user, ADMIN_LOG.productTrashed, productDetails(productId, product))
 
                 return {
                     success: true,
@@ -1137,7 +1166,7 @@ export async function deleteProductPermanentlyAction(
         if (variantsDeleteError) {
             return {
                 success: false,
-                error: 'Error al eliminar variantes del producto: ' + variantsDeleteError.message,
+                error: saveErrorMessage(variantsDeleteError, 'No se pudieron borrar las versiones del producto.'),
             }
         }
 
@@ -1170,7 +1199,7 @@ export async function deleteProductPermanentlyAction(
         if (productDeleteError) {
             return {
                 success: false,
-                error: 'Error al eliminar el producto: ' + productDeleteError.message,
+                error: saveErrorMessage(productDeleteError, 'No se pudo borrar el producto.'),
             }
         }
 
@@ -1178,10 +1207,11 @@ export async function deleteProductPermanentlyAction(
             targetProductId: productId,
             isFeatured: false,
         })
+        if (product) await tryAdminLog(user, ADMIN_LOG.productDeleted, { ...productDetails(productId, product), product_id: null })
 
         return { success: true }
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err)
+        const message = saveErrorMessage(err)
         console.error('Error en deleteProductPermanentlyAction:', message)
         return { success: false, error: message }
     }

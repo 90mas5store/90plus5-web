@@ -3,20 +3,12 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import useToastMessage from '@/hooks/useToastMessage';
+import { slugifyName } from '@/lib/seo/catalogRoutes';
+import { matchText, pageOf } from '@/lib/admin/pagedList';
 import { usePublishChanges } from '@/hooks/usePublishChanges';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { Brand, BrandFormData } from './types';
-
-export const PAGE_SIZE = 20;
-
-export function generateBrandSlug(name: string): string {
-    return name
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/\p{Diacritic}/gu, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
-}
+import { saveErrorMessage } from '@/lib/admin/saveError';
 
 export function useBrandsManager() {
     const supabaseRef = useRef(createClient());
@@ -29,7 +21,6 @@ export function useBrandsManager() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
-    const [totalCount, setTotalCount] = useState(0);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
@@ -46,22 +37,18 @@ export function useBrandsManager() {
     });
 
     const fetchBrands = useCallback(
-        async (p = page) => {
+        async () => {
             setLoading(true);
-            const from = (p - 1) * PAGE_SIZE;
-            const to = from + PAGE_SIZE - 1;
             try {
-                const { data, error, count } = await supabase
+                const { data, error } = await supabase
                     .from('brands')
-                    .select('*', { count: 'exact' })
+                    .select('*')
                     .is('deleted_at', null)
                     .order('sort_order', { ascending: true })
-                    .order('name', { ascending: true })
-                    .range(from, to);
+                    .order('name', { ascending: true });
 
                 if (error) throw error;
                 setBrands(data || []);
-                setTotalCount(count ?? 0);
             } catch (error: unknown) {
                 console.error('Error fetching brands:', error);
                 toast.error('Error al cargar marcas');
@@ -69,7 +56,7 @@ export function useBrandsManager() {
                 setLoading(false);
             }
         },
-        [page, supabase, toast]
+        [supabase, toast]
     );
 
     useEffect(() => {
@@ -102,7 +89,7 @@ export function useBrandsManager() {
         setFormData((prev) => ({
             ...prev,
             name,
-            slug: !editingBrand ? generateBrandSlug(name) : prev.slug,
+            slug: !editingBrand ? slugifyName(name) || '' : prev.slug,
         }));
     };
 
@@ -112,7 +99,7 @@ export function useBrandsManager() {
             return;
         }
 
-        const slug = formData.slug.trim() || generateBrandSlug(formData.name);
+        const slug = formData.slug.trim() || slugifyName(formData.name);
 
         setSaving(true);
         try {
@@ -128,11 +115,11 @@ export function useBrandsManager() {
             if (editingBrand) {
                 const { error } = await supabase.from('brands').update(payload).eq('id', editingBrand.id);
                 if (error) throw error;
-                toast.success('Marca actualizada exitosamente');
+                toast.success('Marca actualizada');
             } else {
                 const { error } = await supabase.from('brands').insert(payload);
                 if (error) throw error;
-                toast.success('Marca creada exitosamente');
+                toast.success('Marca creada');
             }
 
             setIsModalOpen(false);
@@ -140,8 +127,7 @@ export function useBrandsManager() {
             fetchBrands();
             await publishChanges();
         } catch (error: unknown) {
-            console.error('Error saving brand:', error);
-            toast.error(`Error: ${(error as Error).message}`);
+            toast.error(saveErrorMessage(error));
         } finally {
             setSaving(false);
         }
@@ -165,24 +151,19 @@ export function useBrandsManager() {
     };
 
     const filteredBrands = useMemo(() => {
-        return brands.filter(
-            (b) =>
-                b.name.toLowerCase().includes(search.toLowerCase()) ||
-                (b.slug && b.slug.toLowerCase().includes(search.toLowerCase()))
-        );
+        return matchText(brands, search, (t) => [t.name, t.slug]);
     }, [brands, search]);
-
-    const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+    const view = pageOf(filteredBrands, page);
 
     return {
-        brands: filteredBrands,
+        brands: view.rows,
         loading,
         search,
         setSearch,
-        page,
+        page: view.page,
         setPage,
-        totalCount,
-        totalPages,
+        totalCount: view.totalCount,
+        totalPages: view.totalPages,
         isModalOpen,
         setIsModalOpen,
         editingBrand,

@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
                 {
                     key: 'current_season',
                     value: parsed.data,
-                    description: 'Temporada activa oficial y configuración de la tarjeta promocional del header',
+                    description: 'Temporada activa y configuración de la tarjeta promocional del header',
                     updated_at: new Date().toISOString(),
                 },
                 { onConflict: 'key' }

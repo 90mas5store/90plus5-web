@@ -13,6 +13,7 @@ import {
 } from '@/lib/catalog/variantCost';
 import { computeQuickSaleTotals, resolveSaleTimestamp } from '@/lib/sales/quickSale';
 import { getSalesChannelLabel, QUICK_SALE_DELIVERY_STATUSES } from '@/lib/config/salesChannels';
+import { saveErrorMessage } from '@/lib/admin/saveError';
 
 /* ───────────────────────── Búsqueda en catálogo ───────────────────────── */
 
@@ -87,7 +88,7 @@ export async function searchQuickSaleCatalogAction(term: string): Promise<{
             .order('featured', { ascending: false })
             .limit(12);
 
-        if (error) return { success: false, products: [], error: error.message };
+        if (error) return { success: false, products: [], error: saveErrorMessage(error, 'No se pudo buscar. Probá de nuevo.') };
 
         const products: QuickSaleCatalogProduct[] = ((data || []) as unknown as RawProduct[]).map((p) => ({
             id: p.id,
@@ -112,7 +113,7 @@ export async function searchQuickSaleCatalogAction(term: string): Promise<{
 
         return { success: true, products };
     } catch (err) {
-        return { success: false, products: [], error: err instanceof Error ? err.message : String(err) };
+        return { success: false, products: [], error: saveErrorMessage(err) };
     }
 }
 
@@ -210,7 +211,7 @@ export async function createQuickSaleAction(input: QuickSaleInput): Promise<{
             .single();
 
         if (orderErr || !order) {
-            return { success: false, error: 'Error al crear la venta: ' + (orderErr?.message || 'sin respuesta') };
+            return { success: false, error: saveErrorMessage(orderErr, 'No se pudo crear la venta. Probá de nuevo.') };
         }
 
         const orderId: string = order.id;
@@ -234,7 +235,7 @@ export async function createQuickSaleAction(input: QuickSaleInput): Promise<{
 
         if (itemsErr) {
             await supabase.from('orders').delete().eq('id', orderId);
-            return { success: false, error: 'Error al guardar artículos: ' + itemsErr.message };
+            return { success: false, error: saveErrorMessage(itemsErr, 'No se pudo crear la venta. Probá de nuevo.') };
         }
 
         // 5. Pago verificado (si se cobró algo)
@@ -262,7 +263,7 @@ export async function createQuickSaleAction(input: QuickSaleInput): Promise<{
             if (payErr) {
                 await supabase.from('order_items').delete().eq('order_id', orderId);
                 await supabase.from('orders').delete().eq('id', orderId);
-                return { success: false, error: 'Error al registrar el pago: ' + payErr.message };
+                return { success: false, error: saveErrorMessage(payErr, 'No se pudo registrar el pago, así que no se creó la venta. Probá de nuevo.') };
             }
         }
 
@@ -310,12 +311,11 @@ export async function createQuickSaleAction(input: QuickSaleInput): Promise<{
 
         revalidatePath('/admin/orders');
         revalidatePath('/admin/contabilidad');
-        revalidatePath('/admin/analiticas');
         revalidatePath('/admin');
 
         return { success: true, orderId, orderRef };
     } catch (err) {
         console.error('[quick-sale] Error:', err);
-        return { success: false, error: err instanceof Error ? err.message : String(err) };
+        return { success: false, error: saveErrorMessage(err) };
     }
 }

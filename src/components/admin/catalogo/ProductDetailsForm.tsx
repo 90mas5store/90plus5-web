@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import { PRODUCT_DETAIL_FIELDS, productDetailsSchema, type ProductDetailsSettings } from '@/lib/config/productDetails';
-import { CARD, INPUT, SECONDARY } from '@/components/admin/surfaces';
+import { CARD, INPUT } from '@/components/admin/surfaces';
+import Field from '@/components/admin/ui/Field';
+import SectionHeader from '@/components/admin/ui/SectionHeader';
+import { ADD_BUTTON } from '@/components/admin/ui/styles';
 
 /** Textos comunes que la ficha muestra según lo que tenga cada producto. */
 export default function ProductDetailsForm({ initial }: { initial: ProductDetailsSettings }) {
@@ -36,33 +38,24 @@ export default function ProductDetailsForm({ initial }: { initial: ProductDetail
 
     return (
         <form onSubmit={handleSave} className={CARD}>
-            <div className="pb-3.5 border-b border-white/[0.06] mb-4">
-                <h2 className="text-base font-extrabold text-white">Detalles que aparecen en todas las fichas</h2>
-                <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                    Cada producto muestra solo los que le corresponden. Dejá uno vacío para ocultarlo.
-                </p>
-            </div>
+            <SectionHeader title="Detalles de todas las fichas" description="Cada producto muestra solo los que le corresponden. Dejá uno vacío para ocultarlo." />
             <div className="grid md:grid-cols-2 gap-5">
                 {PRODUCT_DETAIL_FIELDS.map(({ id, label, when }) => (
-                    <div key={id}>
-                        <label htmlFor={`detail-${id}`} className="block text-xs font-bold text-white mb-1.5">
-                            {label} <span className="font-normal text-neutral-400">· {when}</span>
-                        </label>
-                        <textarea
-                            id={`detail-${id}`}
+                    <Field key={id} label={label} hint={when}>
+                        {(field) => <textarea
+                            id={field}
                             rows={2}
                             value={details[id]}
                             onChange={(e) => setDetails({ ...details, [id]: e.target.value })}
                             className={INPUT}
-                        />
-                    </div>
+                        />}
+                    </Field>
                 ))}
             </div>
             <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-end gap-3">
                 {!parsed.success && <p role="alert" className="text-xs text-rose-400">{parsed.error.issues[0]?.message}</p>}
-                <button type="submit" disabled={saving || !parsed.success} className={SECONDARY}>
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    Guardar detalles
+                <button type="submit" disabled={saving || !parsed.success} className={ADD_BUTTON}>
+                    {saving ? 'Guardando…' : 'Guardar detalles'}
                 </button>
             </div>
         </form>

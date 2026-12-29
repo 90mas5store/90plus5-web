@@ -5,6 +5,9 @@ import { useEffect, useRef } from 'react';
 const FOCUSABLE =
     'a[href], iframe, button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Ventanas abiertas, la de arriba al final: Escape y Tab solo le tocan a esa. */
+const openDialogs: symbol[] = [];
+
 /**
  * Comportamiento de un panel modal: enfoca el panel al abrir, encierra el Tab,
  * cierra con Escape, bloquea el scroll del fondo y devuelve el foco al cerrar.
@@ -20,12 +23,15 @@ export function useModalDialog<T extends HTMLElement>(isOpen: boolean, onClose: 
     useEffect(() => {
         if (!isOpen) return;
 
+        const self = Symbol('dialog');
+        openDialogs.push(self);
         const previouslyFocused = document.activeElement as HTMLElement | null;
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         dialogRef.current?.focus({ preventScroll: true });
 
         const handleKeyDown = (event: KeyboardEvent) => {
+            if (openDialogs[openDialogs.length - 1] !== self) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 onCloseRef.current();
@@ -55,6 +61,7 @@ export function useModalDialog<T extends HTMLElement>(isOpen: boolean, onClose: 
 
         document.addEventListener('keydown', handleKeyDown);
         return () => {
+            openDialogs.splice(openDialogs.indexOf(self), 1);
             document.removeEventListener('keydown', handleKeyDown);
             document.body.style.overflow = previousOverflow;
             previouslyFocused?.focus?.({ preventScroll: true });

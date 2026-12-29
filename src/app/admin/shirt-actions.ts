@@ -77,7 +77,7 @@ export async function setItemsReceived(input: { id: string; received: number }[]
         else notEmailed.push(name);
     }
 
-    for (const path of ['/admin', '/admin/orders', '/admin/contabilidad', '/admin/analiticas']) revalidatePath(path);
+    for (const path of ['/admin', '/admin/orders', '/admin/contabilidad']) revalidatePath(path);
     for (const order of orders) revalidatePath(`/admin/orders/${order.order_id}`);
 
     return { success: true, completed: orders.length, emailed, notEmailed };

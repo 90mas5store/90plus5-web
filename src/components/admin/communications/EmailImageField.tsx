@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { SECONDARY } from '@/components/admin/surfaces';
+import { ADD_BUTTON, LABEL, TEXT_BUTTON } from '@/components/admin/ui/styles';
 import { uploadToStorage } from '@/lib/images/uploadToStorage';
 import { createClient } from '@/lib/supabase/client';
 
@@ -32,14 +32,14 @@ export default function EmailImageField({ value, onChange }: { value: string; on
 
     return (
         <div>
-            <p className="text-xs font-semibold text-neutral-300">Foto de arriba (opcional)</p>
+            <p className={LABEL}>Foto de arriba (opcional)</p>
             <input ref={input} type="file" accept="image/*" className="hidden" aria-label="Foto de arriba" onChange={(event) => upload(event.target.files?.[0])} />
             <div className="mt-1.5 flex items-center gap-4">
-                <button type="button" disabled={uploading} onClick={() => input.current?.click()} className={SECONDARY}>
+                <button type="button" disabled={uploading} onClick={() => input.current?.click()} className={ADD_BUTTON}>
                     {uploading ? 'Subiendo…' : value ? 'Cambiar foto' : 'Subir foto'}
                 </button>
                 {value && (
-                    <button type="button" onClick={() => onChange('')} className="min-h-9 text-xs font-semibold text-neutral-400 hover:text-white">
+                    <button type="button" onClick={() => onChange('')} className={TEXT_BUTTON}>
                         Quitar
                     </button>
                 )}

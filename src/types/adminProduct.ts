@@ -1,3 +1,5 @@
+import type { Rect } from '@/lib/images/photoFrame';
+
 export interface AdminSize {
     id: string;
     label: string;
@@ -25,6 +27,20 @@ export interface AdminVariant {
     original_price: number;
     active_original_price: boolean;
     sizeIds: Set<string>;
+    /** Ya está en algún pedido: se puede ocultar, pero no borrar. */
+    sold?: boolean;
+}
+
+/** Foto de la galería mientras se edita. */
+export interface DraftImage {
+    tempId: string;
+    id?: string;
+    image_url: string;
+    original_url?: string;
+    /** Lugar de la foto original dentro del recorte */
+    original_placement?: Rect;
+    is_cutout?: boolean;
+    sort_order: number;
 }
 
 export interface AdminPlayer {
@@ -60,4 +76,6 @@ export interface CatalogItem {
     slug?: string | null;
     league_id?: string | null;
     country?: string | null;
+    /** En la papelera: se conserva donde ya estaba puesto, pero no se ofrece. */
+    deleted_at?: string | null;
 }

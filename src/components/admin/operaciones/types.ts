@@ -1,21 +1,9 @@
-import type { OrderMobileData } from '@/components/admin/orders/OrderMobileCard';
+import { ORDER_TABS } from '@/components/admin/nav/pageTabs';
 
-export type OperacionesTab = 'orders' | 'camisas' | 'clientes' | 'analiticas';
-
-const TABS: readonly string[] = ['orders', 'camisas', 'clientes', 'analiticas'] satisfies OperacionesTab[];
+export type OperacionesTab = (typeof ORDER_TABS)[number]['key'];
 
 /** Lee `?tab=`. `fabrica` es el nombre anterior de Camisas: los enlaces guardados siguen sirviendo. */
 export function parseOperacionesTab(raw: string | null | undefined): OperacionesTab {
     if (raw === 'fabrica') return 'camisas';
-    return raw && TABS.includes(raw) ? (raw as OperacionesTab) : 'orders';
+    return ORDER_TABS.find(({ key }) => key === raw)?.key ?? 'orders';
 }
-
-export interface OperacionesTabItem {
-    id: OperacionesTab;
-    label: string;
-}
-
-export interface OrderRow extends OrderMobileData {
-    payment_method?: string | null;
-}
-
