@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type CatalogoTab = 'equipos' | 'ligas' | 'categorias' | 'marcas' | 'estilos' | 'busqueda' | 'textos' | 'orden';
+export type CatalogoTab = 'equipos' | 'ligas' | 'categorias' | 'marcas' | 'estilos' | 'busqueda' | 'textos' | 'fotos' | 'orden';
 
 export interface CatalogoTabItem {
     key: CatalogoTab;

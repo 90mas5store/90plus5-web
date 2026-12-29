@@ -41,6 +41,7 @@ export default function ProductMediaSection({
                 <ImageUpload
                     value={imageUrl}
                     onChange={onImageUrlChange}
+                    uniformSize
                 />
             </div>
 

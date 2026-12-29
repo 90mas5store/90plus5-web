@@ -13,6 +13,7 @@ import CategoriesPage from '@/app/admin/(dashboard)/categorias/page';
 import BrandsPage from '@/app/admin/(dashboard)/marcas/page';
 import EstilosPage from '@/app/admin/(dashboard)/estilos/page';
 import ProductTextsTab from '@/components/admin/catalogo/ProductTextsTab';
+import ProductPhotosTab from '@/components/admin/catalogo/photos/ProductPhotosTab';
 import CatalogRankingTab from '@/components/admin/catalogo/CatalogRankingTab';
 import SearchAliasesManager from '@/components/admin/catalogo/SearchAliasesManager';
 
@@ -53,6 +54,7 @@ function CatalogoContent() {
                 {activeTab === 'estilos' && <EstilosPage />}
                 {activeTab === 'busqueda' && <SearchAliasesManager />}
                 {activeTab === 'textos' && <ProductTextsTab />}
+                {activeTab === 'fotos' && <ProductPhotosTab />}
                 {activeTab === 'orden' && <CatalogRankingTab />}
             </div>
         </div>
