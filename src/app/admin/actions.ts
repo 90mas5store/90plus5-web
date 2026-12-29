@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdminUser } from '@/lib/auth/getAdminUser'
 import { revalidatePath } from 'next/cache'
+import { refreshStore } from '@/lib/cache/refreshStore'
 import { checkRateLimit } from '@/lib/rateLimit'
 import { registerPaymentSchema, updateOrderItemPriceSchema, updateOrderShippingCostSchema } from '@/lib/validations'
 import { resolveDbPaymentType } from '@/lib/payments/paymentType'
@@ -278,18 +279,10 @@ export async function updatePaymentStatus(paymentId: string, newStatus: 'pending
     return { success: true }
 }
 
-export async function revalidateConfig() {
+/** Para las pantallas del admin que guardan directo en la base de datos. */
+export async function refreshStoreAction() {
     if (!(await getAdminUser())) return { success: false, error: 'Unauthorized' }
-    revalidatePath('/', 'layout')
-    revalidatePath('/catalogo')
-    return { success: true }
-}
-
-export async function revalidateProduct(slug: string) {
-    if (!(await getAdminUser())) return { success: false, error: 'Unauthorized' }
-    revalidatePath(`/producto/${slug}`)
-    revalidatePath('/catalogo')
-    revalidatePath('/', 'layout')
+    await refreshStore()
     return { success: true }
 }
 
@@ -880,15 +873,7 @@ export async function setProductTrending(productId: string, hours: number | null
 
     if (error) throw new Error(error.message)
 
-    revalidatePath('/catalogo')
-    revalidatePath('/admin/productos')
-}
-
-/** Revalida el cache del home y catálogo tras cambios en banners */
-export async function revalidateBannersAction() {
-    if (!(await getAdminUser())) throw new Error('Unauthorized')
-    revalidatePath('/')
-    revalidatePath('/catalogo')
+    await refreshStore()
 }
 
 /**
@@ -977,9 +962,7 @@ export async function syncFeaturedOrderAction(params: {
         }
     }
 
-    revalidatePath('/')
-    revalidatePath('/catalogo')
-    revalidatePath('/admin/productos')
+    await refreshStore()
 
     const assignedOrder = isTargetFeatured && targetId
         ? finalOrderedList.findIndex(p => p.id === targetId)
@@ -1096,7 +1079,6 @@ export async function deleteOrderAction(orderId: string) {
  */
 export async function deleteProductPermanentlyAction(
     productId: string,
-    slug?: string,
     options?: { fallbackToTrash?: boolean }
 ): Promise<{
     success: boolean;
@@ -1132,15 +1114,6 @@ export async function deleteProductPermanentlyAction(
         if (adminError || !adminRecord || adminRecord.role !== 'super_admin') {
             return { success: false, error: 'Solo un Super Admin puede eliminar productos.' }
         }
-
-        // Obtener slug actual del producto si existe
-        const { data: existingProduct } = await supabase
-            .from('products')
-            .select('id, slug')
-            .eq('id', productId)
-            .maybeSingle()
-
-        const resolvedSlug = slug || existingProduct?.slug || undefined
 
         // 1. Obtener todas las variantes del producto
         const { data: variantsData, error: variantsFetchError } = await supabase
@@ -1217,14 +1190,6 @@ export async function deleteProductPermanentlyAction(
                     isFeatured: false,
                 })
 
-                revalidatePath('/admin/productos')
-                revalidatePath('/admin/settings/trash')
-                revalidatePath('/catalogo')
-                revalidatePath('/')
-                if (resolvedSlug) {
-                    revalidatePath(`/producto/${resolvedSlug}`)
-                }
-
                 return {
                     success: true,
                     softDeleted: true,
@@ -1299,14 +1264,6 @@ export async function deleteProductPermanentlyAction(
             targetProductId: productId,
             isFeatured: false,
         })
-
-        revalidatePath('/admin/productos')
-        revalidatePath('/admin/settings/trash')
-        revalidatePath('/catalogo')
-        revalidatePath('/')
-        if (resolvedSlug) {
-            revalidatePath(`/producto/${resolvedSlug}`)
-        }
 
         return { success: true }
     } catch (err: unknown) {

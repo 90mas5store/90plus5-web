@@ -4,8 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import useToastMessage from '@/hooks/useToastMessage';
 import { useAdminRole } from '@/hooks/useAdminRole';
-import { clearProductCache } from '@/lib/api';
-import { revalidateConfig } from '@/app/admin/actions';
+import { usePublishChanges } from '@/hooks/usePublishChanges';
 import { Category, CategoryFormData } from './types';
 
 export const PAGE_SIZE = 20;
@@ -14,6 +13,7 @@ export function useCategoriesManager() {
     const supabaseRef = useRef(createClient());
     const supabase = supabaseRef.current;
     const toast = useToastMessage();
+    const publishChanges = usePublishChanges();
     const { isSuperAdmin } = useAdminRole();
 
     const [categories, setCategories] = useState<Category[]>([]);
@@ -135,8 +135,7 @@ export function useCategoriesManager() {
             setIsModalOpen(false);
             setEditingCategory(null);
             fetchCategories();
-            clearProductCache('config');
-            await revalidateConfig();
+            await publishChanges();
         } catch (error: unknown) {
             console.error('Error saving category:', error);
             toast.error(`Error: ${(error as Error).message}`);
@@ -155,8 +154,7 @@ export function useCategoriesManager() {
             if (error) throw error;
             toast.success('Categoría movida a la papelera');
             setCategories((prev) => prev.filter((c) => c.id !== id));
-            clearProductCache('config');
-            await revalidateConfig();
+            await publishChanges();
         } catch (error: unknown) {
             console.error('Error deleting category:', error);
             toast.error('Error al eliminar');

@@ -8,6 +8,7 @@ import Image from "next/image";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import { deleteProductPermanentlyAction } from "@/app/admin/actions";
 import { clearProductCache } from "@/lib/api";
+import { usePublishChanges } from "@/hooks/usePublishChanges";
 
 interface DeletedProduct {
     id: string;
@@ -43,6 +44,7 @@ export default function TrashPage() {
     const [deleteTarget, setDeleteTarget] = useState<{ id: string; tab: TrashTab } | null>(null);
     const supabaseRef = useRef(createClient());
     const supabase = supabaseRef.current;
+    const publishChanges = usePublishChanges();
 
     const fetchAll = useCallback(async () => {
         setLoading(true);
@@ -75,7 +77,7 @@ export default function TrashPage() {
     };
 
     const deleteProduct = async (id: string) => {
-        const res = await deleteProductPermanentlyAction(id, undefined, { fallbackToTrash: false });
+        const res = await deleteProductPermanentlyAction(id, { fallbackToTrash: false });
         if (!res.success) {
             toast.error(res.error || "Error al eliminar");
             return;
@@ -91,6 +93,7 @@ export default function TrashPage() {
         if (error) { toast.error("Error al restaurar"); return; }
         toast.success("Restaurado correctamente");
         setter(prev => prev.filter(x => x.id !== id));
+        await publishChanges();
     };
 
     const deleteItem = async (table: string, id: string, setter: React.Dispatch<React.SetStateAction<DeletedItem[]>>) => {
@@ -98,6 +101,7 @@ export default function TrashPage() {
         if (error) { toast.error("Error al eliminar"); return; }
         toast.success("Eliminado permanentemente");
         setter(prev => prev.filter(x => x.id !== id));
+        await publishChanges();
     };
 
     const handleConfirmDelete = async () => {

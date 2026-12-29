@@ -1,4 +1,3 @@
-import { supabase } from '@/lib/supabase/client';
 import { sortStorefrontSizes } from '@/lib/utils/shoeSizes';
 
 export interface CartSizeOption {
@@ -12,6 +11,8 @@ type SizeRow = { id: string; label: string; additional_cost: number | null; sort
 
 /** Tallas activas de una versión con su precio vigente, para cambiar la talla desde el carrito. */
 export async function fetchVariantSizes(variantId: string): Promise<CartSizeOption[]> {
+    // Solo al editar: el carrito está en todas las páginas y no debe arrastrar el acceso a los datos
+    const { supabase } = await import('@/lib/supabase/client');
     const [variantRes, sizesRes] = await Promise.all([
         supabase.from('product_variants').select('price').eq('id', variantId).eq('active', true).maybeSingle(),
         supabase

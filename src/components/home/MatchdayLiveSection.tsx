@@ -5,7 +5,6 @@ import Link from "next/link";
 import ProductRow from "./ProductRow";
 import { useLiveMatches } from "@/hooks/useLiveMatches";
 import { trackMatchday } from "@/lib/analytics/matchday";
-import { fetchProductsByTeamIds } from "@/lib/api";
 import { isLiveMatch, sortMatches } from "@/lib/live-matches/matchQueue";
 import { matchStatusText, matchTeams } from "@/lib/live-matches/matchText";
 import { pickVaried } from "@/lib/products/variety";
@@ -42,7 +41,7 @@ export default function MatchdayLiveSection() {
         if (!teamKey) return;
         let isCurrent = true;
         const teamIds = teamKey.split(",");
-        fetchProductsByTeamIds(teamIds).then((found) => {
+        import("@/lib/api").then(({ fetchProductsByTeamIds }) => fetchProductsByTeamIds(teamIds)).then((found) => {
             if (isCurrent) setProducts(pickVaried(found, MAX_PRODUCTS, MAX_PRODUCTS / 2));
         });
         return () => {

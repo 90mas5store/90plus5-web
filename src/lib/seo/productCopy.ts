@@ -59,6 +59,12 @@ export function buildProductSeoName(product: ProductCopyInput): string {
         .join(' ');
 }
 
+/** Título de la ficha: con "en Honduras" mientras Google no lo vaya a cortar. */
+export function buildProductTitle(seoName: string): string {
+    const title = `${seoName} ${SEO.geoSuffix}`;
+    return title.length <= SEO.titleMaxLength ? title : seoName;
+}
+
 /** La descripción que escribió el admin o, si no hay, una redactada con datos reales del producto. */
 export function buildProductDescription(product: ProductCopyInput, policy: OrderPolicy): string {
     const written = product.description?.trim();

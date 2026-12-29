@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { fitInside } from '@/lib/images/fit';
 import { CustomizerProduct } from '@/types/productCustomizer';
 
 export function useProductGallery(product: CustomizerProduct) {
@@ -242,12 +243,7 @@ export function useProductGallery(product: CustomizerProduct) {
         const natH = activeImgEl?.naturalHeight || rect.height;
         const resolvedSrc = activeImgEl?.currentSrc || activeImage;
 
-        // Proyección exacta de `object-cover` centrada dentro del contenedor
-        const coverScale = Math.max(rect.width / natW, rect.height / natH);
-        const renderedW = natW * coverScale;
-        const renderedH = natH * coverScale;
-        const offsetX = (rect.width - renderedW) / 2;
-        const offsetY = (rect.height - renderedH) / 2;
+        const { width: renderedW, height: renderedH, offsetX, offsetY } = fitInside({ width: natW, height: natH }, rect);
 
         const ZOOM = 2.15;
         const imgX = x - offsetX;

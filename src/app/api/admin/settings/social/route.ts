@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireSocialSettings } from '@/lib/socialSettings';
 import { SOCIAL_LINKS_KEY, socialSettingsSchema } from '@/lib/config/socialLinks';
@@ -46,6 +46,6 @@ export async function POST(request: Request) {
     }
 
     // El footer y los datos estructurados están en toda la tienda
-    revalidatePath('/', 'layout');
+    await refreshStore();
     return NextResponse.json({ success: true, settings: parsed.data });
 }

@@ -11,7 +11,7 @@ import {
   type LeagueDefinition,
 } from '@/lib/matchdayLeagues';
 import { z } from 'zod';
-import { revalidatePath } from 'next/cache';
+import { refreshStore } from '@/lib/cache/refreshStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -151,11 +151,7 @@ export async function POST(request: NextRequest) {
     // Invalidar caché local en memoria
     invalidateMatchdayLeaguesCache();
 
-    // Revalidar paths de Next.js
-    try {
-      revalidatePath('/', 'page');
-      revalidatePath('/api/live-matches');
-    } catch { /* ignore */ }
+    await refreshStore();
 
     return NextResponse.json({
       success: true,

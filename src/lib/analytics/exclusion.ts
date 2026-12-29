@@ -73,8 +73,7 @@ export const BOT_USER_AGENT_PATTERNS: readonly string[] = [
     'cohere-ai',
     'youbot',
     'ccbot',
-    'bytespider',
-    'bytedance',
+    'bytespider', // No 'bytedance': es el navegador interno de TikTok, son clientes
     'amazonbot',
     'applebot',
     'diffbot',
@@ -92,7 +91,6 @@ export const BOT_USER_AGENT_PATTERNS: readonly string[] = [
     'slackbot',
     'discordbot',
     'telegrambot',
-    'pinterest',
     'skypeuripreview',
 
     // Navegadores Automatizados, Scrapers SEO y Clientes HTTP

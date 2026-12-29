@@ -37,6 +37,8 @@ const satoshi = localFont({
     ],
     variable: "--font-satoshi",
     display: "swap",
+    // Sin precarga: en un teléfono con mala señal le quitaban paso a los estilos y a la primera foto
+    preload: false,
 });
 
 // 🧾 Metadata global

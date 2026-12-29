@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { publicSupabase } from '@/lib/supabase/public';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SITE_URL, SITE_CONFIG } from '@/lib/config/site';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
@@ -17,12 +17,12 @@ function cleanCdata(text: string): string {
 }
 
 export async function generateMetaProductFeed(): Promise<string> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     let supabase: any;
     try {
         supabase = createAdminClient();
     } catch {
-        supabase = await createClient();
+        supabase = publicSupabase;
     }
 
     let productsRes = await supabase
@@ -96,10 +96,10 @@ export async function generateMetaProductFeed(): Promise<string> {
                 ? `${baseTitle} (${colorName})`
                 : baseTitle;
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         const activeVariants = (product.product_variants || []).filter((v: any) => v.active !== false);
         const prices = activeVariants
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+             
             .map((v: any) => Number(v.price))
             .filter((p: number) => !isNaN(p) && p > 0);
         const basePrice = prices.length > 0 ? Math.min(...prices) : 0;
@@ -109,9 +109,9 @@ export async function generateMetaProductFeed(): Promise<string> {
         const mainImage = product.image_url || `${SITE_URL}/og-image.jpg`;
 
         const additionalImages = (product.product_images || [])
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+             
             .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+             
             .map((img: any) => img.image_url)
             .filter((url: string) => url && url !== mainImage)
             .slice(0, 10);

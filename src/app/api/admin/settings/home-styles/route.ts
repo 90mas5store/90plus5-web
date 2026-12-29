@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getHomeStylesSettings, invalidateHomeStylesSettingsCache } from '@/lib/homeStylesSettings';
-import { revalidatePath } from 'next/cache';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { z } from 'zod';
 
 const cardConfigSchema = z.object({
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
         }
 
         invalidateHomeStylesSettingsCache();
-        revalidatePath('/');
+        await refreshStore();
 
         return NextResponse.json({
             success: true,
