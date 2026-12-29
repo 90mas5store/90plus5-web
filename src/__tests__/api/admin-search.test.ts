@@ -101,9 +101,11 @@ describe('Admin Global Search API (/api/admin/search)', () => {
             if (table === 'orders') {
                 return {
                     select: () => ({
-                        or: () => ({
-                            order: () => ({
-                                limit: vi.fn().mockResolvedValue({ data: mockOrders, error: null }),
+                        is: () => ({
+                            or: () => ({
+                                order: () => ({
+                                    limit: vi.fn().mockResolvedValue({ data: mockOrders, error: null }),
+                                }),
                             }),
                         }),
                     }),

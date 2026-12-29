@@ -92,6 +92,7 @@ export async function GET(request: NextRequest) {
                     ),
                     payments:payments!payments_order_id_fkey (method, provider, status, amount, type)
                 `)
+                .is('archived_at', null)
                 .gte('created_at', startIso)
                 .lte('created_at', endIso),
             prevStartDate && prevEndDate
@@ -111,6 +112,7 @@ export async function GET(request: NextRequest) {
                 ? adminDb
                     .from('orders')
                     .select('status, total_amount')
+                    .is('archived_at', null)
                     .gte('created_at', prevStartDate.toISOString())
                     .lte('created_at', prevEndDate.toISOString())
                 : Promise.resolve({ data: null, error: null }),

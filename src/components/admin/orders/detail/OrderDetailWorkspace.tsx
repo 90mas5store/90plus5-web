@@ -7,7 +7,7 @@ import OrderFinancialCard from './OrderFinancialCard';
 import OrderProductsCard from './OrderProductsCard';
 import OrderCustomerCard from './OrderCustomerCard';
 import OrderActivityTabs from './OrderActivityTabs';
-import OrderDangerZone from './OrderDangerZone';
+import OrderArchiveCard from './OrderArchiveCard';
 import RecordPaymentSheet from './RecordPaymentSheet';
 import EditItemPriceSheet from './EditItemPriceSheet';
 import EditShippingSheet from './EditShippingSheet';
@@ -146,10 +146,7 @@ export default function OrderDetailWorkspace({
                         statusHistory={statusHistory}
                         adminEmail={adminEmail}
                     />
-                    <OrderDangerZone
-                        orderId={order.id}
-                        orderRef={order.id.slice(0, 8).toUpperCase()}
-                    />
+                    <OrderArchiveCard orderId={order.id} archivedAt={order.archived_at} archivedBy={order.archived_by} />
                 </div>
             </div>
 

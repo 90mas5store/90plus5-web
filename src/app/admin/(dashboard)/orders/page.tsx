@@ -1,6 +1,12 @@
 import { createClient } from '@/lib/supabase/server';
 import { OperacionesHubClient } from '@/components/admin/operaciones/OperacionesHubClient';
 import { OrdersView } from '@/components/admin/operaciones/OrdersView';
+import ShirtsView from '@/components/admin/camisas/ShirtsView';
+import { parseOperacionesTab } from '@/components/admin/operaciones/types';
+import { resolveStatusFilter } from '@/lib/config/orderStatus';
+import { getPendingShirts } from '@/lib/orders/pendingShirts.server';
+import { countOrdersByStage } from '@/lib/orders/stageCounts.server';
+import { buildOrderSearchFilter } from '@/lib/orders/orderSearch';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +18,15 @@ export default async function OrdersPage({
     searchParams?: { q?: string; page?: string; status?: string; startDate?: string; endDate?: string; tab?: string };
 }) {
     const supabase = await createClient();
+    const tab = parseOperacionesTab(searchParams?.tab);
+
+    if (tab === 'camisas') {
+        const { shirts, error } = await getPendingShirts(supabase);
+        return <OperacionesHubClient content={<ShirtsView shirts={shirts} errorMessage={error} />} />;
+    }
+    // VIP y Analíticas cargan sus propios datos
+    if (tab !== 'orders') return <OperacionesHubClient content={null} />;
+
     const queryTerm = (searchParams?.q || '').slice(0, 100);
     const statusFilter = searchParams?.status || '';
     const startDate = searchParams?.startDate || '';
@@ -23,17 +38,17 @@ export default async function OrdersPage({
     let query = supabase
         .from('orders')
         .select('*', { count: 'exact' })
+        .is('archived_at', null)
         .order('created_at', { ascending: false })
         .range(from, to);
 
-    if (queryTerm) {
-        const sanitized = queryTerm.replace(/[%_,().]/g, '');
-        if (sanitized) {
-            query = query.or(`customer_name.ilike.%${sanitized}%,customer_email.ilike.%${sanitized}%,id.ilike.%${sanitized}%`);
-        }
+    const searchFilter = buildOrderSearchFilter(queryTerm);
+    if (searchFilter) {
+        query = query.or(searchFilter);
     }
-    if (statusFilter) {
-        query = query.eq('status', statusFilter);
+    const statuses = resolveStatusFilter(statusFilter);
+    if (statuses) {
+        query = query.in('status', statuses);
     }
     if (startDate) {
         query = query.gte('created_at', `${startDate}T00:00:00`);
@@ -42,7 +57,7 @@ export default async function OrdersPage({
         query = query.lte('created_at', `${endDate}T23:59:59`);
     }
 
-    const { data: orders, error, count } = await query;
+    const [{ data: orders, error, count }, stageCounts] = await Promise.all([query, countOrdersByStage(supabase)]);
 
     const baseParams: Record<string, string> = {};
     if (queryTerm) baseParams.q = queryTerm;
@@ -55,11 +70,11 @@ export default async function OrdersPage({
 
     return (
         <OperacionesHubClient
-            ordersCount={totalCount}
-            ordersContent={
+            content={
                 <OrdersView
                     orders={orders ?? []}
                     count={totalCount}
+                    stageCounts={stageCounts}
                     currentPage={currentPage}
                     totalPages={totalPages}
                     from={from}

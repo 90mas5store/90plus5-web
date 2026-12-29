@@ -160,3 +160,11 @@ img {
     animation: none;
   }
 }
+
+/* El iPhone acerca la página al tocar un campo con letra menor a 16px y descoloca todo el panel.
+   Va sobre html porque las ventanas emergentes se dibujan fuera del panel. */
+@media (max-width: 767px), (pointer: coarse) {
+  html:has([data-admin]) :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}

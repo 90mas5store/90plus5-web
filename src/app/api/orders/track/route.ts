@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
 
         query = code.kind === 'uuid' ? query.eq('id', code.id) : query.gte('id', code.minId).lte('id', code.maxId);
 
-        const { data: orders, error } = await query.limit(1);
+        const { data: orders, error } = await query.is('archived_at', null).limit(1);
 
         const order = orders?.[0];
 

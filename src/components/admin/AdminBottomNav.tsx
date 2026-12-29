@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { ADMIN_ROUTES } from '@/lib/config/routes';
 import {
     AnimatePresence,
     motion,
@@ -30,11 +31,12 @@ import {
     Sparkles,
     Radio,
     Megaphone,
-    FileSpreadsheet,
+    PackageCheck,
     Users,
     Activity,
     Settings,
     Lock,
+    ShieldCheck,
     Trash2,
     LogOut,
     Layers,
@@ -101,13 +103,14 @@ const SHORTCUT_ITEMS: SheetLinkItem[] = [
     { label: 'Hero & Colecciones', href: '/admin/escaparate?tab=special', icon: Sparkles },
     { label: 'Fútbol & Matchday', href: '/admin/escaparate?tab=matchday', icon: Radio, liveDot: true },
     { label: 'Marquesina', href: '/admin/escaparate?tab=marquesina', icon: Megaphone },
-    { label: 'Lista Fábrica', href: '/admin/orders?tab=fabrica', icon: FileSpreadsheet },
+    { label: 'Camisas', href: ADMIN_ROUTES.shirts, icon: PackageCheck },
     { label: 'Clientes VIP', href: '/admin/orders?tab=clientes', icon: Users },
     { label: 'Analíticas', href: '/admin/orders?tab=analiticas', icon: Activity },
 ];
 
 const SYSTEM_PILLS: SheetLinkItem[] = [
     { label: 'Admins', href: '/admin/settings?tab=admins', icon: Lock },
+    { label: 'Mi seguridad', href: ADMIN_ROUTES.security, icon: ShieldCheck },
     { label: 'Actividad', href: '/admin/settings?tab=activity', icon: Activity },
     { label: 'Tasa USD', href: '/admin/settings?tab=tasa-cambio', icon: DollarSign },
     { label: 'Papelera', href: '/admin/settings?tab=trash', icon: Trash2 },

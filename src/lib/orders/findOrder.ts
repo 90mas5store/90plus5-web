@@ -7,7 +7,7 @@ export async function findOrderId(code: OrderCode): Promise<string | null> {
     const { data, error } = await (code.kind === 'uuid'
         ? orders.eq('id', code.id)
         : orders.gte('id', code.minId).lte('id', code.maxId)
-    ).limit(1);
+    ).is('archived_at', null).limit(1);
     if (error) throw new Error(`No se pudo buscar el pedido: ${error.message}`);
     return data?.[0]?.id ?? null;
 }

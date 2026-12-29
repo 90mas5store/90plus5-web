@@ -110,6 +110,7 @@ export async function POST(req: NextRequest) {
             .from('orders')
             .select('id, status, total_amount, customer_name, customer_email, customer_phone, shipping_department, payments:payments!payments_order_id_fkey(amount, status)')
             .eq('id', rawOrderId)
+            .is('archived_at', null)
             .maybeSingle();
 
         if (orderError || !order) {

@@ -261,7 +261,8 @@ async function getTopSellerIds(): Promise<string[]> {
     try {
         const { data: salesData } = await createAdminClient()
             .from('order_items')
-            .select('product_id')
+            .select('product_id, orders!inner(archived_at)')
+            .is('orders.archived_at', null)
             .not('product_id', 'is', null);
         if (!salesData) return [];
         const counts = new Map<string, number>();

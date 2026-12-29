@@ -12,17 +12,11 @@ export function OperacionesHeader({ onOpenQuickSale }: OperacionesHeaderProps) {
                     <Package className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
                 <div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight">
-                            Centro de Pedidos & Operaciones
-                        </h1>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                            4 en 1
-                        </span>
-                    </div>
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight">
+                        Pedidos y camisas
+                    </h1>
                     <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                        Gestión de pedidos, ventas rápidas de entrega inmediata, clientes VIP y analíticas.
+                        Vender, pedir a fábrica, recibir y entregar.
                     </p>
                 </div>
             </div>
@@ -31,7 +25,7 @@ export function OperacionesHeader({ onOpenQuickSale }: OperacionesHeaderProps) {
                 <button
                     type="button"
                     onClick={onOpenQuickSale}
-                    className="bg-white text-black font-extrabold hover:bg-neutral-200 active:scale-[0.98] rounded-xl px-4 py-2.5 text-xs sm:text-sm transition-all shadow-sm inline-flex items-center justify-center gap-2 shrink-0"
+                    className="bg-white text-black font-extrabold hover:bg-neutral-200 active:scale-[0.98] rounded-xl px-4 min-h-[44px] text-xs sm:text-sm transition-all shadow-sm inline-flex items-center justify-center gap-2 shrink-0"
                 >
                     <Zap className="w-4 h-4" />
                     <span>Venta rápida</span>

@@ -63,7 +63,7 @@ export default async function PagarPedidoPage({ params }: { params: { orderId: s
     }
 
     const [{ data: orders }, bankAccounts, cardPaymentEnabled] = await Promise.all([
-        query.limit(1),
+        query.is('archived_at', null).limit(1),
         fetchBankAccounts(),
         isCardPaymentAvailable(),
     ]);

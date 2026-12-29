@@ -4,6 +4,8 @@ import AdminSidebar from '@/components/admin/AdminSidebar'
 import AdminBottomNav from '@/components/admin/AdminBottomNav'
 import AdminMobileHeader from '@/components/admin/AdminMobileHeader'
 import AdminCommandPalette from '@/components/admin/command/AdminCommandPalette'
+import TwoFactorNotice from '@/components/admin/security/TwoFactorNotice'
+import { hasSecondFactor } from '@/lib/auth/mfa'
 import { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -47,6 +49,7 @@ export default async function AdminLayout({
 
                 {/* Contenido scrollable */}
                 <div className="flex-1 overflow-y-auto p-3 pb-24 md:p-8 md:pb-8 w-full">
+                    {!hasSecondFactor(user) && <TwoFactorNotice />}
                     {children}
                 </div>
             </main>

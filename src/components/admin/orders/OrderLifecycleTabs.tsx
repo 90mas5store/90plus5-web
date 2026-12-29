@@ -1,75 +1,54 @@
 'use client';
 
-import React, { useTransition } from 'react';
+import { useTransition } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { normalizeOrderStatus, ORDER_STAGES } from '@/lib/config/orderStatus';
+import type { StageCounts } from '@/lib/orders/stageCounts.server';
 
-interface TabItem {
-    id: string;
-    label: string;
-    statusValue: string;
-}
+const ALL = { id: '', tab: 'Todos', label: 'Todos', statuses: [] as readonly string[] };
 
-const LIFECYCLE_TABS: TabItem[] = [
-    { id: 'all', label: 'Todos', statusValue: '' },
-    { id: 'pending', label: 'Por Verificar', statusValue: 'pending_payment_50' },
-    { id: 'deposit_paid', label: 'Para Fábrica', statusValue: 'deposit_paid' },
-    { id: 'in_transit', label: 'En Tránsito', statusValue: 'in_transit' },
-    { id: 'ready_for_delivery', label: 'Por Cobrar Saldo', statusValue: 'ready_for_delivery' },
-    { id: 'completed', label: 'Completados', statusValue: 'completed' },
-];
-
-export default function OrderLifecycleTabs() {
+export default function OrderLifecycleTabs({ counts }: { counts: StageCounts }) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const [isPending, startTransition] = useTransition();
 
-    const currentStatus = searchParams.get('status') || '';
+    const current = searchParams.get('status') || '';
+    const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
-    const handleSelectTab = (statusValue: string) => {
+    const select = (id: string) => {
         const params = new URLSearchParams(searchParams.toString());
-        if (statusValue) {
-            params.set('status', statusValue);
-        } else {
-            params.delete('status');
-        }
+        if (id) params.set('status', id);
+        else params.delete('status');
         params.delete('page');
-
-        startTransition(() => {
-            router.push(`${pathname}?${params.toString()}`);
-        });
+        startTransition(() => router.push(`${pathname}?${params.toString()}`));
     };
 
     return (
         <div
             role="tablist"
-            aria-label="Etapas del ciclo de vida de pedidos"
-            className="inline-flex max-w-full items-center gap-1 bg-white/[0.04] p-1 rounded-xl sm:rounded-2xl border border-white/[0.06] overflow-x-auto no-scrollbar"
+            aria-label="Etapas de los pedidos"
+            className="grid grid-cols-4 lg:grid-cols-8 gap-1 bg-white/[0.04] p-1 rounded-xl sm:rounded-2xl border border-white/[0.06]"
         >
-            {LIFECYCLE_TABS.map((tab) => {
-                const isActive = currentStatus === tab.statusValue;
+            {[ALL, ...ORDER_STAGES].map((stage) => {
+                const statuses: readonly string[] = stage.statuses;
+                const isActive = current === stage.id || (!!current && statuses.includes(normalizeOrderStatus(current)));
+                const count = stage.id ? counts[stage.id as keyof StageCounts] : total;
                 return (
                     <button
-                        key={tab.id}
+                        key={stage.id || 'todos'}
                         type="button"
                         role="tab"
                         aria-selected={isActive}
-                        onClick={() => handleSelectTab(tab.statusValue)}
+                        aria-label={`${stage.label}: ${count}`}
+                        onClick={() => select(stage.id)}
                         disabled={isPending}
-                        className={`flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all ${
-                            isActive
-                                ? 'bg-white text-black font-extrabold text-xs px-3 py-1.5 rounded-lg sm:rounded-xl shadow-xs active:scale-[0.98]'
-                                : 'text-neutral-300 hover:text-white hover:bg-white/5 font-semibold text-xs px-3 py-1.5 rounded-lg sm:rounded-xl'
+                        className={`min-h-[48px] flex flex-col items-center justify-center rounded-lg sm:rounded-xl transition-all active:scale-[0.98] ${
+                            isActive ? 'bg-white text-black shadow-xs' : 'text-neutral-300 hover:text-white hover:bg-white/5'
                         }`}
                     >
-                        {tab.statusValue && (
-                            <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                    isActive ? 'bg-primary' : 'bg-white/35'
-                                }`}
-                            />
-                        )}
-                        <span>{tab.label}</span>
+                        <span className="text-sm font-black font-mono leading-tight">{count}</span>
+                        <span className={`text-[11px] sm:text-xs leading-tight ${isActive ? 'font-extrabold' : 'font-semibold'}`}>{stage.tab}</span>
                     </button>
                 );
             })}

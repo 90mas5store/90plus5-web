@@ -5,14 +5,15 @@ import OrderSearch from '@/components/admin/OrderSearch';
 import OrderStatusBadge from '@/components/admin/OrderStatusBadge';
 import OrderFilters from '@/components/admin/OrderFilters';
 import OrderLifecycleTabs from '@/components/admin/orders/OrderLifecycleTabs';
-import FactoryExporterButton from '@/components/admin/orders/FactoryExporterButton';
 import OrderMobileCard from '@/components/admin/orders/OrderMobileCard';
 import { getSalesChannelLabel, isImmediateFulfillment } from '@/lib/config/salesChannels';
+import type { StageCounts } from '@/lib/orders/stageCounts.server';
 import type { OrderRow } from './types';
 
 interface OrdersViewProps {
     orders: OrderRow[];
     count: number;
+    stageCounts: StageCounts;
     currentPage: number;
     totalPages: number;
     from: number;
@@ -24,6 +25,7 @@ interface OrdersViewProps {
 export function OrdersView({
     orders,
     count,
+    stageCounts,
     currentPage,
     totalPages,
     from,
@@ -48,8 +50,8 @@ export function OrdersView({
                     <span className="text-xs font-bold uppercase tracking-wider text-neutral-300">
                         Listado de Pedidos
                     </span>
-                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-white/[0.08] text-neutral-300">
-                        {count} {count === 1 ? 'pedido' : 'pedidos'}
+                    <span className="text-xs text-neutral-400">
+                        · {count} {count === 1 ? 'pedido' : 'pedidos'}
                     </span>
                 </div>
 
@@ -57,13 +59,12 @@ export function OrdersView({
                     <div className="flex-1 md:flex-initial">
                         <OrderSearch />
                     </div>
-                    <FactoryExporterButton />
                     <OrderFilters />
                 </div>
             </div>
 
             {/* Pestañas de ciclo de vida */}
-            <OrderLifecycleTabs />
+            <OrderLifecycleTabs counts={stageCounts} />
 
             {/* Lista / Tabla de pedidos */}
             <div className="bg-[#0a0c10]/80 border border-white/[0.08] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl backdrop-blur-xl relative before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent">
@@ -183,12 +184,12 @@ export function OrdersView({
                             {currentPage > 1 ? (
                                 <Link
                                     href={`?${new URLSearchParams({ ...baseParams, page: String(currentPage - 1) })}`}
-                                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] transition-all text-xs font-bold"
+                                    className="flex items-center gap-1 px-3 min-h-[44px] rounded-xl bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] transition-all text-xs font-bold"
                                 >
                                     <ChevronLeft className="w-3.5 h-3.5" /> Anterior
                                 </Link>
                             ) : (
-                                <span className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.02] text-neutral-600 text-xs font-bold cursor-not-allowed">
+                                <span className="flex items-center gap-1 px-3 min-h-[44px] rounded-xl bg-white/[0.02] text-neutral-600 text-xs font-bold cursor-not-allowed">
                                     <ChevronLeft className="w-3.5 h-3.5" /> Anterior
                                 </span>
                             )}
@@ -198,12 +199,12 @@ export function OrdersView({
                             {currentPage < totalPages ? (
                                 <Link
                                     href={`?${new URLSearchParams({ ...baseParams, page: String(currentPage + 1) })}`}
-                                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] transition-all text-xs font-bold"
+                                    className="flex items-center gap-1 px-3 min-h-[44px] rounded-xl bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] transition-all text-xs font-bold"
                                 >
                                     Siguiente <ChevronRight className="w-3.5 h-3.5" />
                                 </Link>
                             ) : (
-                                <span className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.02] text-neutral-600 text-xs font-bold cursor-not-allowed">
+                                <span className="flex items-center gap-1 px-3 min-h-[44px] rounded-xl bg-white/[0.02] text-neutral-600 text-xs font-bold cursor-not-allowed">
                                     Siguiente <ChevronRight className="w-3.5 h-3.5" />
                                 </span>
                             )}

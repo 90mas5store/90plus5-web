@@ -32,6 +32,7 @@ export async function GET(request: NextRequest) {
                     products (name, season, teams (name), brands (name))
                 )
             `)
+            .is('archived_at', null)
             .gte('created_at', startDateIso)
             .lte('created_at', endDateIso)
 

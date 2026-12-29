@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Lock, Activity, DollarSign, Trash2 } from 'lucide-react';
+import { Lock, Activity, DollarSign, ShieldCheck, Trash2 } from 'lucide-react';
 import { SettingsTab, SettingsTabItem } from './types';
 
 export const SETTINGS_TABS: SettingsTabItem[] = [
@@ -10,6 +10,12 @@ export const SETTINGS_TABS: SettingsTabItem[] = [
         label: 'Administradores',
         description: 'Accesos autorizados y roles',
         icon: Lock,
+    },
+    {
+        key: 'security',
+        label: 'Mi seguridad',
+        description: 'Verificación en dos pasos',
+        icon: ShieldCheck,
     },
     {
         key: 'activity',

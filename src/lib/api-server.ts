@@ -117,7 +117,8 @@ export async function getBestSellersServer(): Promise<Product[]> {
         // order_items no es legible con la clave pública (RLS): se cuentan solo IDs, en el servidor
         const { data: salesData } = await createAdminClient()
             .from("order_items")
-            .select("product_id")
+            .select("product_id, orders!inner(archived_at)")
+            .is("orders.archived_at", null)
             .not("product_id", "is", null);
 
         const counts = new Map<string, number>();

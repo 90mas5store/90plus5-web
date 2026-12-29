@@ -1,9 +1,27 @@
 import { NextResponse } from 'next/server';
-import { createClient as createServerClient } from '@/lib/supabase/server';
+import type { User } from '@supabase/supabase-js';
+import { getAdminUser } from '@/lib/auth/getAdminUser';
+import { sendStoreEmail } from '@/lib/communications/sendStoreEmail';
+import { ADMIN_ROUTES } from '@/lib/config/routes';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-import { SITE_URL } from '@/lib/config/site';
+import { SITE_CONFIG, SITE_URL } from '@/lib/config/site';
 import { adminInviteSchema } from '@/lib/validations';
+
+type AdminClient = ReturnType<typeof createAdminClient>;
+
+const USERS_PER_PAGE = 1000;
+
+/** Supabase no busca usuarios por correo: se recorren las páginas. */
+async function findUserByEmail(db: AdminClient, email: string) {
+    for (let page = 1; ; page++) {
+        const { data, error } = await db.auth.admin.listUsers({ page, perPage: USERS_PER_PAGE });
+        if (error) throw error;
+        const users: User[] = data.users;
+        const found = users.find((user) => user.email?.toLowerCase() === email);
+        if (found || users.length < USERS_PER_PAGE) return found;
+    }
+}
 
 export async function POST(request: Request) {
     try {
@@ -18,9 +36,8 @@ export async function POST(request: Request) {
         }
 
         // 🔐 VERIFICAR AUTENTICACIÓN — Solo admins autenticados pueden crear admins
-        const supabaseUser = await createServerClient();
-        const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
-        if (authError || !user) {
+        const user = await getAdminUser();
+        if (!user) {
             return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
         }
 
@@ -61,64 +78,70 @@ export async function POST(request: Request) {
         // No logear email — PII
 
         // 2. Buscar si el usuario ya existe en Supabase Auth
-        const { data: { users }, error: searchError } = await supabaseAdmin.auth.admin.listUsers();
-
-        // Filtramos manualmente porque listUsers no busca por email directamente en versiones antiguas
-        const existingUser = (users as any[])?.find(u => u.email?.toLowerCase() === email.toLowerCase());
-
+        const existingUser = await findUserByEmail(supabaseAdmin, email);
         let userId = existingUser?.id;
+        let accessLink: string | null = null;
 
-        if (userId) {
-            // usuario ya existente
-        } else {
-            if (password) {
-                const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
-                    email,
-                    password,
-                    email_confirm: true,
-                    user_metadata: { full_name: 'Admin User' }
-                });
-                if (createError) throw createError;
-                userId = newUser.user.id;
-            } else {
+        const { data: existingAdmin } = userId
+            ? await supabaseAdmin.from('admin_whitelist').select('id').eq('id', userId).maybeSingle()
+            : { data: null };
 
-                // Definir URL base dinámica
-                const siteUrl = SITE_URL;
-
-                const { data: newUser, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-                    redirectTo: `${siteUrl}/admin/update-password`
-                });
-                if (inviteError) throw inviteError;
-                userId = newUser.user.id;
-            }
+        // 3. Crear la cuenta con contraseña o, sin ella, preparar un enlace para que la elija
+        if (!userId && password) {
+            const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
+                email,
+                password,
+                email_confirm: true,
+                user_metadata: { full_name: 'Admin User' },
+            });
+            if (createError) throw createError;
+            userId = created.user.id;
+        } else if (existingUser && password && !existingUser.email_confirmed_at) {
+            // Invitación anterior sin aceptar: esta contraseña la reemplaza
+            const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(existingUser.id, { password, email_confirm: true });
+            if (updateError) throw updateError;
+        } else if (!password && !(existingAdmin && existingUser?.last_sign_in_at)) {
+            // Quien ya entró alguna vez y ya es admin solo cambia de rol: no necesita enlace
+            const type = existingUser?.email_confirmed_at ? 'recovery' : 'invite';
+            const { data: link, error: linkError } = await supabaseAdmin.auth.admin.generateLink({ type, email });
+            if (linkError) throw linkError;
+            userId = link.user.id;
+            accessLink = `${SITE_URL}${ADMIN_ROUTES.invitation}?${new URLSearchParams({ token_hash: link.properties.hashed_token, type })}`;
         }
 
-        // 4. AÑADIR A LA WHITELIST (Tabla de Admins en DB)
-        // Verificamos si ya está en la whitelist para no duplicar error
-        const { data: existingAdmin } = await supabaseAdmin
-            .from('admin_whitelist')
-            .select('id')
-            .eq('id', userId)
-            .single();
+        // 4. Darle acceso (o cambiarle el rol) antes de enviar el enlace
+        const { error: accessError } = existingAdmin
+            ? await supabaseAdmin.from('admin_whitelist').update({ role: assignedRole }).eq('id', userId)
+            : await supabaseAdmin.from('admin_whitelist').insert([{ id: userId, email, role: assignedRole }]);
+        if (accessError) throw accessError;
 
-        if (!existingAdmin) {
-            const { error: insertError } = await supabaseAdmin
-                .from('admin_whitelist')
-                .insert([{ id: userId, email: email, role: assignedRole }]);
-
-            if (insertError) {
-                console.error("Error insertando en whitelist:", insertError);
-                throw insertError;
-            }
-        } else {
-            // Actualizar rol si ya existe
-            await supabaseAdmin
-                .from('admin_whitelist')
-                .update({ role: assignedRole })
-                .eq('id', userId);
+        if (!accessLink) {
+            const keepsPassword = password && existingUser?.email_confirmed_at;
+            return NextResponse.json({
+                success: true,
+                message: `${existingAdmin ? 'Rol actualizado' : 'Administrador agregado'}${keepsPassword ? '. La cuenta ya existía: conserva su contraseña' : ''}`,
+            });
         }
 
-        return NextResponse.json({ success: true, message: 'Administrador gestionado correctamente' });
+        try {
+            await sendStoreEmail({
+                to: email,
+                unsubscribable: false,
+                subject: `Tu acceso al panel de ${SITE_CONFIG.name}`,
+                heading: 'Te dieron acceso al panel',
+                body: 'Abrí el enlace para elegir tu contraseña y entrar. Sirve una sola vez y vence pronto: si ya no funciona, pedí otra invitación.\n\nSi no esperabas este correo, ignoralo.',
+                ctaLabel: 'Elegir mi contraseña',
+                ctaUrl: accessLink,
+                footerNote: 'Recibís este correo porque un administrador de la tienda te dio acceso.',
+            });
+        } catch (mailError) {
+            console.error('Invitación sin enviar:', mailError);
+            return NextResponse.json(
+                { error: 'La cuenta quedó con acceso, pero no se pudo enviar el correo. Volvé a invitarla para reenviarlo.' },
+                { status: 502 }
+            );
+        }
+        return NextResponse.json({ success: true, message: 'Invitación enviada' });
 
     } catch (error: unknown) {
         console.error('❌ Error en Invite API:', error);

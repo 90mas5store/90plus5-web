@@ -4,7 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { Package, Download } from 'lucide-react';
 import { OrderMetrics } from './types';
-import { fmt, fmtPct, parseBankFromNotes, STATUS_LABEL, VERIFIED } from './accountingUtils';
+import { fmt, fmtPct, parseBankFromNotes, VERIFIED } from './accountingUtils';
+import { getStatusLabel } from '@/lib/config/orderStatus';
 import { getSalesChannelLabel } from '@/lib/config/salesChannels';
 
 interface AccountingOrdersTableProps {
@@ -100,7 +101,7 @@ export default function AccountingOrdersTable({
                                         </td>
                                         <td className="px-4 py-3">
                                             <span className="text-[11px] text-neutral-400">
-                                                {STATUS_LABEL[m.order.status] || m.order.status}
+                                                {getStatusLabel(m.order.status)}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3 text-right text-neutral-400 font-mono text-xs">

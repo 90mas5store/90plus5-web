@@ -3,12 +3,13 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-    FileDown,
+    PackageCheck,
     Tag,
     Activity,
     Shirt,
     ArrowUpRight,
 } from 'lucide-react';
+import { ADMIN_ROUTES } from '@/lib/config/routes';
 
 export default function DashboardQuickActions() {
     const actions = [
@@ -19,10 +20,10 @@ export default function DashboardQuickActions() {
             icon: Shirt,
         },
         {
-            label: 'Lista Fábrica',
-            sub: 'Exportar pedidos',
-            href: '/admin/reportes',
-            icon: FileDown,
+            label: 'Camisas',
+            sub: 'Pedir, recibir y entregar',
+            href: ADMIN_ROUTES.shirts,
+            icon: PackageCheck,
         },
         {
             label: 'Crear Cupón',

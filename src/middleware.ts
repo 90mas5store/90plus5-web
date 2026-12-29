@@ -9,6 +9,8 @@ import {
     getRateLimitTierForPath
 } from '@/lib/rateLimit'
 import { SITE_URL, PRODUCTION_URL, SITE_CONFIG } from '@/lib/config/site'
+import { ADMIN_ROUTES } from '@/lib/config/routes'
+import { isSecondFactorPending } from '@/lib/auth/mfa'
 import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes'
 
 /**
@@ -204,8 +206,8 @@ export async function middleware(req: NextRequest) {
 
     // 1️⃣ PROTECCIÓN DE RUTA /admin
     if (req.nextUrl.pathname.startsWith('/admin')) {
-        // Excluimos SOLO la página de login
-        if (req.nextUrl.pathname === '/admin/login') {
+        // Sin sesión solo se puede entrar al login y a aceptar una invitación
+        if (req.nextUrl.pathname === ADMIN_ROUTES.login || req.nextUrl.pathname === ADMIN_ROUTES.invitation) {
             return res;
         }
 
@@ -236,6 +238,14 @@ export async function middleware(req: NextRequest) {
             const loginUrl = new URL('/admin/login', req.url);
             loginUrl.searchParams.set('error', 'access_denied');
             return NextResponse.redirect(loginUrl);
+        }
+
+        // 🔐 Paso 3: Si activó la verificación en dos pasos, falta el código de su app
+        const { data: { session } } = await supabase.auth.getSession();
+        const pending = isSecondFactorPending(user, session?.access_token);
+        const onVerifyPage = req.nextUrl.pathname === ADMIN_ROUTES.verify;
+        if (pending !== onVerifyPage) {
+            return NextResponse.redirect(new URL(pending ? ADMIN_ROUTES.verify : ADMIN_ROUTES.home, req.url));
         }
     }
 

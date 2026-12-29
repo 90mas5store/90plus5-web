@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { refreshStore } from '@/lib/cache/refreshStore';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getAdminUser } from '@/lib/auth/getAdminUser';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
 import { getN1coConfig, isN1coConfigured } from '@/lib/n1co/config';
 import type { BankAccountRecord, PaymentMethodRecord } from '@/lib/config/banks';
+import { describePaymentSettingChange } from '@/lib/payments/paymentSettingsChange';
+import { recordPaymentSettingsChange } from '@/lib/payments/recordPaymentSettingsChange';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -88,7 +91,20 @@ export async function POST(req: Request) {
         const table = TABLES[type as SettingType];
         if (!table || !data) return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
 
+        const user = await getAdminUser();
+        if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
+
         const supabase = createAdminClient();
+        let before: Row | null = null;
+        let after: Row | null = null;
+
+        /** Lee la fila como está ahora, para registrar qué cambió. */
+        const readRow = async (row: { id?: string; code?: string; slug?: string }) => {
+            const [column, value] = isUuid(row.id) ? ['id', row.id] : [table.altKey, row.code || row.slug || row.id];
+            const { data: current, error } = await supabase.from(table.name).select('*').eq(column as string, value as string).maybeSingle();
+            if (error) throw error;
+            return current as Row | null;
+        };
 
         /** Actualiza por id y, si la fila no tiene uno, por code/slug. Falla si no encuentra la fila. */
         const updateRow = async (row: { id?: string; code?: string; slug?: string }, values: Row) => {
@@ -99,12 +115,9 @@ export async function POST(req: Request) {
         };
 
         if (action === 'toggle') {
-            await updateRow(
-                data,
-                type === 'bank'
-                    ? { activo: data.activo }
-                    : { active: data.active, is_coming_soon: data.is_coming_soon }
-            );
+            before = await readRow(data);
+            after = type === 'bank' ? { activo: data.activo } : { active: data.active, is_coming_soon: data.is_coming_soon };
+            await updateRow(data, after);
         } else if (action === 'reorder' && Array.isArray(data)) {
             await Promise.all(data.map((item: Row) => updateRow(item, { [table.order]: item[table.order] })));
         } else if (action === 'save') {
@@ -113,7 +126,9 @@ export async function POST(req: Request) {
             if (required.some((field) => !(record as Row)[field])) {
                 return NextResponse.json({ error: 'Completa los campos obligatorios' }, { status: 400 });
             }
+            after = record;
             if (data.id) {
+                before = await readRow(data);
                 await updateRow(data, record);
             } else {
                 const { error } = await supabase.from(table.name).insert([record]);
@@ -122,14 +137,18 @@ export async function POST(req: Request) {
         } else if (action === 'delete') {
             const [column, value] = isUuid(data.id) ? ['id', data.id] : [table.altKey, data[table.altKey]];
             if (!value) return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
-            const { error } = await supabase.from(table.name).delete().eq(column, value);
+            const { data: removed, error } = await supabase.from(table.name).delete().eq(column, value).select('*');
             if (error) throw error;
+            before = (removed?.[0] as Row | undefined) ?? null;
         } else {
             return NextResponse.json({ error: 'Acción no válida' }, { status: 400 });
         }
 
         await refreshStore();
-        return NextResponse.json({ success: true });
+
+        const change = before || after ? describePaymentSettingChange(type as SettingType, before, after) : null;
+        const record = change ? await recordPaymentSettingsChange(user.email ?? user.id, change) : null;
+        return NextResponse.json({ success: true, ...record });
     } catch (error) {
         console.error('[admin/settings/bancos POST]', error);
         return NextResponse.json({ error: 'No se pudo guardar el cambio' }, { status: 500 });

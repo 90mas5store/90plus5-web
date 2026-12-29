@@ -1,34 +1,16 @@
 import { AccountingOrder, OrderMetrics, PresetKey } from './types';
 import { getSalesChannelLabel } from '@/lib/config/salesChannels';
+import { getStatusLabel, ORDER_STATUS_LABELS, ORDER_STATUS_SEQUENCE } from '@/lib/config/orderStatus';
+import { getStatusDotColor } from '@/components/admin/OrderStatusBadge';
 import { getVariantCost } from '@/lib/catalog/variantCost';
 
 export const SHIPPING_COST = 120;
 
-export const STATUS_OPTIONS = [
-    { value: 'pending_payment_50', label: '1. Pedido recibido', dotColor: 'bg-rose-500' },
-    { value: 'deposit_paid', label: '2. Anticipo confirmado', dotColor: 'bg-amber-400' },
-    { value: 'processing', label: '3. En proveedor', dotColor: 'bg-yellow-400' },
-    { value: 'in_transit', label: '4. En tránsito', dotColor: 'bg-cyan-400' },
-    { value: 'ready_for_delivery', label: '5. Listo despachar', dotColor: 'bg-purple-400' },
-    { value: 'pending_second_payment', label: '6. Pend. 2do pago', dotColor: 'bg-orange-400' },
-    { value: 'shipped_to_costumer', label: '7. Enviado cliente', dotColor: 'bg-blue-400' },
-    { value: 'completed', label: '8. Completado', dotColor: 'bg-emerald-400' },
-    { value: 'Cancelled', label: 'Cancelado', dotColor: 'bg-neutral-500' },
-];
-
-export const STATUS_LABEL: Record<string, string> = {
-    pending_payment_50: 'Pedido recibido',
-    deposit_paid: 'Anticipo confirmado',
-    processing: 'En proveedor',
-    in_transit: 'En tránsito',
-    ready_for_delivery: 'Listo despachar',
-    pending_second_payment: 'Pend. 2do pago',
-    shipped_to_costumer: 'Enviado cliente',
-    completed: 'Completado',
-    paid_full: 'Completado',
-    shipped_to_hn: 'En tránsito',
-    Cancelled: 'Cancelado',
-};
+export const STATUS_OPTIONS = ([...ORDER_STATUS_SEQUENCE, 'Cancelled'] as const).map((value) => ({
+    value,
+    label: ORDER_STATUS_LABELS[value],
+    dotColor: getStatusDotColor(value),
+}));
 
 export const VERIFIED = ['verified', 'succeeded', 'completed'];
 
@@ -167,7 +149,7 @@ export function exportToCSV(metrics: OrderMetrics[], startDate: string, endDate:
             new Date(m.order.created_at).toLocaleDateString('es-HN'),
             `"${getSalesChannelLabel(m.order.sales_channel)}"`,
             `"${m.order.customer_name.replace(/"/g, '""')}"`,
-            `"${STATUS_LABEL[m.order.status] || m.order.status}"`,
+            `"${getStatusLabel(m.order.status)}"`,
             m.productRevenue.toFixed(2),
             m.discountAmount.toFixed(2),
             m.shippingRevenue.toFixed(2),
