@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { getChosenModels, getNewestModels } from '@/lib/alerts/closingProducts';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { ALERT_KINDS, CUSTOMER_ALERTS_KEY, customerAlertsSchema, isReady, type AlertSamples } from '@/lib/config/customerAlerts';
 import { formatCutoff, getNextCutoff } from '@/lib/config/orderCycle';
 import { getAlertsReadiness, requireCustomerAlerts } from '@/lib/customerAlertsSettings';
@@ -105,6 +105,6 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'No se pudieron guardar los avisos' }, { status: 500 });
     }
 
-    revalidatePath('/', 'layout');
+    await refreshStore();
     return NextResponse.json({ success: true, settings: parsed.data });
 }

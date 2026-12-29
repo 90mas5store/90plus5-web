@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireOrderPolicy } from '@/lib/orderPolicySettings';
 import { ORDER_POLICY_KEY, orderPolicySchema } from '@/lib/config/orderPolicy';
@@ -46,6 +46,6 @@ export async function POST(request: Request) {
     }
 
     // Las reglas aparecen en toda la tienda
-    revalidatePath('/', 'layout');
+    await refreshStore();
     return NextResponse.json({ success: true, policy: parsed.data });
 }

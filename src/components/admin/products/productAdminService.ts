@@ -1,7 +1,6 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { clearProductCache } from '@/lib/api';
 import {
-    revalidateProduct,
     syncFeaturedOrderAction,
     deleteProductPermanentlyAction,
 } from '@/app/admin/actions';
@@ -469,7 +468,6 @@ export async function saveProductChanges(
     });
 
     clearProductCache();
-    await revalidateProduct(cleanSlug);
 
     return cleanSlug;
 }
@@ -633,7 +631,6 @@ export async function createProduct(
     }
 
     clearProductCache();
-    await revalidateProduct(cleanSlug);
 
     return { id: createdId, slug: cleanSlug };
 }
@@ -679,10 +676,9 @@ export async function duplicateProduct(
  */
 export async function deleteProductById(
     _supabase: SupabaseClient,
-    id: string,
-    slug: string
+    id: string
 ): Promise<{ softDeleted?: boolean; message?: string }> {
-    const res = await deleteProductPermanentlyAction(id, slug, { fallbackToTrash: true });
+    const res = await deleteProductPermanentlyAction(id, { fallbackToTrash: true });
     if (!res.success) {
         throw new Error(res.error || 'Error al eliminar producto');
     }

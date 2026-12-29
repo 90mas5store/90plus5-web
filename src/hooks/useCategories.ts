@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { getConfig } from "../lib/api";
 import { Category } from "../lib/types";
 
 export function useCategories() {
@@ -9,6 +8,8 @@ export function useCategories() {
     useEffect(() => {
         async function fetchCategorias() {
             try {
+                // El menú está en todas las páginas: el acceso a los datos se descarga aparte
+                const { getConfig } = await import("../lib/api");
                 const config = await getConfig();
                 if (config?.categorias?.length) {
                     setCategorias(config.categorias);

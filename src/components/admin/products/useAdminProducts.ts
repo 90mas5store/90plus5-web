@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import useToastMessage from '@/hooks/useToastMessage'
+import { usePublishChanges } from '@/hooks/usePublishChanges'
 import { useAdminRole } from '@/hooks/useAdminRole'
 import { setProductTrending, syncFeaturedOrderAction } from '@/app/admin/actions'
 import { duplicateProduct } from '@/components/admin/products/productAdminService'
@@ -33,6 +34,7 @@ export function useAdminProducts() {
     const supabaseRef = useRef(createClient())
     const supabase = supabaseRef.current
     const toast = useToastMessage()
+    const publishChanges = usePublishChanges()
     const { isSuperAdmin } = useAdminRole()
 
     // Estados
@@ -190,6 +192,7 @@ export function useAdminProducts() {
 
             if (error) throw error
 
+            await publishChanges()
             toast.success(!currentActive ? 'Producto activado' : 'Producto desactivado')
         } catch (error: unknown) {
             // Revertir al estado original

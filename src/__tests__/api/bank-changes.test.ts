@@ -27,7 +27,7 @@ function query(table: string) {
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: query }) }));
 vi.mock('@/lib/auth/requireAdminApi', () => ({ requireAdminApi: async () => null }));
 vi.mock('@/lib/auth/getAdminUser', () => ({ getAdminUser: async () => ({ id: 'u1', email: 'admin@example.com' }) }));
-vi.mock('@/lib/config/revalidatePayments', () => ({ revalidatePaymentPages: vi.fn() }));
+vi.mock('@/lib/cache/refreshStore', () => ({ refreshStore: vi.fn() }));
 vi.mock('@/lib/communications/sendStoreEmail', () => ({ sendStoreEmail: (mail: unknown) => sendMail(mail) }));
 
 import { POST } from '@/app/api/admin/settings/bancos/route';

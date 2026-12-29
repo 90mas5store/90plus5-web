@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireHelpCenter, requireStoreIdentity } from '@/lib/helpSettings';
 import { HELP_CENTER_KEY, findUnknownVariables, helpCenterSchema } from '@/lib/config/helpCenter';
@@ -19,7 +19,7 @@ async function save(key: string, value: unknown, description: string) {
         return false;
     }
     // La ayuda, el horario y los datos legales están en el pie de toda la tienda
-    revalidatePath('/', 'layout');
+    await refreshStore();
     return true;
 }
 

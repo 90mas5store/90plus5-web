@@ -1,7 +1,7 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
+import { reportCaughtError } from "@/lib/monitoring/deferredErrors";
 import { buttonClass } from "@/lib/ui/button";
 
 export default function GlobalError({
@@ -12,7 +12,7 @@ export default function GlobalError({
     reset: () => void;
 }) {
     useEffect(() => {
-        Sentry.captureException(error);
+        reportCaughtError(error);
     }, [error]);
 
     return (

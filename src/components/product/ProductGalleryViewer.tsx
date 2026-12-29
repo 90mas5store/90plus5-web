@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import GallerySlide from '@/components/product/GallerySlide';
 import ProductImage from '@/components/ProductImage';
 import { CustomizerProduct } from '@/types/productCustomizer';
 
@@ -102,45 +103,19 @@ export default function ProductGalleryViewer({
                 {/* Specular Top Highlight */}
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent z-20 pointer-events-none" />
 
-                {/* Imágenes pre-cargadas (sin scale en hover para que la lupa mantenga registro 1:1 exacto) */}
                 {galleryImages.map((imgSrc, idx) => (
-                    <div
+                    <GallerySlide
                         key={imgSrc || idx}
-                        className={`absolute inset-0 transition-opacity duration-400 ease-out ${
-                            activeImageIdx === idx
-                                ? 'opacity-100 z-[1]'
-                                : 'opacity-0 z-0 pointer-events-none'
-                        }`}
-                    >
-                        <div
-                            style={
-                                activeImageIdx === idx
-                                    ? {
-                                          width: '100%',
-                                          height: '100%',
-                                          transform: `scale(${imgScale}) translate(${imgTranslate.x / imgScale}px, ${imgTranslate.y / imgScale}px)`,
-                                          transformOrigin: 'center center',
-                                          transition: isPinching ? 'none' : 'transform 0.2s ease-out',
-                                          willChange: 'transform',
-                                      }
-                                    : { width: '100%', height: '100%' }
-                            }
-                        >
-                            {(idx === 0 || idx === activeImageIdx || mainLoaded) && <ProductImage
-                                src={imgSrc}
-                                alt={idx === 0 ? [producto.equipo, producto.modelo].filter(Boolean).join(' · ') : `Vista ${idx + 1}`}
-                                onLoad={idx === 0 ? () => setMainLoaded(true) : undefined}
-                                width={900}
-                                height={1012}
-                                priority={idx === 0}
-                                loading="eager"
-                                quality={92}
-                                dataGalleryIdx={idx}
-                                sizes="(max-width: 768px) 94vw, (max-width: 1280px) 52vw, 620px"
-                                className="w-full h-full object-cover object-center"
-                            />}
-                        </div>
-                    </div>
+                        src={imgSrc}
+                        alt={idx === 0 ? [producto.equipo, producto.modelo].filter(Boolean).join(' · ') : `Vista ${idx + 1}`}
+                        index={idx}
+                        active={activeImageIdx === idx}
+                        ready={mainLoaded}
+                        scale={imgScale}
+                        translate={imgTranslate}
+                        isPinching={isPinching}
+                        onLoad={idx === 0 ? () => setMainLoaded(true) : undefined}
+                    />
                 ))}
 
                 {/* Atenuación sutil limpia (sin blur pesado que ensucie el producto de fondo) */}

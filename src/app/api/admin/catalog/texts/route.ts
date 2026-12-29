@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getCatalogRanking } from '@/lib/catalog/ranking.server';
 import { requireProductDetails } from '@/lib/productDetailsSettings';
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'No se pudieron guardar los textos' }, { status: 500 });
     }
 
-    revalidatePath('/', 'layout');
+    await refreshStore();
     return NextResponse.json({ success: true, details: parsed.data });
 }
 
@@ -136,6 +136,6 @@ export async function PATCH(request: Request) {
     );
 
     const saved = results.filter((r) => r.ok).map((r) => r.id);
-    if (saved.length > 0) revalidatePath('/', 'layout');
+    if (saved.length > 0) await refreshStore();
     return NextResponse.json({ saved }, { status: saved.length > 0 ? 200 : 500 });
 }

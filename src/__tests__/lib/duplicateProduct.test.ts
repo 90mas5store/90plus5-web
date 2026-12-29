@@ -4,7 +4,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 const { syncFeatured } = vi.hoisted(() => ({ syncFeatured: vi.fn() }));
 vi.mock('@/lib/api', () => ({ clearProductCache: vi.fn() }));
 vi.mock('@/app/admin/actions', () => ({
-    revalidateProduct: vi.fn(),
     syncFeaturedOrderAction: syncFeatured,
     deleteProductPermanentlyAction: vi.fn(),
 }));

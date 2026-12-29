@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import useToastMessage from '@/hooks/useToastMessage';
+import { usePublishChanges } from '@/hooks/usePublishChanges';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { getTeamBrandsMap, setTeamBrandDefault, TeamBrandMap } from '@/lib/teamBrandSettings';
 import { Team, League, Brand, FilterTab, MatchdayConfig, TeamFormData } from './types';
@@ -13,6 +14,7 @@ export function useTeamsManager() {
     const supabaseRef = useRef(createClient());
     const supabase = supabaseRef.current;
     const toast = useToastMessage();
+    const publishChanges = usePublishChanges();
     const { isSuperAdmin } = useAdminRole();
 
     const [teams, setTeams] = useState<Team[]>([]);
@@ -182,6 +184,7 @@ export function useTeamsManager() {
             setIsModalOpen(false);
             setEditingTeam(null);
             fetchTeams();
+            await publishChanges();
         } catch (error: unknown) {
             console.error('Error saving team:', error);
             toast.error(`Error: ${(error as Error).message}`);
@@ -271,6 +274,7 @@ export function useTeamsManager() {
             );
 
             setMatchdayModalTeam(null);
+            await publishChanges();
         } catch (e: any) {
             console.error('Error saving matchday config:', e);
             toast.error(`Error: ${e.message}`);
@@ -289,6 +293,7 @@ export function useTeamsManager() {
             if (error) throw error;
             toast.success('Equipo movido a la papelera');
             setTeams((prev) => prev.filter((c) => c.id !== id));
+            await publishChanges();
         } catch (error: unknown) {
             console.error('Error deleting team:', error);
             toast.error('Error al eliminar');

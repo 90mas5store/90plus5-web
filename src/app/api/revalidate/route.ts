@@ -1,44 +1,26 @@
-import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { clearProductCache } from "@/lib/api";
+import { isRefreshSignature } from "@/lib/cache/refreshSignature";
+import { REFRESH_HEADER, refreshPages } from "@/lib/cache/refreshStore";
 import { invalidateSearchSettingsCache } from "@/lib/search/searchSettings";
 
-export async function POST(request: NextRequest) {
-    // Soporta dos métodos de autenticación:
-    // 1. Query param ?secret=... (llamadas manuales)
-    // 2. Header x-webhook-secret (webhook de Supabase)
-    const querySecret = request.nextUrl.searchParams.get("secret");
-    const headerSecret = request.headers.get("x-webhook-secret");
+/** Lo llama otra copia del admin (firma) o una llamada manual con REVALIDATE_SECRET. */
+function isAuthorized(request: NextRequest): boolean {
+    if (isRefreshSignature(request.headers.get(REFRESH_HEADER))) return true;
+    const secret = process.env.REVALIDATE_SECRET;
+    const received = request.headers.get("x-webhook-secret") ?? request.nextUrl.searchParams.get("secret");
+    return Boolean(secret) && received === secret;
+}
 
-    if (querySecret !== process.env.REVALIDATE_SECRET && headerSecret !== process.env.REVALIDATE_SECRET) {
+/** Descarta las páginas guardadas de toda la tienda para que muestre los datos actuales. */
+export async function POST(request: NextRequest) {
+    if (!isAuthorized(request)) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const paths: string[] = ["/", "/catalogo"];
-
-    // Si viene del webhook de Supabase, el body trae el record con el slug
-    try {
-        const body = await request.json();
-        // Payload de Supabase: { type: "INSERT"|"UPDATE"|"DELETE", table, record, old_record }
-        const slug = body.record?.slug || body.old_record?.slug;
-        if (slug) {
-            paths.push(`/producto/${slug}`);
-        }
-    } catch {
-        // Llamada manual sin body — revalida home y catálogo
-    }
-
-    // Limpiar cachés en memoria del servidor para que búsquedas SSR reflejen cambios al instante
     clearProductCache("all");
     invalidateSearchSettingsCache();
+    refreshPages();
 
-    for (const path of paths) {
-        revalidatePath(path);
-    }
-
-    return NextResponse.json({
-        revalidated: true,
-        paths,
-        timestamp: new Date().toISOString(),
-    });
+    return NextResponse.json({ revalidated: true, timestamp: new Date().toISOString() });
 }

@@ -90,6 +90,8 @@ export const SEO = {
   apparelSuffix: "camisas y ropa",
   /** Sufijo geográfico para títulos de listados filtrados. */
   geoSuffix: "en Honduras",
+  /** Google corta los títulos más largos que esto. */
+  titleMaxLength: 65,
 } as const;
 
 /**

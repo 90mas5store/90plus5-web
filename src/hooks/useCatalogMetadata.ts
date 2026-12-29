@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { Config, Brand } from '@/lib/types';
-import { getConfig } from '@/lib/api';
 import type { CatalogTeam } from '@/lib/api/config';
 import { catalogFacetsKey, loadCatalogFacets, type CatalogFacets } from '@/lib/catalog/facets';
 import { GENDER_CATEGORY_SLUGS, FALLBACK_PLACEHOLDER_IMAGE } from '@/constants/catalogo';
@@ -54,7 +53,8 @@ export function useCatalogMetadata({
     useEffect(() => {
         if (initialConfig) return;
         let isMounted = true;
-        getConfig()
+        import('@/lib/api')
+            .then(({ getConfig }) => getConfig())
             .then((cfg) => {
                 if (!isMounted) return;
                 setConfig(cfg || { categorias: [], ligas: [], marcas: [] });

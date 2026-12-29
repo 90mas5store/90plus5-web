@@ -99,6 +99,8 @@ const nextConfig = {
     return [
       // Contacto y preguntas frecuentes compartían /conectar; ahora son /contacto y /ayuda
       { source: '/conectar', destination: '/contacto', statusCode: 301 },
+      // El perfil se quitó: lo que la gente busca ahí son sus pedidos
+      { source: '/perfil', destination: '/mis-pedidos', statusCode: 301 },
       ...Object.entries(legacySlugs.producto).map(([oldSlug, newSlug]) => ({
         source: `/producto/${oldSlug}`,
         destination: `/producto/${newSlug}`,

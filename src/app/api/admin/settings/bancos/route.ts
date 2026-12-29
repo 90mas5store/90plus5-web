@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { revalidatePaymentPages } from '@/lib/config/revalidatePayments';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminUser } from '@/lib/auth/getAdminUser';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
@@ -144,7 +144,7 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Acción no válida' }, { status: 400 });
         }
 
-        revalidatePaymentPages();
+        await refreshStore();
 
         const change = before || after ? describePaymentSettingChange(type as SettingType, before, after) : null;
         const record = change ? await recordPaymentSettingsChange(user.email ?? user.id, change) : null;
