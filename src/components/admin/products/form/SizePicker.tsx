@@ -7,7 +7,7 @@ import {
     toggleOption,
     type SizeOption,
 } from '@/lib/products/editor/sizeOptions';
-import { LABEL, NOTICE, TEXT_BUTTON } from './styles';
+import { LABEL, NOTICE, TEXT_BUTTON } from '@/components/admin/ui/styles';
 
 interface SizePickerProps {
     options: SizeOption[];

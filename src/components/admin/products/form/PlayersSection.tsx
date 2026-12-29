@@ -5,8 +5,8 @@ import useToastMessage from '@/hooks/useToastMessage';
 import { INPUT } from '@/components/admin/surfaces';
 import type { ProductForm } from '../useProductForm';
 import FormSection from './FormSection';
-import Switch from './Switch';
-import { ADD_BUTTON, HINT, LABEL, TEXT_BUTTON } from './styles';
+import Switch from '@/components/admin/ui/Switch';
+import { ADD_BUTTON, HINT, LABEL, TEXT_BUTTON } from '@/components/admin/ui/styles';
 
 const CONTROL = `${INPUT} min-h-11 !text-base sm:!text-sm`;
 

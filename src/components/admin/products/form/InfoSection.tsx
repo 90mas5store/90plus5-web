@@ -8,10 +8,10 @@ import ProductColorField from '../ProductColorField';
 import QuickCreateModal from '../QuickCreateModal';
 import SneakerSilhouetteColorCard from '../SneakerSilhouetteColorCard';
 import type { ProductForm } from '../useProductForm';
-import Field from './Field';
+import Field from '@/components/admin/ui/Field';
 import FormSection from './FormSection';
-import PickerField from './PickerField';
-import { FIELD_HEIGHT, NOTICE, TEXT_BUTTON } from './styles';
+import PickerField from '@/components/admin/ui/PickerField';
+import { FIELD_HEIGHT, NOTICE, TEXT_BUTTON } from '@/components/admin/ui/styles';
 
 const CONTROL = `${INPUT} ${FIELD_HEIGHT} !text-base sm:!text-sm`;
 const SEASON_IN_NAME = /\b(19\d\d|20\d\d)(\s*[/-\s]\s*\d{2,4})?\b/;

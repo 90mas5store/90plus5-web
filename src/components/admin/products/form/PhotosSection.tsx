@@ -7,9 +7,9 @@ import ImageTouchUpModal from '@/components/admin/image-editor/ImageTouchUpModal
 import { PHOTO_ACCEPT } from '@/lib/images/photoUploadRules';
 import type { ProductForm } from '../useProductForm';
 import FormSection from './FormSection';
-import Sheet from './Sheet';
+import Sheet from '@/components/admin/ui/Sheet';
 import { useGalleryPhotos } from './useGalleryPhotos';
-import { HINT, LABEL } from './styles';
+import { HINT, LABEL } from '@/components/admin/ui/styles';
 
 const TILE = 'relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white/[0.04]';
 

@@ -1,7 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import Portal from '@/components/ui/Portal';
 import { PRIMARY } from '@/components/admin/surfaces';
-import { ADD_BUTTON, TEXT_BUTTON } from './styles';
+import { ADD_BUTTON, TEXT_BUTTON } from '@/components/admin/ui/styles';
 
 interface SaveBarProps {
     saving: boolean;

@@ -3,9 +3,10 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import useToastMessage from '@/hooks/useToastMessage'
-import { usePublishChanges } from '@/hooks/usePublishChanges'
+import { clearProductCache } from '@/lib/api'
 import { useAdminRole } from '@/hooks/useAdminRole'
-import { setProductTrending, syncFeaturedOrderAction } from '@/app/admin/actions'
+import { setProductTrending } from '@/app/admin/actions'
+import { setProductVisibleAction, trashProductAction } from '@/app/admin/product-actions'
 import { DEFAULT_VIEW, type CatalogView, type FilterStatus } from '@/lib/products/editor/catalogView'
 import { saveProductQueue } from '@/lib/products/editor/productQueue'
 import { useCatalogView } from './hooks/useCatalogView'
@@ -35,7 +36,6 @@ export function useAdminProducts() {
     const supabaseRef = useRef(createClient())
     const supabase = supabaseRef.current
     const toast = useToastMessage()
-    const publishChanges = usePublishChanges()
     const { isSuperAdmin } = useAdminRole()
 
     // Estados
@@ -163,9 +163,8 @@ export function useAdminProducts() {
     const executeDelete = async (id: string) => {
         if (!id) return
         try {
-            const { error } = await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', id)
-            if (error) throw error
-            await syncFeaturedOrderAction({ targetProductId: id, isFeatured: false })
+            const result = await trashProductAction(id)
+            if (result.success === false) throw new Error(result.error)
             setProducts(prev => prev.filter(p => p.id !== id))
             toast.success('Producto movido a la papelera')
         } catch (err: unknown) {
@@ -182,14 +181,9 @@ export function useAdminProducts() {
         )
 
         try {
-            const { error } = await supabase
-                .from('products')
-                .update({ active: !currentActive })
-                .eq('id', id)
-
-            if (error) throw error
-
-            await publishChanges()
+            const result = await setProductVisibleAction(id, !currentActive)
+            if (result.success === false) throw new Error(result.error)
+            clearProductCache()
             toast.success(!currentActive ? 'Producto activado' : 'Producto desactivado')
         } catch (error: unknown) {
             // Revertir al estado original

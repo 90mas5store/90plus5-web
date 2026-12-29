@@ -4,8 +4,8 @@ import { CARD } from '@/components/admin/surfaces';
 import { ADMIN_ROUTES, editProductPath, newColorPath, productPath } from '@/lib/config/routes';
 import type { QueuePlace } from '@/lib/products/editor/productQueue';
 import type { ProductForm } from '../useProductForm';
-import Switch from './Switch';
-import { TEXT_BUTTON } from './styles';
+import Switch from '@/components/admin/ui/Switch';
+import { TEXT_BUTTON } from '@/components/admin/ui/styles';
 
 interface EditorHeaderProps {
     form: ProductForm;

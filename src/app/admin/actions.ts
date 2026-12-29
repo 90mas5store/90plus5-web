@@ -9,7 +9,9 @@ import { checkRateLimit } from '@/lib/rateLimit'
 import { registerPaymentSchema, updateOrderItemPriceSchema, updateOrderShippingCostSchema } from '@/lib/validations'
 import { resolveDbPaymentType } from '@/lib/payments/paymentType'
 import { getVariantCost, VARIANT_COST_SELECT } from '@/lib/catalog/variantCost'
-import { writeAdminLog } from '@/lib/audit/writeAdminLog'
+import { tryAdminLog, writeAdminLog } from '@/lib/audit/writeAdminLog'
+import { formatPrice } from '@/lib/products/price'
+import { productDetails, readProductSnapshot } from '@/lib/products/editor/productChanges'
 import { ADMIN_LOG } from '@/lib/config/adminLog'
 import { ALL_ORDER_STATUSES, getStatusLabel, normalizeOrderStatus, ORDER_STATUS_SEQUENCE } from '@/lib/config/orderStatus';
 import { recalcDeposit } from '@/lib/config/orderPolicy';
@@ -18,6 +20,9 @@ import { getOrderPolicy } from '@/lib/orderPolicySettings';
 const SEQUENCE: readonly string[] = ORDER_STATUS_SEQUENCE;
 
 const VERIFIED_PAYMENT_STATUSES = new Set(['verified', 'succeeded', 'completed']);
+
+const orderSubject = (orderId: string) => `Pedido ${orderId.slice(0, 8).toUpperCase()}`;
+const lempiras = (value: number) => `L ${formatPrice(value)}`;
 
 function revalidateOrderFinancialPaths(orderId: string) {
     revalidatePath('/admin/orders');
@@ -695,6 +700,17 @@ export async function updateOrderItemPriceAction(input: {
             console.warn('No se pudo registrar nota de auditoría del ajuste:', noteError);
         }
 
+        const ownCost = normalizedNewCost === null ? 'el del catálogo' : lempiras(normalizedNewCost);
+        await tryAdminLog(user, ADMIN_LOG.orderPriceChanged, {
+            order_id: orderId,
+            subject: orderSubject(orderId),
+            note: reason || null,
+            changes: [
+                priceChanged && { label: 'Precio', before: lempiras(oldUnitPrice), after: lempiras(normalizedNewPrice) },
+                costChanged && { label: 'Costo', before: oldEffectiveCost == null ? 'nada' : lempiras(oldEffectiveCost), after: ownCost },
+            ].filter(Boolean),
+        });
+
         revalidateOrderFinancialPaths(orderId);
 
         return {
@@ -782,6 +798,13 @@ export async function updateOrderShippingCostAction(input: {
         } catch (noteError) {
             console.warn('No se pudo registrar nota de auditoría del ajuste de envío:', noteError);
         }
+
+        await tryAdminLog(user, ADMIN_LOG.orderShippingChanged, {
+            order_id: orderId,
+            subject: orderSubject(orderId),
+            note: reason || null,
+            changes: [{ label: 'Envío', before: lempiras(oldShipping), after: lempiras(newShipping) }],
+        });
 
         revalidateOrderFinancialPaths(orderId);
 
@@ -970,6 +993,7 @@ export async function setOrderArchivedAction(orderId: string, archived: boolean)
         if (noteError) console.error('No se pudo anotar el archivado:', noteError.message)
 
         await writeAdminLog(adminEmail, archived ? ADMIN_LOG.orderArchived : ADMIN_LOG.orderRestored, {
+            order_id: orderId,
             Pedido: orderId.slice(0, 8).toUpperCase(),
             Estado: getStatusLabel(order.status),
             Total: `L ${(Number(order.total_amount) || 0).toLocaleString('es-HN')}`,
@@ -1028,6 +1052,8 @@ export async function deleteProductPermanentlyAction(
         if (adminError || !adminRecord || adminRecord.role !== 'super_admin') {
             return { success: false, error: 'Solo un Super Admin puede eliminar productos.' }
         }
+
+        const product = await readProductSnapshot(supabase, productId)
 
         // 1. Obtener todas las variantes del producto
         const { data: variantsData, error: variantsFetchError } = await supabase
@@ -1104,6 +1130,8 @@ export async function deleteProductPermanentlyAction(
                     isFeatured: false,
                 })
 
+                if (product) await tryAdminLog(user, ADMIN_LOG.productTrashed, productDetails(productId, product))
+
                 return {
                     success: true,
                     softDeleted: true,
@@ -1178,6 +1206,7 @@ export async function deleteProductPermanentlyAction(
             targetProductId: productId,
             isFeatured: false,
         })
+        if (product) await tryAdminLog(user, ADMIN_LOG.productDeleted, { ...productDetails(productId, product), product_id: null })
 
         return { success: true }
     } catch (err: unknown) {

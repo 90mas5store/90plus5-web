@@ -1,4 +1,4 @@
-/** Textos y controles que se repiten en el formulario de producto. */
+/** Textos y controles que se repiten en las pantallas del admin. */
 export const LABEL = 'text-[11px] font-bold uppercase tracking-wider text-neutral-400';
 export const HINT = 'text-xs text-neutral-400 leading-relaxed';
 export const NOTICE = 'text-xs sm:text-sm text-amber-300 leading-relaxed';

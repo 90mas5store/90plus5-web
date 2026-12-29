@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import PickerSheet, { type PickerItem } from './PickerSheet';
-import { ADD_BUTTON, HINT, LABEL } from './styles';
+import PickerSheet, { type PickerItem } from '@/components/admin/ui/PickerSheet';
+import { ADD_BUTTON, HINT, LABEL } from '@/components/admin/ui/styles';
 
 interface ChosenListProps {
     title: string;

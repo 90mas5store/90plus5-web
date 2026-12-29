@@ -5,14 +5,25 @@ const rpc = vi.fn();
 const refreshStore = vi.fn();
 const syncFeatured = vi.fn();
 const uniqueSlug = vi.fn();
+const log = vi.fn();
+const snapshot = vi.fn();
+const changed = vi.fn();
 
 vi.mock('@/lib/auth/getAdminUser', () => ({ getAdminUser: () => getAdminUser() }));
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc }) }));
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc, from }) }));
+vi.mock('@/lib/audit/writeAdminLog', () => ({ tryAdminLog: (...a: unknown[]) => log(...a) }));
 vi.mock('@/lib/cache/refreshStore', () => ({ refreshStore: () => refreshStore() }));
 vi.mock('@/app/admin/actions', () => ({ syncFeaturedOrderAction: (a: unknown) => syncFeatured(a) }));
 vi.mock('@/lib/utils/slug', async (original) => ({ ...(await original<object>()), generateUniqueSlug: (...a: unknown[]) => uniqueSlug(...a) }));
 
-import { saveProductAction } from '@/app/admin/product-actions';
+/** Lectura del producto y cambios sueltos (mostrar, ocultar, papelera). */
+const from = () => ({
+    select: () => ({ eq: () => ({ maybeSingle: () => snapshot() }) }),
+    update: (values: object) => ({ eq: (_: string, id: string) => ({ select: () => changed(values, id) }) }),
+});
+const row = (price: number) => ({ data: { name: 'Local', active: true, teams: { name: 'Equipo' }, product_variants: [{ id: 'v', version: 'Fan', price }] }, error: null as unknown });
+
+import { saveProductAction, setProductVisibleAction, trashProductAction } from '@/app/admin/product-actions';
 import { buildSaveInput, EMPTY_DRAFT, EMPTY_FORM } from '@/lib/products/editor/productDraft';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -37,6 +48,9 @@ beforeEach(() => {
     getAdminUser.mockResolvedValue({ id: 'admin-1', email: 'admin@example.com' });
     uniqueSlug.mockImplementation(async (_client: unknown, slug: string) => slug);
     rpc.mockResolvedValue({ data: { id: ID, hidden_variants: 0 }, error: null });
+    snapshot.mockResolvedValue(row(899));
+    changed.mockResolvedValue({ data: [{ id: ID }], error: null });
+    syncFeatured.mockResolvedValue({ success: true });
 });
 
 describe('saveProductAction', () => {
@@ -83,8 +97,46 @@ describe('saveProductAction', () => {
         expect(refreshStore).not.toHaveBeenCalled();
     });
 
+    it('deja en el registro quién cambió el precio y cuánto valía antes', async () => {
+        snapshot.mockResolvedValueOnce(row(899)).mockResolvedValueOnce(row(950));
+        await saveProductAction(input(ID));
+        expect(log).toHaveBeenCalledWith(expect.objectContaining({ id: 'admin-1' }), 'UPDATE_PRODUCT', expect.objectContaining({
+            product_id: ID, product: 'Local', owner: 'Equipo', changes: [{ label: 'Precio', before: 'L 899', after: 'L 950' }],
+        }));
+    });
+
+    it('si el producto no se puede leer para el registro, igual se guarda', async () => {
+        snapshot.mockRejectedValue(new Error('x'));
+        expect(await saveProductAction(input(ID))).toMatchObject({ success: true });
+        expect(log).not.toHaveBeenCalled();
+    });
+
     it('un fallo al acomodar destacados no da por perdido lo que ya se guardó', async () => {
         syncFeatured.mockRejectedValue(new Error('x'));
         expect(await saveProductAction(input(ID))).toMatchObject({ success: true });
+    });
+});
+
+describe('mostrar, ocultar y papelera', () => {
+    it('piden sesión y no registran lo que no pasó', async () => {
+        getAdminUser.mockResolvedValue(null);
+        expect(await setProductVisibleAction(ID, false)).toMatchObject({ success: false });
+        expect(changed).not.toHaveBeenCalled();
+
+        getAdminUser.mockResolvedValue({ id: 'admin-1' });
+        changed.mockResolvedValue({ data: [], error: null });
+        expect(await trashProductAction(ID)).toMatchObject({ success: false });
+        expect(log).not.toHaveBeenCalled();
+        expect(syncFeatured).not.toHaveBeenCalled();
+    });
+
+    it('cambian solo eso, avisan a la tienda y quedan registrados', async () => {
+        expect(await setProductVisibleAction(ID, false)).toEqual({ success: true });
+        expect(changed).toHaveBeenCalledWith({ active: false }, ID);
+        expect(refreshStore).toHaveBeenCalled();
+        expect(log).toHaveBeenCalledWith(expect.anything(), 'HIDE_PRODUCT', expect.objectContaining({ product_id: ID }));
+
+        await trashProductAction(ID);
+        expect(syncFeatured).toHaveBeenCalledWith({ targetProductId: ID, isFeatured: false });
     });
 });

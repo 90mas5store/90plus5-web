@@ -3,10 +3,10 @@ import { productPath } from '@/lib/config/routes';
 import { sanitizeSlugPart } from '@/lib/utils/slug';
 import type { FeaturedProduct } from '../productAdminService';
 import type { ProductForm } from '../useProductForm';
-import Field from './Field';
+import Field from '@/components/admin/ui/Field';
 import FormSection from './FormSection';
-import Switch from './Switch';
-import { TEXT_BUTTON } from './styles';
+import Switch from '@/components/admin/ui/Switch';
+import { TEXT_BUTTON } from '@/components/admin/ui/styles';
 
 const CONTROL = `${INPUT} min-h-11 !text-base sm:!text-sm`;
 

@@ -4,6 +4,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdminUser } from '@/lib/auth/getAdminUser'
 import { revalidatePath } from 'next/cache'
 import { discountCodeAdminSchema } from '@/lib/validations'
+import { tryAdminLog } from '@/lib/audit/writeAdminLog'
+import { ADMIN_LOG } from '@/lib/config/adminLog'
+import { formatDateKeyInStoreTz } from '@/lib/analytics/timezone'
 
 interface DiscountCodeData {
     code: string
@@ -21,6 +24,26 @@ async function requireAdminUser() {
     const user = await getAdminUser()
     if (!user) throw new Error('Unauthorized')
     return user
+}
+
+const LOGGED_FIELDS = 'code, discount_pct, max_uses, expires_at, active'
+
+const SHOWN: Record<string, (value: unknown) => string> = {
+    Código: String,
+    Descuento: (value) => `${value}%`,
+    'Límite de usos': (value) => (value == null ? 'sin límite' : String(value)),
+    Vence: (value) => (value ? formatDateKeyInStoreTz(String(value)) : 'nunca'),
+    Activo: (value) => (value ? 'sí' : 'no'),
+}
+const COLUMNS = { Código: 'code', Descuento: 'discount_pct', 'Límite de usos': 'max_uses', Vence: 'expires_at', Activo: 'active' }
+
+async function logDiscountChange(user: { id: string; email?: string }, before: Record<string, unknown> | null, after: Record<string, unknown>) {
+    if (!before) return
+    const changes = Object.entries(COLUMNS)
+        .filter(([, column]) => column in after)
+        .map(([label, column]) => ({ label, before: SHOWN[label](before[column]), after: SHOWN[label](after[column]) }))
+        .filter((change) => change.before !== change.after)
+    await tryAdminLog(user, ADMIN_LOG.discountUpdated, { subject: String(before.code), changes })
 }
 
 export async function createDiscountCode(data: DiscountCodeData) {
@@ -49,13 +72,15 @@ export async function createDiscountCode(data: DiscountCodeData) {
         })
 
     if (error) throw new Error(error.message)
+    await tryAdminLog(user, ADMIN_LOG.discountCreated, { subject: `${validData.code} · ${validData.discount_pct}%` })
     revalidatePath('/admin/descuentos')
     return { success: true }
 }
 
 export async function updateDiscountCode(id: string, data: Partial<DiscountCodeData>) {
-    await requireAdminUser()
+    const user = await requireAdminUser()
     const supabase = createAdminClient()
+    const { data: before } = await supabase.from('discount_codes').select(LOGGED_FIELDS).eq('id', id).maybeSingle()
 
     const updatePayload: Record<string, unknown> = { updated_at: new Date().toISOString() }
     if (data.code !== undefined) updatePayload.code = data.code.toUpperCase().trim()
@@ -74,13 +99,15 @@ export async function updateDiscountCode(id: string, data: Partial<DiscountCodeD
         .eq('id', id)
 
     if (error) throw new Error(error.message)
+    await logDiscountChange(user, before, updatePayload)
     revalidatePath('/admin/descuentos')
     return { success: true }
 }
 
 export async function toggleDiscountCode(id: string, active: boolean) {
-    await requireAdminUser()
+    const user = await requireAdminUser()
     const supabase = createAdminClient()
+    const { data: before } = await supabase.from('discount_codes').select(LOGGED_FIELDS).eq('id', id).maybeSingle()
 
     const { error } = await supabase
         .from('discount_codes')
@@ -88,20 +115,24 @@ export async function toggleDiscountCode(id: string, active: boolean) {
         .eq('id', id)
 
     if (error) throw new Error(error.message)
+    await logDiscountChange(user, before, { active })
     revalidatePath('/admin/descuentos')
     return { success: true }
 }
 
 export async function deleteDiscountCode(id: string) {
-    await requireAdminUser()
+    const user = await requireAdminUser()
     const supabase = createAdminClient()
 
-    const { error } = await supabase
+    const { data: removed, error } = await supabase
         .from('discount_codes')
         .delete()
         .eq('id', id)
+        .select('code, discount_pct')
+        .maybeSingle()
 
     if (error) throw new Error(error.message)
+    if (removed) await tryAdminLog(user, ADMIN_LOG.discountDeleted, { subject: `${removed.code} · ${removed.discount_pct}%` })
     revalidatePath('/admin/descuentos')
     return { success: true }
 }

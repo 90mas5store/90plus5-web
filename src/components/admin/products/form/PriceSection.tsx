@@ -9,7 +9,7 @@ import QuickCreateSizeModal from '../QuickCreateSizeModal';
 import type { ProductForm } from '../useProductForm';
 import FormSection from './FormSection';
 import VersionCard from './VersionCard';
-import { ADD_BUTTON, NOTICE, TEXT_BUTTON } from './styles';
+import { ADD_BUTTON, NOTICE, TEXT_BUTTON } from '@/components/admin/ui/styles';
 
 export default function PriceSection({ form }: { form: ProductForm }) {
     const [creatingSize, setCreatingSize] = useState(false);

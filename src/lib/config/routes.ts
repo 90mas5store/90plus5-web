@@ -35,5 +35,6 @@ export const ADMIN_ROUTES = {
 } as const;
 
 export const editProductPath = (id: string) => `${ADMIN_ROUTES.products}/editar/${id}`;
+export const orderPath = (id: string) => `/admin/orders/${id}`;
 /** Producto nuevo con los datos de otro, para agregarle un color. */
 export const newColorPath = (id: string) => `${ADMIN_ROUTES.newProduct}?${new URLSearchParams({ cloneColorFrom: id })}`;

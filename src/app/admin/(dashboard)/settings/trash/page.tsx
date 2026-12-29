@@ -8,6 +8,7 @@ import Image from "next/image";
 import ArchivedOrderRow, { type ArchivedOrder } from "@/components/admin/orders/ArchivedOrderRow";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import { deleteProductPermanentlyAction } from "@/app/admin/actions";
+import { restoreProductAction } from "@/app/admin/product-actions";
 import { clearProductCache } from "@/lib/api";
 import { usePublishChanges } from "@/hooks/usePublishChanges";
 
@@ -76,8 +77,8 @@ export default function TrashPage() {
 
     // --- Product handlers ---
     const restoreProduct = async (id: string) => {
-        const { error } = await supabase.from("products").update({ deleted_at: null, active: false }).eq("id", id);
-        if (error) { toast.error("Error al restaurar"); return; }
+        const result = await restoreProductAction(id);
+        if (result.success === false) { toast.error(result.error); return; }
         toast.success("Producto restaurado (Inactivo)");
         setProducts(p => p.filter(x => x.id !== id));
     };

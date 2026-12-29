@@ -19,13 +19,13 @@ export const SETTINGS_TABS: SettingsTabItem[] = [
     },
     {
         key: 'activity',
-        label: 'Registro de Actividad',
-        description: 'Auditoría en tiempo real',
+        label: 'Actividad',
+        description: 'Quién cambió qué en la tienda',
         icon: Activity,
     },
     {
         key: 'tasa-cambio',
-        label: 'Tasa de Cambio (USD)',
+        label: 'Dólar',
         description: 'Paridad Lempira / Dólar',
         icon: DollarSign,
     },
@@ -45,7 +45,7 @@ interface SettingsTabsProps {
 export default function SettingsTabs({ activeTab, onTabChange }: SettingsTabsProps) {
     return (
         <div className="bg-[#0a0c10]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl sm:rounded-3xl p-2 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+            <div className="flex flex-wrap items-center gap-1.5">
                 {SETTINGS_TABS.map((tab) => {
                     const isActive = activeTab === tab.key;
                     const Icon = tab.icon;
@@ -54,7 +54,7 @@ export default function SettingsTabs({ activeTab, onTabChange }: SettingsTabsPro
                             key={tab.key}
                             type="button"
                             onClick={() => onTabChange(tab.key)}
-                            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] shrink-0 ${
+                            className={`flex items-center gap-2 min-h-11 px-3 sm:px-3.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-[0.98] shrink-0 ${
                                 isActive
                                     ? 'bg-white text-black font-extrabold shadow-sm'
                                     : 'text-neutral-400 hover:text-white hover:bg-white/5'

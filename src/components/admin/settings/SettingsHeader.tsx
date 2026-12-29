@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from 'next/link';
 import { Settings, LayoutTemplate, CreditCard } from 'lucide-react';
-import { SETTINGS_TABS } from './SettingsTabs';
 
 export default function SettingsHeader() {
     return (
@@ -13,17 +12,8 @@ export default function SettingsHeader() {
                     <Settings className="w-5 h-5" />
                 </span>
                 <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight">
-                            Sistema & Seguridad
-                        </h1>
-                        <span className="text-[10px] sm:text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-neutral-300">
-                            {SETTINGS_TABS.length} en 1
-                        </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                        Administradores, verificación en dos pasos, registro de actividad, tasa de cambio USD y papelera.
-                    </p>
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight">Sistema y seguridad</h1>
+                    <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">Quién entra, qué cambió y qué se puede recuperar.</p>
                 </div>
             </div>
 
@@ -31,14 +21,14 @@ export default function SettingsHeader() {
             <div className="flex items-center gap-2 flex-wrap shrink-0">
                 <Link
                     href="/admin/escaparate"
-                    className="bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] rounded-xl min-h-11 px-3.5 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                     <LayoutTemplate className="w-3.5 h-3.5 text-primary" />
                     <span>Ir a Escaparate</span>
                 </Link>
                 <Link
                     href="/admin/settings/bancos"
-                    className="bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] rounded-xl px-3.5 py-2 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-300 hover:text-white border border-white/[0.08] rounded-xl min-h-11 px-3.5 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                     <CreditCard className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Cuentas Bancarias</span>

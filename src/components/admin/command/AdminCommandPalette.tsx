@@ -134,7 +134,7 @@ const STATIC_QUICK_ACTIONS: QuickActionItem[] = [
     },
     {
         id: 'accounting',
-        title: 'Contabilidad & Utilidades',
+        title: 'Contabilidad',
         subtitle: 'Reporte de ingresos, costos y margen neto',
         href: '/admin/contabilidad',
         category: 'Finanzas',

@@ -2,11 +2,11 @@ import { ChevronDown } from 'lucide-react';
 import type { AdminSize, AdminVariant } from '@/types/adminProduct';
 import type { SizeOption } from '@/lib/products/editor/sizeOptions';
 import { formatVersionLabel, PRODUCT_VERSIONS } from '@/lib/products/versionLabel';
-import Field from './Field';
-import MoneyInput from './MoneyInput';
+import Field from '@/components/admin/ui/Field';
+import MoneyInput from '@/components/admin/ui/MoneyInput';
 import SizePicker from './SizePicker';
-import Switch from './Switch';
-import { HINT, TEXT_BUTTON } from './styles';
+import Switch from '@/components/admin/ui/Switch';
+import { HINT, TEXT_BUTTON } from '@/components/admin/ui/styles';
 
 interface VersionCardProps {
     variant: AdminVariant;
