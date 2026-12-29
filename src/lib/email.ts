@@ -297,7 +297,7 @@ export const sendOrderStatusUpdateEmail = async ({
       statusConfig = {
         subject: 'Tu pedido está en producción',
         title: 'Pedido al Proveedor',
-        message: 'Mandamos tu fichaje a la fábrica. Están confeccionando tu camiseta con todos los detalles que pediste.',
+        message: 'Mandamos tu fichaje a la fábrica. Están confeccionando tu camisa con todos los detalles que pediste.',
       };
       break;
     case 'in_transit':
@@ -542,7 +542,7 @@ export const sendPaymentReceivedEmail = async ({
           </tr>
         </table>
         <p style="margin-top:28px;color:#444;font-size:12px;text-align:center;">
-          <strong>90+5 STORE</strong> · Camisetas de Fútbol
+          <strong>90+5 STORE</strong> · Camisas de Fútbol
         </p>
       </td>
     </tr>
@@ -688,7 +688,7 @@ export const sendVipRewardEmail = async ({
           </tr>
         </table>
         <p style="margin-top:30px;color:#555;font-size:12px;text-align:center;">
-          <strong>90+5 STORE</strong> · Camisetas por encargo en Honduras
+          <strong>90+5 STORE</strong> · Camisas por encargo en Honduras
         </p>
       </td>
     </tr>

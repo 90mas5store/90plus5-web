@@ -162,7 +162,7 @@ export function useProductShare({
         const lines: string[] = [
             isShoe
                 ? `¡Hola *90+5 Store*! Quiero pedir estos tenis:`
-                : `¡Hola *90+5 Store*! Quiero pedir esta camiseta:`,
+                : `¡Hola *90+5 Store*! Quiero pedir esta camisa:`,
             `*${producto.equipo} – ${producto.modelo}*`,
             '',
         ];
