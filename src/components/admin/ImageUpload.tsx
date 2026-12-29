@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import { blobToFile } from '@/lib/image/browserImage';
+import { findPhotoOriginal, savePhotoOriginal } from '@/lib/image/photoOriginal';
 import type { Rect } from '@/lib/images/photoFrame';
 import { uploadToStorage } from '@/lib/images/uploadToStorage';
 import ImageTouchUpModal from './image-editor/ImageTouchUpModal';
@@ -48,6 +49,8 @@ export default function ImageUpload({
         open: false,
         autoRun: false,
     });
+
+    const [isOpeningStudio, setIsOpeningStudio] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const supabaseRef = useRef(createClient());
@@ -123,6 +126,25 @@ export default function ImageUpload({
         toast.info('Se restauró la imagen original');
     };
 
+    // Un recorte de otro día se abre con su foto original, para que restaurar tenga de dónde sacar tela
+    const openStudio = async (autoRun: boolean) => {
+        if (uniformSize && preview && !originalBackupUrl) {
+            setIsOpeningStudio(true);
+            try {
+                const found = await findPhotoOriginal(preview);
+                if (found) {
+                    setOriginalBackupUrl(found.original);
+                    setOriginalPlacement(found.placement);
+                }
+            } catch (error) {
+                console.error('No se pudo recuperar la foto original:', error);
+            } finally {
+                setIsOpeningStudio(false);
+            }
+        }
+        setStudioState({ open: true, autoRun });
+    };
+
     // Guardar cambios desde el Estudio de Recorte IA
     const handleTouchUpSave = async (editedBlob: Blob, placement: Rect) => {
         setIsUploading(true);
@@ -133,6 +155,11 @@ export default function ImageUpload({
 
             const retouchedFile = blobToFile(editedBlob, 'recorte.png');
             const newUrl = await uploadFileToSupabase(retouchedFile);
+            if (uniformSize) {
+                await savePhotoOriginal(newUrl, { original: originalBackupUrl || preview, placement }).catch((error) =>
+                    console.error('No se pudo recordar la foto original:', error)
+                );
+            }
 
             setPreview(newUrl);
             onChange(newUrl);
@@ -293,8 +320,8 @@ export default function ImageUpload({
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 type="button"
-                                onClick={() => setStudioState({ open: true, autoRun: true })}
-                                disabled={disabled || isUploading}
+                                onClick={() => void openStudio(true)}
+                                disabled={disabled || isUploading || isOpeningStudio}
                                 className="flex items-center justify-center gap-1.5 bg-white text-black font-extrabold hover:bg-neutral-200 active:scale-[0.98] rounded-xl px-3 py-2.5 text-xs transition-all shadow-sm disabled:opacity-40 cursor-pointer min-w-0"
                                 title="Abrir Estudio IA y recortar fondo automáticamente"
                             >
@@ -304,13 +331,17 @@ export default function ImageUpload({
 
                             <button
                                 type="button"
-                                onClick={() => setStudioState({ open: true, autoRun: false })}
-                                disabled={disabled || isUploading}
+                                onClick={() => void openStudio(false)}
+                                disabled={disabled || isUploading || isOpeningStudio}
                                 className="flex items-center justify-center gap-1.5 bg-white/5 hover:bg-white/10 active:scale-[0.98] text-neutral-200 hover:text-white border border-white/[0.08] rounded-xl px-3 py-2.5 text-xs font-bold transition-all disabled:opacity-40 cursor-pointer min-w-0"
                                 title="Abrir Estudio IA para retocar con pincel"
                             >
-                                <Paintbrush className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">Retocar</span>
+                                {isOpeningStudio ? (
+                                    <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+                                ) : (
+                                    <Paintbrush className="w-3.5 h-3.5 shrink-0" />
+                                )}
+                                <span className="truncate">{isOpeningStudio ? 'Abriendo…' : 'Retocar'}</span>
                             </button>
                         </div>
                     )}

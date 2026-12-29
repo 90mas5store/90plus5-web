@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PHOTO_FRAME } from '@/lib/config/productPhoto';
 import { removePhotoBackground } from '@/lib/images/removeBackground.server';
+import { smoothCutout } from '@/lib/images/outline';
 import { findGarment, frameGarment, moveWith } from '@/lib/images/photoFrame';
 
 const svg = (width: number, height: number, body: string) =>
@@ -141,4 +142,23 @@ describe('tamaño uniforme', () => {
         expect(original.x + (garment.x * original.width) / 400).toBeCloseTo(target.x);
         expect(original.y + ((garment.y + garment.height) * original.height) / 500).toBeCloseTo(target.y + target.height);
     });
+});
+
+it('suavizar borde quita los dientes y puntitos sin mover el contorno', () => {
+    const side = 400;
+    const rgba = new Uint8Array(side * side * 4);
+    const set = (x: number, y: number) => rgba.set([250, 250, 250, 255], (y * side + x) * 4);
+    for (let y = 100; y < 300; y++) for (let x = 100; x < 300; x++) set(x, y);
+    // Ribete rojo pegado al contorno
+    for (let y = 100; y < 300; y++) for (let x = 294; x < 300; x++) rgba.set([200, 0, 0, 255], (y * side + x) * 4);
+    for (let y = 120; y < 280; y += 20) { set(300, y); set(301, y); set(302, y); set(99, y); }
+
+    const smooth = smoothCutout(rgba, side, side);
+    const alpha = (x: number, y: number) => smooth[(y * side + x) * 4 + 3];
+    for (let y = 120; y < 280; y++) {
+        expect(alpha(301, y)).toBe(0);
+        expect(alpha(297, y)).toBe(255);
+        expect([...smooth.slice((y * side + 296) * 4, (y * side + 296) * 4 + 3)]).toEqual([200, 0, 0]);
+        expect(smooth[(y * side + 290) * 4]).toBe(250);
+    }
 });

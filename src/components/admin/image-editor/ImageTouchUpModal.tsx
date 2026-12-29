@@ -22,12 +22,14 @@ import {
     Eye,
     Layers,
     ShieldCheck,
+    Spline,
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import { removeImageBackground, isAbortError } from '@/lib/image/removeBackground';
 import { loadImageCorsSafe } from '@/lib/image/browserImage';
 import { framePhoto } from '@/lib/image/framePhoto';
 import { solidifySilhouetteOnImageData } from '@/lib/image/solidifySilhouette';
+import { smoothCutout } from '@/lib/images/outline';
 import { ALREADY_CUT_SHARE, findGarment, type Rect } from '@/lib/images/photoFrame';
 import { PHOTO_FRAME } from '@/lib/config/productPhoto';
 
@@ -111,6 +113,7 @@ export default function ImageTouchUpModal({
     const [stageBg, setStageBg] = useState<StageBackground>('checker');
     const [uniformSize, setUniformSize] = useState(allowUniformSize);
     const [tool, setTool] = useState<ToolMode>('restore_direct');
+    const [hasOriginal, setHasOriginal] = useState(true);
     const [brushSize, setBrushSize] = useState<number>(36);
     const [zoom, setZoom] = useState<number>(1);
 
@@ -417,6 +420,11 @@ export default function ImageTouchUpModal({
                     }
                 }
                 originalCanvasRef.current = offscreen;
+                // Si la "original" ya es un recorte, restaurar no tiene de dónde sacar tela
+                const originalPixels = offCtx?.getImageData(0, 0, width, height);
+                const canRestore = originalResult !== cutoutResult || !originalPixels || !findGarment(originalPixels, ALREADY_CUT_SHARE);
+                setHasOriginal(canRestore);
+                if (!canRestore) setTool('eraser');
 
                 // Mirror onto display canvas for instant zero-flicker Original comparison
                 const origDisplay = originalDisplayCanvasRef.current;
@@ -889,6 +897,22 @@ export default function ImageTouchUpModal({
         saveSnapshot();
         setViewMode('result');
     }, [isProcessingAI, isSaving, saveSnapshot]);
+
+    // Alisa el contorno dentado. No necesita la foto original.
+    const handleSmoothEdges = useCallback(() => {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+        if (!canvas || !ctx || isProcessingAI || isSaving) return;
+        const current = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        if (!findGarment(current)) {
+            toast.info('Primero quitá el fondo');
+            return;
+        }
+        current.data.set(smoothCutout(current.data, canvas.width, canvas.height));
+        ctx.putImageData(current, 0, 0);
+        saveSnapshot();
+        setViewMode('result');
+    }, [isProcessingAI, isSaving, saveSnapshot, toast]);
 
     // Sellar interior: recupera toda la tela encerrada dentro de la silueta de la camisa
     const handleFillInterior = useCallback(() => {
@@ -1410,6 +1434,13 @@ export default function ImageTouchUpModal({
                                 />
                             </div>
 
+                            {isReady && !hasOriginal && (
+                                <p className="text-xs text-neutral-400">
+                                    No está guardada la foto con fondo, así que «Restaurar» no puede agregar tela. Usá
+                                    «Suavizar borde» o el borrador, o subí la foto original de nuevo.
+                                </p>
+                            )}
+
                             {/* 3 Clean Segmented Brush Buttons */}
                             <div className="grid grid-cols-3 gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06]">
                                 <button
@@ -1505,6 +1536,16 @@ export default function ImageTouchUpModal({
                                 <span className="text-[11px] font-semibold text-neutral-500">
                                     Refinar bordes
                                 </span>
+                                <button
+                                    type="button"
+                                    onClick={handleSmoothEdges}
+                                    disabled={isProcessingAI || isSaving || !isReady}
+                                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] active:scale-[0.98] text-neutral-200 hover:text-white border border-white/[0.08] text-xs font-semibold transition-all disabled:opacity-40"
+                                    title="Quita los dientes y puntitos del contorno, comunes en camisas blancas"
+                                >
+                                    <Spline className="w-3.5 h-3.5 text-neutral-400" />
+                                    <span>Suavizar borde</span>
+                                </button>
                                 <div className="grid grid-cols-2 gap-2">
                                     <button
                                         type="button"

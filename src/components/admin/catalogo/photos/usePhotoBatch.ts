@@ -136,7 +136,7 @@ export function usePhotoBatch() {
             const extension = photo.blob.type.split('/')[1];
             const file = new File([photo.blob], `${product.id}.${extension}`, { type: photo.blob.type });
             const next = await uploadToStorage(supabase.current, file);
-            await send('PATCH', { id: product.id, current: product.image, next });
+            await send('PATCH', { id: product.id, current: product.image, next, placement: photo.originalPlacement });
             replace(product.id, next, product.image);
             mark(product.id);
         });

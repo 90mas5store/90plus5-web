@@ -13,7 +13,7 @@ export const CUTOUT_NOT_PLAIN_STATUS = 422;
 
 /** Cambio de las fotos existentes, con la foto anterior guardada en admin_logs para poder deshacer. */
 export const PHOTOS_API_ROUTE = '/api/admin/catalog/photos';
-export const PHOTO_LOG = { updated: 'UPDATE_PRODUCT_PHOTO', restored: 'RESTORE_PRODUCT_PHOTO' } as const;
+export const PHOTO_LOG = { updated: 'UPDATE_PRODUCT_PHOTO', retouched: 'RETOUCH_PRODUCT_PHOTO', restored: 'RESTORE_PRODUCT_PHOTO' } as const;
 /** Fotos que se preparan a la vez. */
 export const PHOTO_WORKERS = 2;
 

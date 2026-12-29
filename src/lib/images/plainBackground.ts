@@ -4,6 +4,8 @@
  * por la prenda no se toca. Si la foto no permite un recorte confiable, devuelve null.
  */
 
+import { grow, paint, smoothOutline } from './outline';
+
 /** Puntos del borde que se miden por lado. */
 const BORDER_SAMPLES = 200;
 /** Hasta cuánto puede variar el borde (0 a 255) para considerarlo liso, y parte del borde que debe cumplirlo. */
@@ -28,6 +30,9 @@ const FRINGE_PASSES = [
     { reach: 16, extraGap: 4, depth: 200 },
     { reach: 5, extraGap: 30, depth: 5 },
 ];
+
+/** Hasta esta distancia de tela de otro color el contorno ya es nítido y no se alisa. */
+const CONTRAST_REACH = 6;
 
 type Plane = [number, number, number];
 
@@ -71,20 +76,6 @@ function solvePlane<T extends { x: number; y: number }>(points: T[], value: (poi
         for (let k = 0; k < 3; k++) if (k !== i) { const f = m[k][i]; for (let j = i; j < 4; j++) m[k][j] -= f * m[i][j]; }
     }
     return [m[0][3], m[1][3], m[2][3]];
-}
-
-/** Marca con 1 lo que está a `radius` o menos de un punto marcado. */
-function grow(mask: Uint8Array, width: number, height: number, radius: number): Uint8Array {
-    let current = mask;
-    for (let step = 0; step < radius; step++) {
-        const next = current.slice();
-        for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i++) {
-            if (current[i]) continue;
-            if ((x > 0 && current[i - 1]) || (x < width - 1 && current[i + 1]) || (y > 0 && current[i - width]) || (y < height - 1 && current[i + width])) next[i] = 1;
-        }
-        current = next;
-    }
-    return current;
 }
 
 /** Recorre desde `seeds` por los puntos que `open` permite. */
@@ -156,14 +147,15 @@ function dropSpecks(background: Uint8Array, width: number, height: number): numb
     return total;
 }
 
+const contrasted = (gap: Uint8Array) => gap.map((value) => (value >= FRINGE_CONTRAST ? 1 : 0));
+
 /**
  * Quita los restos claros que la compresión deja junto a la tela de otro color, y el fondo
  * que quedó en espacios angostos (entre la manga y el cuerpo). Junto a tela parecida al
  * fondo no avanza: ahí un resto y la prenda no se distinguen.
  */
 function cleanFringe(background: Uint8Array, gap: Uint8Array, tolerance: number, width: number, height: number) {
-    const contrast = new Uint8Array(gap.length);
-    for (let i = 0; i < gap.length; i++) contrast[i] = gap[i] >= FRINGE_CONTRAST ? 1 : 0;
+    const contrast = contrasted(gap);
     for (const { reach, extraGap, depth } of FRINGE_PASSES) {
         const near = grow(contrast, width, height, reach);
         const limit = tolerance + extraGap;
@@ -209,45 +201,10 @@ export function cutPlainBackground(rgb: Uint8Array, width: number, height: numbe
     if ((garment - dropSpecks(looser, width, height)) / garment > MAX_INSTABILITY) return null;
 
     cleanFringe(background, gap, tolerance, width, height);
-    dropSpecks(background, width, height);
-    return paint(rgb, background, width, height);
-}
 
-/** Borde suave, con el color de la tela de más adentro: el del contorno trae mezclado el fondo. */
-function paint(rgb: Uint8Array, background: Uint8Array, width: number, height: number): Uint8Array {
-    const total = width * height;
-    const out = new Uint8Array(total * 4);
+    // Junto a tela clara el ruido de la foto deja un borde dentado; la de otro color ya sale pareja
+    const smooth = smoothOutline(background, width, height, grow(contrasted(gap), width, height, CONTRAST_REACH));
+    dropSpecks(smooth, width, height);
     // Un pixel hacia adentro es el contorno; dos más adentro el color ya es puro
-    const trimmed = grow(background, width, height, 1);
-    let known = grow(background, width, height, 3);
-    for (let i = 0; i < total; i++) {
-        known[i] = known[i] ? 0 : 1;
-        for (let c = 0; c < 3; c++) out[i * 4 + c] = rgb[i * 3 + c];
-    }
-    for (let step = 0; step < 4; step++) {
-        const next = known.slice();
-        for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
-            const i = y * width + x;
-            if (known[i]) continue;
-            let count = 0, r = 0, g = 0, b = 0;
-            for (const n of [i - 1, i + 1, i - width, i + width, i - width - 1, i - width + 1, i + width - 1, i + width + 1]) {
-                if (!known[n]) continue;
-                count++; r += out[n * 4]; g += out[n * 4 + 1]; b += out[n * 4 + 2];
-            }
-            if (!count) continue;
-            next[i] = 1;
-            out[i * 4] = r / count; out[i * 4 + 1] = g / count; out[i * 4 + 2] = b / count;
-        }
-        known = next;
-    }
-    for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i++) {
-        let sum = 0, count = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-            const nx = x + dx, ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-            count++; sum += trimmed[ny * width + nx] ? 0 : 1;
-        }
-        out[i * 4 + 3] = Math.round((sum / count) * 255);
-    }
-    return out;
+    return paint(rgb, 3, smooth, grow(smooth, width, height, 3), width, height, 4);
 }

@@ -18,8 +18,12 @@ const isStorePhoto = (url: string) => {
     return ref !== null && ref.origin === process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '') && isVariantEligible(ref.bucket, ref.path);
 };
 
+const size = z.number().finite();
+const placementSchema = z.object({ x: size, y: size, width: size.positive(), height: size.positive() });
+const storePhoto = z.string().refine(isStorePhoto, 'La foto nueva no está en el almacenamiento de la tienda');
 const undoSchema = z.object({ id: z.string().uuid(), current: z.string().min(1) });
-const changeSchema = undoSchema.extend({ next: z.string().refine(isStorePhoto, 'La foto nueva no está en el almacenamiento de la tienda') });
+const changeSchema = undoSchema.extend({ next: storePhoto, placement: placementSchema.optional() });
+const originalSchema = z.object({ photo: storePhoto, original: storePhoto, placement: placementSchema });
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 const CHANGED_MEANWHILE = 'La foto de este producto cambió mientras tanto. Recargá la página para ver la actual.';
@@ -33,22 +37,24 @@ async function swapPhoto(db: AdminClient, id: string, current: string, next: str
     return data as { id: string; name: string } | null;
 }
 
+async function writeLog(db: AdminClient, action: string, details: object) {
+    const user = await getAdminUser();
+    const { error } = await db.from('admin_logs').insert({ admin_email: user?.email ?? '', action, details });
+    if (error) throw error;
+}
+
 /**
  * Cambia la foto y deja constancia. Sin el registro no se podría deshacer,
  * así que si no se guarda, la foto vuelve a la anterior.
  */
-async function changePhoto(action: string, id: string, before: string, after: string): Promise<NextResponse> {
+async function changePhoto(action: string, id: string, before: string, after: string, extra: object = {}): Promise<NextResponse> {
     const db = createAdminClient();
     const product = await swapPhoto(db, id, before, after);
     if (!product) return fail(CHANGED_MEANWHILE, 409);
 
-    const user = await getAdminUser();
-    const { error } = await db.from('admin_logs').insert({
-        admin_email: user?.email ?? '',
-        action,
-        details: { product_id: id, product: product.name, before, after },
-    });
-    if (error) {
+    try {
+        await writeLog(db, action, { product_id: id, product: product.name, before, after, ...extra });
+    } catch (error) {
         await swapPhoto(db, id, after, before);
         throw error;
     }
@@ -56,10 +62,28 @@ async function changePhoto(action: string, id: string, before: string, after: st
     return NextResponse.json({ image: after });
 }
 
-/** Productos activos con su foto, primero los que más se venden y se ven, y la anterior si se puede deshacer. */
-export async function GET() {
+/** Foto con fondo de la que salió `photo` y su lugar dentro del recorte, si se conocen. */
+async function findOriginal(photo: string): Promise<NextResponse> {
+    const { data, error } = await createAdminClient().from('admin_logs').select('details')
+        .in('action', [PHOTO_LOG.updated, PHOTO_LOG.retouched]).eq('details->>after', photo)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (error) {
+        console.error('[admin/catalog/photos GET original]', error);
+        return fail('No se pudo buscar la foto original', 500);
+    }
+    return NextResponse.json({ original: data?.details?.before ?? null, placement: data?.details?.placement ?? null });
+}
+
+/**
+ * Productos activos con su foto, primero los que más se venden y se ven, y la anterior si se puede deshacer.
+ * Con `?photo=` devuelve solo el original de esa foto.
+ */
+export async function GET(request: Request) {
     const unauthorized = await requireAdminApi();
     if (unauthorized) return unauthorized;
+
+    const photo = new URL(request.url).searchParams.get('photo');
+    if (photo) return findOriginal(photo);
 
     try {
         const db = createAdminClient();
@@ -91,6 +115,24 @@ export async function GET() {
     }
 }
 
+/** Recuerda de qué foto salió un recorte hecho en el editor, para poder retocarlo otro día. */
+export async function POST(request: Request) {
+    const unauthorized = await requireAdminApi();
+    if (unauthorized) return unauthorized;
+
+    const parsed = originalSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return fail('Datos inválidos', 400);
+
+    try {
+        const { photo, original, placement } = parsed.data;
+        await writeLog(createAdminClient(), PHOTO_LOG.retouched, { before: original, after: photo, placement });
+        return NextResponse.json({ success: true });
+    } catch (error) {
+        console.error('[admin/catalog/photos POST]', error);
+        return fail('No se pudo guardar la foto original', 500);
+    }
+}
+
 /** Aprueba la foto nueva de un producto. */
 export async function PATCH(request: Request) {
     const unauthorized = await requireAdminApi();
@@ -100,8 +142,8 @@ export async function PATCH(request: Request) {
     if (!parsed.success) return fail(parsed.error.issues[0]?.message || 'Datos inválidos', 400);
 
     try {
-        const { id, current, next } = parsed.data;
-        return await changePhoto(PHOTO_LOG.updated, id, current, next);
+        const { id, current, next, placement } = parsed.data;
+        return await changePhoto(PHOTO_LOG.updated, id, current, next, { placement });
     } catch (error) {
         console.error('[admin/catalog/photos PATCH]', error);
         return fail('No se pudo guardar la foto. La anterior sigue en la tienda.', 500);

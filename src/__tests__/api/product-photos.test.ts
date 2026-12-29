@@ -16,6 +16,7 @@ function fakeDb() {
             select: () => chain,
             order: () => chain,
             limit: () => chain,
+            in: (column: string, value: unknown) => { filters[column] = value; return chain; },
             eq: (column: string, value: unknown) => { filters[column] = value; return chain; },
             update: (values: { image_url: string }) => { update = values; return chain; },
             insert: async (log: Log) => {
@@ -30,7 +31,9 @@ function fakeDb() {
                     return { data: { id: ID, name: 'Local' }, error: null };
                 }
                 const found = state.logs.find((log) =>
-                    log.action === filters.action && log.details.product_id === filters['details->>product_id'] && log.details.after === filters['details->>after']);
+                    [filters.action].flat().includes(log.action)
+                    && (!filters['details->>product_id'] || log.details.product_id === filters['details->>product_id'])
+                    && log.details.after === filters['details->>after']);
                 return { data: found ?? null, error: null };
             },
         };
@@ -45,7 +48,7 @@ vi.mock('@/lib/auth/getAdminUser', () => ({ getAdminUser: async () => ({ email: 
 vi.mock('@/lib/catalog/ranking.server', () => ({ getCatalogRanking: async () => [] }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
-import { DELETE, PATCH } from '@/app/api/admin/catalog/photos/route';
+import { DELETE, GET, PATCH, POST } from '@/app/api/admin/catalog/photos/route';
 
 const send = (run: (request: Request) => Promise<Response>, body: unknown) =>
     run(new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(body) }));
@@ -64,6 +67,16 @@ describe('cambio de fotos existentes', () => {
         const undo = await send(DELETE, { id: ID, current: photo('nueva') });
         expect(await undo.json()).toEqual({ image: photo('vieja') });
         expect(state.image).toBe(photo('vieja'));
+    });
+
+    it('recuerda la foto original de un recorte, venga de la pestaña Fotos o del editor', async () => {
+        const placement = { x: 10, y: 20, width: 300, height: 400 };
+        await send(PATCH, { id: ID, current: photo('vieja'), next: photo('nueva'), placement });
+        await send(POST, { photo: photo('retocada'), original: photo('vieja'), placement });
+        for (const name of ['nueva', 'retocada']) {
+            const res = await GET(new Request(`http://localhost/x?${new URLSearchParams({ photo: photo(name) })}`));
+            expect(await res.json()).toEqual({ original: photo('vieja'), placement });
+        }
     });
 
     it('no pisa una foto que otra persona cambió mientras tanto', async () => {

@@ -43,7 +43,7 @@ it('prepara todas sin tocar la tienda y solo cambia la aprobada, que se puede de
     fireEvent.click(within(screen.getByRole('listitem', { name: 'Club Local' })).getByRole('button', { name: 'Aprobar' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Listas · 2' }));
     expect(writes()).toHaveLength(1);
-    expect(JSON.parse(String(writes()[0][1]?.body))).toEqual({ id: 'p1', current: '/p1.webp', next: '/p1-nueva.webp' });
+    expect(JSON.parse(String(writes()[0][1]?.body))).toEqual({ id: 'p1', current: '/p1.webp', next: '/p1-nueva.webp', placement: { x: 0, y: 0, width: 1, height: 1 } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Volver a la anterior' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Listas · 1' })).toBeInTheDocument());
