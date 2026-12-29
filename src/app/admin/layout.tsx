@@ -9,5 +9,6 @@ export default function AdminRootLayout({
 }: {
     children: React.ReactNode
 }) {
-    return <>{children}</>
+    // Marca para las reglas de globals.css que solo aplican al panel
+    return <div data-admin className="contents">{children}</div>
 }

@@ -28,8 +28,3 @@ export interface ShareStatItem {
     last_shared_at?: string;
 }
 
-export interface StatusOption {
-    value: string;
-    label: string;
-    color: string;
-}

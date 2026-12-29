@@ -10,61 +10,13 @@ import { resolveDbPaymentType } from '@/lib/payments/paymentType'
 import { getVariantCost, VARIANT_COST_SELECT } from '@/lib/catalog/variantCost'
 import { writeAdminLog } from '@/lib/audit/writeAdminLog'
 import { ADMIN_LOG } from '@/lib/config/adminLog'
-
-// Estados válidos en el sistema (incluyendo legacy para compatibilidad)
-const ALLOWED_STATUSES = [
-    'pending_payment_50', 'deposit_paid',
-    'processing', 'in_transit',
-    'ready_for_delivery', 'pending_second_payment', 'shipped_to_costumer',
-    'completed', 'cancelled',
-    // Legacy (soporte hacia atrás)
-    'shipped_to_hn', 'paid_full', 'payment_verified', 'in_customs',
-    // Mantener compatibilidad con el casing anterior por si hay datos existentes
-    'Cancelled'
-];
+import { ALL_ORDER_STATUSES, getStatusLabel, normalizeOrderStatus, ORDER_STATUS_SEQUENCE } from '@/lib/config/orderStatus';
 import { recalcDeposit } from '@/lib/config/orderPolicy';
 import { getOrderPolicy } from '@/lib/orderPolicySettings';
 
-const SEQUENCE = [
-    'pending_payment_50',
-    'deposit_paid',
-    'processing',
-    'in_transit',
-    'ready_for_delivery',
-    'pending_second_payment',
-    'shipped_to_costumer',
-    'completed'
-];
-
-/** Normaliza estados legacy al equivalente actual */
-function normalizeStatus(status: string): string {
-    if (status === 'shipped_to_hn') return 'in_transit';
-    if (status === 'paid_full') return 'completed';
-    if (status === 'payment_verified') return 'deposit_paid';
-    return status;
-}
+const SEQUENCE: readonly string[] = ORDER_STATUS_SEQUENCE;
 
 const VERIFIED_PAYMENT_STATUSES = new Set(['verified', 'succeeded', 'completed']);
-
-function getOrderStatusReadableLabel(status: string): string {
-    const labels: Record<string, string> = {
-        pending_payment_50: 'Por verificar',
-        deposit_paid: 'Anticipo confirmado',
-        payment_verified: 'Anticipo confirmado',
-        processing: 'En proveedor',
-        in_transit: 'En tránsito',
-        shipped_to_hn: 'En tránsito',
-        in_customs: 'En aduana',
-        ready_for_delivery: 'Listo para entrega',
-        pending_second_payment: 'Pendiente saldo',
-        shipped_to_costumer: 'Enviado al cliente',
-        completed: 'Entregado',
-        paid_full: 'Entregado',
-        Cancelled: 'Cancelado',
-        cancelled: 'Cancelado',
-    };
-    return labels[status] || status;
-}
 
 function revalidateOrderFinancialPaths(orderId: string) {
     revalidatePath('/admin/orders');
@@ -100,7 +52,7 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
         }
 
         // 🛡️ Validar que el nuevo estado sea un valor permitido
-        if (!ALLOWED_STATUSES.includes(newStatus)) {
+        if (!ALL_ORDER_STATUSES.includes(newStatus)) {
             return { success: false, error: 'Estado inválido' }
         }
 
@@ -130,8 +82,8 @@ export async function updateOrderStatus(orderId: string, newStatus: string, note
         }
 
         if (currentOrder) {
-            const normalizedCurrent = normalizeStatus(currentOrder.status);
-            const normalizedNew = normalizeStatus(newStatus);
+            const normalizedCurrent = normalizeOrderStatus(currentOrder.status);
+            const normalizedNew = normalizeOrderStatus(newStatus);
 
             const currentIndex = SEQUENCE.indexOf(normalizedCurrent);
             const newIndex = SEQUENCE.indexOf(normalizedNew);
@@ -454,7 +406,7 @@ export async function recordOrderPaymentAction(
                     totalAmount,
                     totalPaid: newTotalPaid,
                     remainingBalance: newRemainingBalance,
-                    currentStatusLabel: getOrderStatusReadableLabel(finalStatus),
+                    currentStatusLabel: getStatusLabel(finalStatus),
                     paymentMethod: `${validPayment.method} (${validPayment.bank})`,
                     paymentReference: validPayment.reference,
                 });
@@ -1036,7 +988,7 @@ export async function setOrderArchivedAction(orderId: string, archived: boolean)
 
         await writeAdminLog(adminEmail, archived ? ADMIN_LOG.orderArchived : ADMIN_LOG.orderRestored, {
             Pedido: orderId.slice(0, 8).toUpperCase(),
-            Estado: getOrderStatusReadableLabel(order.status),
+            Estado: getStatusLabel(order.status),
             Total: `L ${(Number(order.total_amount) || 0).toLocaleString('es-HN')}`,
         }).catch((logError) => console.error('Pedido archivado o restaurado sin registro:', logError))
 

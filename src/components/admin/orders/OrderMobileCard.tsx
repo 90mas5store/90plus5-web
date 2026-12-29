@@ -100,7 +100,7 @@ export default function OrderMobileCard({ order }: OrderMobileCardProps) {
                         href={whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 active:scale-[0.98] text-xs font-bold transition-all"
+                        className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 active:scale-[0.98] text-xs font-bold transition-all"
                         title="Contactar al aficionado por WhatsApp"
                     >
                         <MessageCircle className="w-3.5 h-3.5" />
@@ -110,7 +110,7 @@ export default function OrderMobileCard({ order }: OrderMobileCardProps) {
 
                 <Link
                     href={`/admin/orders/${order.id}`}
-                    className="flex-1 flex items-center justify-center gap-1 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/[0.08] text-neutral-300 hover:text-white active:scale-[0.98] text-xs font-bold transition-all"
+                    className="flex-1 flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/[0.08] text-neutral-300 hover:text-white active:scale-[0.98] text-xs font-bold transition-all"
                 >
                     <span>Ver Orden</span>
                     <ChevronRight className="w-3.5 h-3.5" />

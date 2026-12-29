@@ -1,9 +1,11 @@
 import { SITE_URL } from "@/lib/config/site";
 import type { WithVariantCost } from '@/lib/catalog/variantCost';
+import { normalizeOrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_SEQUENCE } from '@/lib/config/orderStatus';
 
 export interface OrderDetailItem {
     id: string;
     quantity: number;
+    received_quantity?: number | null;
     unit_price: number;
     unit_cost?: number | null;
     item_label?: string | null;
@@ -84,16 +86,22 @@ export interface LifecycleStep {
     label: string;
 }
 
-export const ORDER_LIFECYCLE_STEPS: LifecycleStep[] = [
-    { key: 'pending_payment_50', shortLabel: 'Verificar', label: 'Por verificar' },
-    { key: 'deposit_paid', shortLabel: 'Anticipo', label: 'Anticipo confirmado' },
-    { key: 'processing', shortLabel: 'Proveedor', label: 'En proveedor' },
-    { key: 'in_transit', shortLabel: 'Tránsito', label: 'En tránsito' },
-    { key: 'ready_for_delivery', shortLabel: 'Listo', label: 'Listo para entrega' },
-    { key: 'pending_second_payment', shortLabel: '2do Pago', label: 'Pendiente saldo' },
-    { key: 'shipped_to_costumer', shortLabel: 'Enviado', label: 'Enviado al cliente' },
-    { key: 'completed', shortLabel: 'Entregado', label: 'Entregado' },
-];
+const SHORT_LABELS: Record<(typeof ORDER_STATUS_SEQUENCE)[number], string> = {
+    pending_payment_50: 'Verificar',
+    deposit_paid: 'Anticipo',
+    processing: 'Proveedor',
+    in_transit: 'Tránsito',
+    ready_for_delivery: 'Listo',
+    pending_second_payment: '2do Pago',
+    shipped_to_costumer: 'Enviado',
+    completed: 'Entregado',
+};
+
+export const ORDER_LIFECYCLE_STEPS: LifecycleStep[] = ORDER_STATUS_SEQUENCE.map((key) => ({
+    key,
+    shortLabel: SHORT_LABELS[key],
+    label: ORDER_STATUS_LABELS[key],
+}));
 
 export const IMMEDIATE_LIFECYCLE_STEPS: LifecycleStep[] = [
     { key: 'ready_for_delivery', shortLabel: 'Por entregar', label: 'Por entregar' },
@@ -103,13 +111,7 @@ export const IMMEDIATE_LIFECYCLE_STEPS: LifecycleStep[] = [
 
 export const VERIFIED_PAYMENT_STATUSES = ['verified', 'succeeded', 'completed'];
 
-export function normalizeOrderStatus(status: string): string {
-    if (status === 'shipped_to_hn' || status === 'in_customs') return 'in_transit';
-    if (status === 'paid_full') return 'completed';
-    if (status === 'payment_verified') return 'deposit_paid';
-    if (status === 'cancelled') return 'Cancelled';
-    return status;
-}
+export { normalizeOrderStatus };
 
 export function isCancelledOrder(status: string): boolean {
     return status === 'Cancelled' || status === 'cancelled';

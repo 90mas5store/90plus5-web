@@ -1,4 +1,5 @@
 import React from 'react';
+import { getStatusLabel } from '@/lib/config/orderStatus';
 
 interface OrderStatusBadgeProps {
     status: string;
@@ -45,25 +46,7 @@ export const getStatusDotColor = (status: string) => {
     }
 };
 
-export const getStatusLabel = (status: string) => {
-    const labels: Record<string, string> = {
-        'pending_payment_50': 'Por verificar',
-        'deposit_paid': 'Anticipo confirmado',
-        'payment_verified': 'Anticipo confirmado',
-        'processing': 'En proveedor',
-        'in_transit': 'En tránsito',
-        'shipped_to_hn': 'En tránsito',
-        'in_customs': 'En aduana',
-        'ready_for_delivery': 'Listo para entrega',
-        'pending_second_payment': 'Pendiente saldo',
-        'shipped_to_costumer': 'Enviado al cliente',
-        'completed': 'Entregado',
-        'paid_full': 'Entregado',
-        'Cancelled': 'Cancelado',
-        'cancelled': 'Cancelado',
-    };
-    return labels[status] || status;
-};
+export { getStatusLabel };
 
 export default function OrderStatusBadge({ status, className = '' }: OrderStatusBadgeProps) {
     return (

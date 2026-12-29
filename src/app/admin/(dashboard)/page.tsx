@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { Activity } from 'lucide-react';
+import { countOrdersByStage } from '@/lib/orders/stageCounts.server';
 import { getStartOfDayInStoreTz } from '@/lib/analytics/timezone';
 import DashboardMetrics from '@/components/admin/DashboardMetrics';
 import DashboardActionCards from '@/components/admin/dashboard/DashboardActionCards';
@@ -17,10 +18,7 @@ export default async function AdminDashboard() {
     // 2️⃣ Consultas concurrentes optimizadas en paralelo
     const [
         todayOrdersRes,
-        pendingPaymentRes,
-        depositPaidRes,
-        readyDeliveryRes,
-        inTransitRes,
+        stageCounts,
         recentOrdersRes,
     ] = await Promise.all([
         supabase
@@ -30,26 +28,7 @@ export default async function AdminDashboard() {
             .gte('created_at', startOfDay.toISOString())
             .neq('status', 'cancelled')
             .neq('status', 'Cancelled'),
-        supabase
-            .from('orders')
-            .select('*', { count: 'exact', head: true })
-            .is('archived_at', null)
-            .eq('status', 'pending_payment_50'),
-        supabase
-            .from('orders')
-            .select('*', { count: 'exact', head: true })
-            .is('archived_at', null)
-            .in('status', ['deposit_paid', 'payment_verified']),
-        supabase
-            .from('orders')
-            .select('*', { count: 'exact', head: true })
-            .is('archived_at', null)
-            .in('status', ['ready_for_delivery', 'pending_second_payment']),
-        supabase
-            .from('orders')
-            .select('*', { count: 'exact', head: true })
-            .is('archived_at', null)
-            .in('status', ['processing', 'in_transit', 'shipped_to_hn']),
+        countOrdersByStage(supabase),
         supabase
             .from('orders')
             .select('id, customer_name, customer_email, customer_phone, status, total_amount, created_at')
@@ -63,12 +42,6 @@ export default async function AdminDashboard() {
     const todayOrdersCount = todayOrdersData.length;
     const todaySales = todayOrdersData.reduce((acc, o) => acc + (Number(o.total_amount) || 0), 0);
     const todayAvgTicket = todayOrdersCount > 0 ? todaySales / todayOrdersCount : 0;
-
-    // Conteo de estados urgentes
-    const pendingPaymentCount = pendingPaymentRes.count ?? 0;
-    const depositPaidCount = depositPaidRes.count ?? 0;
-    const readyDeliveryCount = readyDeliveryRes.count ?? 0;
-    const inTransitCount = inTransitRes.count ?? 0;
 
     const orders: DashboardOrder[] = (recentOrdersRes.data || []).map((o) => ({
         id: o.id,
@@ -111,12 +84,7 @@ export default async function AdminDashboard() {
             />
 
             {/* ═══════════════════ 2. BANDEJA DE ACCIÓN OPERATIVA (URGENCIAS HOY) ═══════════════════ */}
-            <DashboardActionCards
-                pendingPaymentCount={pendingPaymentCount}
-                depositPaidCount={depositPaidCount}
-                readyDeliveryCount={readyDeliveryCount}
-                inTransitCount={inTransitCount}
-            />
+            <DashboardActionCards counts={stageCounts} />
 
             {/* ═══════════════════ 3. ACCIONES FRECUENTES TÁCTILES ═══════════════════ */}
             <DashboardQuickActions />

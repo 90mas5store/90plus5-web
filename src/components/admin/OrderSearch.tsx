@@ -27,7 +27,7 @@ export default function OrderSearch() {
                 placeholder="Buscar por cliente o # ref..."
                 onChange={(e) => handleSearch(e.target.value)}
                 defaultValue={searchParams.get('q')?.toString()}
-                className="w-full bg-black/40 border border-white/[0.08] rounded-xl py-2 pl-9 pr-3.5 text-xs sm:text-sm text-white placeholder:text-neutral-500 focus:border-white/30 focus:ring-1 focus:ring-white/20 outline-none transition-all"
+                className="w-full bg-black/40 border border-white/[0.08] rounded-xl min-h-[44px] py-2 pl-9 pr-3.5 text-xs sm:text-sm text-white placeholder:text-neutral-500 focus:border-white/30 focus:ring-1 focus:ring-white/20 outline-none transition-all"
             />
         </div>
     );

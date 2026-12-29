@@ -23,6 +23,8 @@ export const ADMIN_ROUTES = {
     verify: '/admin/verificar',
     invitation: '/admin/invitacion',
     updatePassword: '/admin/update-password',
+    /** Camisas pendientes: por pedir, por llegar y en mano. */
+    shirts: '/admin/orders?tab=camisas',
     security: '/admin/settings?tab=security',
     activity: '/admin/settings?tab=activity',
 } as const;

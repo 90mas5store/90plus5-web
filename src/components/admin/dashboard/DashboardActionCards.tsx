@@ -8,67 +8,28 @@ import {
     Coins,
     Truck,
     ArrowRight,
+    type LucideIcon,
 } from 'lucide-react';
+import { ORDER_STAGES, stageHref, type OrderStageId } from '@/lib/config/orderStatus';
+import type { StageCounts } from '@/lib/orders/stageCounts.server';
 
-interface DashboardActionCardsProps {
-    pendingPaymentCount: number;
-    depositPaidCount: number;
-    readyDeliveryCount: number;
-    inTransitCount: number;
-}
+/** Qué se hace en cada etapa que necesita trabajo. El nombre y los estados salen de ORDER_STAGES. */
+const CARDS = [
+    { stage: 'verificar', subtitle: 'Transferencias recibidas', actionText: 'Revisar', icon: ReceiptText, dotColor: 'bg-rose-500' },
+    { stage: 'fabrica', subtitle: 'Anticipos confirmados', actionText: 'Ver pedidos', icon: Factory, dotColor: 'bg-amber-400' },
+    { stage: 'camino', subtitle: 'En proveedor o viajando', actionText: 'Ver pedidos', icon: Truck, dotColor: 'bg-sky-400' },
+    { stage: 'entregar', subtitle: 'Cobrar saldo y enviar', actionText: 'Entregar', icon: Coins, dotColor: 'bg-purple-400' },
+] as const satisfies readonly { stage: OrderStageId; subtitle: string; actionText: string; icon: LucideIcon; dotColor: string }[];
 
-export default function DashboardActionCards({
-    pendingPaymentCount,
-    depositPaidCount,
-    readyDeliveryCount,
-    inTransitCount,
-}: DashboardActionCardsProps) {
-    const cards = [
-        {
-            id: 'pending_payment',
-            title: 'Por Verificar',
-            count: pendingPaymentCount,
-            subtitle: 'Transferencias recibidas',
-            actionText: 'Revisar',
-            href: '/admin/orders?status=pending_payment_50',
-            icon: ReceiptText,
-            dotColor: 'bg-rose-500',
-            hasPending: pendingPaymentCount > 0,
-        },
-        {
-            id: 'deposit_paid',
-            title: 'Listas para Fábrica',
-            count: depositPaidCount,
-            subtitle: 'Anticipos confirmados',
-            actionText: 'Ver lista',
-            href: '/admin/orders?status=deposit_paid',
-            icon: Factory,
-            dotColor: 'bg-amber-400',
-            hasPending: depositPaidCount > 0,
-        },
-        {
-            id: 'ready_delivery',
-            title: 'Por Cobrar Saldo',
-            count: readyDeliveryCount,
-            subtitle: 'Saldo antes de entrega',
-            actionText: 'Cobrar',
-            href: '/admin/orders?status=ready_for_delivery',
-            icon: Coins,
-            dotColor: 'bg-purple-400',
-            hasPending: readyDeliveryCount > 0,
-        },
-        {
-            id: 'in_transit',
-            title: 'En Tránsito',
-            count: inTransitCount,
-            subtitle: 'Viajando a Honduras',
-            actionText: 'Rastrear',
-            href: '/admin/orders?status=in_transit',
-            icon: Truck,
-            dotColor: 'bg-sky-400',
-            hasPending: inTransitCount > 0,
-        },
-    ];
+export default function DashboardActionCards({ counts }: { counts: StageCounts }) {
+    const cards = CARDS.map((card) => ({
+        ...card,
+        id: card.stage,
+        title: ORDER_STAGES.find((s) => s.id === card.stage)?.label,
+        count: counts[card.stage],
+        href: stageHref(card.stage),
+        hasPending: counts[card.stage] > 0,
+    }));
 
     return (
         <section aria-label="Urgencias operativas">

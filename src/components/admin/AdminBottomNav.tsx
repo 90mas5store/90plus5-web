@@ -31,7 +31,7 @@ import {
     Sparkles,
     Radio,
     Megaphone,
-    FileSpreadsheet,
+    PackageCheck,
     Users,
     Activity,
     Settings,
@@ -103,7 +103,7 @@ const SHORTCUT_ITEMS: SheetLinkItem[] = [
     { label: 'Hero & Colecciones', href: '/admin/escaparate?tab=special', icon: Sparkles },
     { label: 'Fútbol & Matchday', href: '/admin/escaparate?tab=matchday', icon: Radio, liveDot: true },
     { label: 'Marquesina', href: '/admin/escaparate?tab=marquesina', icon: Megaphone },
-    { label: 'Lista Fábrica', href: '/admin/orders?tab=fabrica', icon: FileSpreadsheet },
+    { label: 'Camisas', href: ADMIN_ROUTES.shirts, icon: PackageCheck },
     { label: 'Clientes VIP', href: '/admin/orders?tab=clientes', icon: Users },
     { label: 'Analíticas', href: '/admin/orders?tab=analiticas', icon: Activity },
 ];

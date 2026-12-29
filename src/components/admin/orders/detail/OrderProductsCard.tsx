@@ -2,7 +2,15 @@
 
 import { Pencil } from 'lucide-react';
 import { getVariantCost } from '@/lib/catalog/variantCost';
+import { isWaitingShirts } from '@/lib/orders/pendingShirts';
 import { OrderDetailItem, getItemDisplayName, isCancelledOrder } from './types';
+
+/** Solo mientras el pedido espera camisas: después ya están todas. */
+function arrivedLabel(item: OrderDetailItem, orderStatus: string): string | null {
+    const received = item.received_quantity ?? 0;
+    if (!received || !isWaitingShirts(orderStatus)) return null;
+    return item.quantity > 1 ? `Llegaron ${received} de ${item.quantity}` : 'Ya llegó';
+}
 
 export interface OrderProductsCardProps {
     orderStatus: string;
@@ -60,6 +68,7 @@ export default function OrderProductsCard({
                         item.product_variants?.version ? `Versión ${item.product_variants.version}` : null,
                         item.patch_id ? `Parche: ${item.patches?.name || 'Sí'}` : null,
                         effectiveCost != null ? `Costo L ${Number(effectiveCost).toLocaleString('es-HN')}` : null,
+                        arrivedLabel(item, orderStatus),
                     ].filter(Boolean);
                     const specsText = specs.length > 0 ? specs.join(' · ') : 'Artículo libre';
 

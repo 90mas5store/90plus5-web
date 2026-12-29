@@ -20,7 +20,6 @@ import { POST as postInvite } from '@/app/api/admin/invite/route';
 import { getAdminUser } from '@/lib/auth/getAdminUser';
 import { GET as topBuyers } from '@/app/api/admin/reports/top-buyers/route';
 import { GET as bestSellers } from '@/app/api/admin/reports/best-sellers/route';
-import { GET as ordersReport } from '@/app/api/admin/reports/orders/route';
 import { GET as accounting } from '@/app/api/admin/reports/accounting/route';
 import { GET as shares } from '@/app/api/admin/reports/shares/route';
 import { GET as getBanks, POST as postBanks } from '@/app/api/admin/settings/bancos/route';
@@ -99,7 +98,6 @@ const routes: [string, () => Promise<Response>][] = [
     ['catalog/ranking POST', () => postRanking(post())],
     ['reports/top-buyers', () => topBuyers(new NextRequest(url))],
     ['reports/best-sellers', () => bestSellers(new NextRequest(url))],
-    ['reports/orders', () => ordersReport(new NextRequest(url))],
     ['reports/accounting', () => accounting(new NextRequest(url))],
     ['reports/shares', () => shares(new NextRequest(url))],
     ['settings/bancos GET', () => getBanks()],

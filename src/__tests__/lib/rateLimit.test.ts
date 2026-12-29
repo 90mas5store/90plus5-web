@@ -103,7 +103,7 @@ describe("getRateLimitTierForPath", () => {
     });
 
     it("retorna tier ADMIN para rutas de administración", () => {
-        expect(getRateLimitTierForPath("/api/admin/reports/orders")).toEqual({
+        expect(getRateLimitTierForPath("/api/admin/reports/best-sellers")).toEqual({
             tier: "ADMIN",
             config: RATE_LIMIT_TIERS.ADMIN,
         });

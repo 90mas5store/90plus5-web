@@ -39,10 +39,9 @@ export default function AdminSidebar({ userEmail }: AdminSidebarProps) {
             items: [
                 { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
                 {
-                    label: 'Centro de Pedidos',
+                    label: 'Pedidos y camisas',
                     href: '/admin/orders',
                     icon: Package,
-                    badge: '4 en 1',
                 },
             ],
         },
