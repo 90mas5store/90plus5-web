@@ -12,7 +12,8 @@ import {
     RotateCcw,
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
-import { blobToFile } from '@/lib/image/removeBackground';
+import { blobToFile } from '@/lib/image/browserImage';
+import type { Rect } from '@/lib/images/photoFrame';
 import { uploadToStorage } from '@/lib/images/uploadToStorage';
 import ImageTouchUpModal from './image-editor/ImageTouchUpModal';
 
@@ -22,6 +23,8 @@ interface ImageUploadProps {
     disabled?: boolean;
     bucket?: string;
     enableBackgroundRemoval?: boolean;
+    /** Fotos de producto: al recortar, todas quedan en el mismo lienzo */
+    uniformSize?: boolean;
 }
 
 export default function ImageUpload({
@@ -30,6 +33,7 @@ export default function ImageUpload({
     disabled = false,
     bucket = 'products',
     enableBackgroundRemoval = true,
+    uniformSize = false,
 }: ImageUploadProps) {
     const [isUploading, setIsUploading] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
@@ -37,6 +41,7 @@ export default function ImageUpload({
     const [preview, setPreview] = useState(value || '');
     const [originalBackupUrl, setOriginalBackupUrl] = useState<string>('');
     const [isCutout, setIsCutout] = useState(false);
+    const [originalPlacement, setOriginalPlacement] = useState<Rect | null>(null);
 
     // Estudio de Recorte IA (modal fullscreen vía Portal)
     const [studioState, setStudioState] = useState<{ open: boolean; autoRun: boolean }>({
@@ -78,6 +83,7 @@ export default function ImageUpload({
             const publicUrl = await uploadFileToSupabase(file);
             setPreview(publicUrl);
             setOriginalBackupUrl(publicUrl);
+            setOriginalPlacement(null);
             setIsCutout(false);
             onChange(publicUrl);
             toast.success('Imagen subida correctamente');
@@ -112,12 +118,13 @@ export default function ImageUpload({
         if (!originalBackupUrl) return;
         setPreview(originalBackupUrl);
         onChange(originalBackupUrl);
+        setOriginalPlacement(null);
         setIsCutout(false);
         toast.info('Se restauró la imagen original');
     };
 
     // Guardar cambios desde el Estudio de Recorte IA
-    const handleTouchUpSave = async (editedBlob: Blob) => {
+    const handleTouchUpSave = async (editedBlob: Blob, placement: Rect) => {
         setIsUploading(true);
         try {
             if (!originalBackupUrl && preview) {
@@ -129,6 +136,7 @@ export default function ImageUpload({
 
             setPreview(newUrl);
             onChange(newUrl);
+            setOriginalPlacement(placement);
             setIsCutout(true);
             toast.success('Recorte aplicado y guardado');
         } catch (error) {
@@ -143,6 +151,7 @@ export default function ImageUpload({
     const handleRemove = () => {
         setPreview('');
         setOriginalBackupUrl('');
+        setOriginalPlacement(null);
         setIsCutout(false);
         onChange('');
         if (fileInputRef.current) fileInputRef.current.value = '';
@@ -354,7 +363,9 @@ export default function ImageUpload({
                     isOpen={studioState.open}
                     originalSrc={originalBackupUrl || preview}
                     currentCutoutSrc={preview}
+                    originalPlacement={originalPlacement}
                     autoRunRemoval={studioState.autoRun}
+                    allowUniformSize={uniformSize}
                     onSave={handleTouchUpSave}
                     onClose={() => setStudioState({ open: false, autoRun: false })}
                 />

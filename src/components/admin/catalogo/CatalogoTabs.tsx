@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Shield, Trophy, Tag, Bookmark, Scissors, Search, FileText, ListOrdered } from 'lucide-react';
+import { Shield, Trophy, Tag, Bookmark, Scissors, Search, FileText, Images, ListOrdered } from 'lucide-react';
 import { CatalogoTab, CatalogoTabItem } from './types';
 
 export const CATALOGO_TABS: CatalogoTabItem[] = [
@@ -46,6 +46,12 @@ export const CATALOGO_TABS: CatalogoTabItem[] = [
         label: 'Textos y Nombres',
         description: 'Descripciones y detalles de la ficha',
         icon: FileText,
+    },
+    {
+        key: 'fotos',
+        label: 'Fotos',
+        description: 'Fondo y tamaño de las fotos de producto',
+        icon: Images,
     },
     {
         key: 'orden',

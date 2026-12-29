@@ -24,23 +24,24 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
-import {
-    removeImageBackground,
-    loadImageCorsSafe,
-    isAbortError,
-    solidifySilhouetteOnImageData,
-    BackgroundRemovalProgress,
-    SegmentationMode,
-} from '@/lib/image/removeBackground';
+import { removeImageBackground, isAbortError } from '@/lib/image/removeBackground';
+import { loadImageCorsSafe } from '@/lib/image/browserImage';
+import { framePhoto } from '@/lib/image/framePhoto';
+import { solidifySilhouetteOnImageData } from '@/lib/image/solidifySilhouette';
+import { ALREADY_CUT_SHARE, findGarment, type Rect } from '@/lib/images/photoFrame';
+import { PHOTO_FRAME } from '@/lib/config/productPhoto';
 
 export interface ImageTouchUpModalProps {
     isOpen: boolean;
     originalSrc: string;
     currentCutoutSrc: string;
-    onSave: (editedBlob: Blob) => void | Promise<void>;
+    /** Lugar de la foto original dentro del recorte actual, si ya se había emparejado su tamaño */
+    originalPlacement?: Rect | null;
+    onSave: (editedBlob: Blob, originalPlacement: Rect) => void | Promise<void>;
     onClose: () => void;
     autoRunRemoval?: boolean;
-    defaultMode?: SegmentationMode;
+    /** Ofrece dejar la prenda del mismo tamaño que las demás fotos de producto */
+    allowUniformSize?: boolean;
 }
 
 type ToolMode = 'restore_direct' | 'eraser' | 'smart_restore';
@@ -81,10 +82,11 @@ export default function ImageTouchUpModal({
     isOpen,
     originalSrc,
     currentCutoutSrc,
+    originalPlacement = null,
     onSave,
     onClose,
     autoRunRemoval = false,
-    defaultMode = 'standard',
+    allowUniformSize = false,
 }: ImageTouchUpModalProps) {
     const toast = useToastMessage();
 
@@ -96,6 +98,8 @@ export default function ImageTouchUpModal({
     const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const originalDisplayCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const stageRef = useRef<HTMLDivElement | null>(null);
+    // Lugar de la foto original dentro del lienzo de trabajo
+    const placementRef = useRef<Rect>({ x: 0, y: 0, width: 0, height: 0 });
 
     // Dimensions for crisp zoom without scroll clipping
     const [canvasDims, setCanvasDims] = useState<{ w: number; h: number }>({ w: 800, h: 800 });
@@ -105,7 +109,7 @@ export default function ImageTouchUpModal({
     const [isReady, setIsReady] = useState(false);
     const [viewMode, setViewMode] = useState<ViewMode>('result');
     const [stageBg, setStageBg] = useState<StageBackground>('checker');
-    const [segMode, setSegMode] = useState<SegmentationMode>(defaultMode);
+    const [uniformSize, setUniformSize] = useState(allowUniformSize);
     const [tool, setTool] = useState<ToolMode>('restore_direct');
     const [brushSize, setBrushSize] = useState<number>(36);
     const [zoom, setZoom] = useState<number>(1);
@@ -113,7 +117,6 @@ export default function ImageTouchUpModal({
     // Async states
     const [isSaving, setIsSaving] = useState(false);
     const [isProcessingAI, setIsProcessingAI] = useState(false);
-    const [aiProgress, setAiProgress] = useState<BackgroundRemovalProgress | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     // History state + synchronous refs to prevent stale closures in async AI runs
@@ -171,7 +174,7 @@ export default function ImageTouchUpModal({
     // Reset transient modal state whenever opened/closed
     useEffect(() => {
         if (isOpen) {
-            setSegMode(defaultMode);
+            setUniformSize(allowUniformSize);
             setViewMode('result');
             setErrorMessage(null);
             setZoom(1);
@@ -179,13 +182,14 @@ export default function ImageTouchUpModal({
         } else {
             aiAbortControllerRef.current?.abort();
             aiAbortControllerRef.current = null;
+            // Al reabrir hay que esperar la foto nueva: si no, el recorte automático usa la anterior
+            setIsReady(false);
             setIsProcessingAI(false);
-            setAiProgress(null);
             setErrorMessage(null);
             setCursorPos(null);
             hasAutoRunRef.current = false;
         }
-    }, [isOpen, defaultMode]);
+    }, [isOpen, allowUniformSize]);
 
     // Snapshot helper (ref-backed, always fresh even after async calls)
     const saveSnapshot = useCallback(() => {
@@ -348,6 +352,12 @@ export default function ImageTouchUpModal({
                 ctx.clearRect(0, 0, width, height);
                 ctx.drawImage(cutoutImg, 0, 0, width, height);
 
+                const placement =
+                    originalPlacement && originalResult !== cutoutResult
+                        ? originalPlacement
+                        : { x: 0, y: 0, width, height };
+                placementRef.current = placement;
+
                 // Offscreen original canvas at exact working resolution
                 const offscreen = document.createElement('canvas');
                 offscreen.width = width;
@@ -355,7 +365,7 @@ export default function ImageTouchUpModal({
                 const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
                 if (offCtx) {
                     offCtx.clearRect(0, 0, width, height);
-                    offCtx.drawImage(origImg, 0, 0, width, height);
+                    offCtx.drawImage(origImg, placement.x, placement.y, placement.width, placement.height);
 
                     // Sample full 4-border median + adaptive tolerance for Smart Brush
                     try {
@@ -448,7 +458,7 @@ export default function ImageTouchUpModal({
         return () => {
             cancelled = true;
         };
-    }, [isOpen, mounted, currentCutoutSrc, originalSrc]);
+    }, [isOpen, mounted, currentCutoutSrc, originalSrc, originalPlacement]);
 
     // Compute exact fit dimensions inside stage so zoom & scroll never clip top/left
     useEffect(() => {
@@ -481,75 +491,61 @@ export default function ImageTouchUpModal({
 
     // Run AI background removal
     const handleRunAIRemoval = useCallback(
-        async (modeOverride?: SegmentationMode) => {
-            const sourceToProcess = originalSrc || currentCutoutSrc;
-            if (!sourceToProcess || isProcessingAI) return;
+        async () => {
+            const canvas = canvasRef.current;
+            const original = originalCanvasRef.current;
+            const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+            if (!canvas || !original || !ctx || isProcessingAI) return;
 
-            const activeMode = modeOverride ?? segMode;
+            // Muchas fotos ya vienen sin fondo: no hace falta gastar en la IA
+            const originalPixels = original
+                .getContext('2d', { willReadFrequently: true })
+                ?.getImageData(0, 0, original.width, original.height);
+            const { x, y, width, height } = placementRef.current;
+            const fillsCanvas = x <= 0 && y <= 0 && x + width >= canvas.width && y + height >= canvas.height;
+            if (fillsCanvas && originalPixels && findGarment(originalPixels, ALREADY_CUT_SHARE)) {
+                ctx.putImageData(originalPixels, 0, 0);
+                saveSnapshot();
+                setViewMode('result');
+                toast.info('Esta foto ya no tiene fondo');
+                return;
+            }
+
             const controller = new AbortController();
             aiAbortControllerRef.current = controller;
 
             try {
                 setIsProcessingAI(true);
                 setErrorMessage(null);
-                setAiProgress({
-                    stage: 'loading',
-                    percent: 5,
-                    message:
-                        activeMode === 'high_precision'
-                            ? 'Iniciando BiRefNet HD (MIT)...'
-                            : activeMode === 'white_shirt'
-                              ? 'Iniciando recorte en modo Camisa Blanca...'
-                              : 'Iniciando recorte automático con IA...',
-                });
 
-                const cutoutBlob = await removeImageBackground(sourceToProcess, {
-                    mode: activeMode,
-                    signal: controller.signal,
-                    onProgress: (p) => {
-                        if (isMountedRef.current && !controller.signal.aborted) {
-                            setAiProgress(p);
-                        }
-                    },
-                });
-
+                const { blob, source } = await removeImageBackground(
+                    originalSrc || currentCutoutSrc,
+                    controller.signal
+                );
                 if (!isMountedRef.current || controller.signal.aborted) return;
 
-                const { img: resultImg, cleanup } = await loadImageCorsSafe(cutoutBlob);
+                const { img, cleanup } = await loadImageCorsSafe(blob);
                 try {
-                    const canvas = canvasRef.current;
-                    if (canvas) {
-                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                        if (ctx) {
-                            ctx.clearRect(0, 0, canvas.width, canvas.height);
-                            ctx.drawImage(resultImg, 0, 0, canvas.width, canvas.height);
-                            saveSnapshot();
-                            setViewMode('result');
-                        }
-                    }
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, x, y, width, height);
+                    saveSnapshot();
+                    setViewMode('result');
                 } finally {
                     cleanup();
                 }
 
-                toast.success(
-                    activeMode === 'high_precision'
-                        ? 'Recorte completado con BiRefNet HD'
-                        : activeMode === 'white_shirt'
-                          ? 'Recorte completado (Modo Camisa Blanca)'
-                          : 'Fondo eliminado con IA'
-                );
+                if (source === 'redrawn') {
+                    toast.info('La IA redibujó la prenda. Compará escudos y letras con la original antes de guardar.');
+                } else {
+                    toast.success('Fondo eliminado');
+                }
             } catch (err) {
                 if (isAbortError(err)) {
-                    if (isMountedRef.current) {
-                        toast.info('Recorte con IA cancelado');
-                    }
+                    if (isMountedRef.current) toast.info('Recorte cancelado');
                     return;
                 }
-                console.error('[ImageTouchUpModal] Error en recorte IA:', err);
-                const msg =
-                    err instanceof Error
-                        ? err.message
-                        : 'No se pudo completar el recorte automático con IA.';
+                console.error('[ImageTouchUpModal] Error al quitar el fondo:', err);
+                const msg = err instanceof Error ? err.message : 'No se pudo quitar el fondo.';
                 if (isMountedRef.current) {
                     setErrorMessage(msg);
                     toast.error(msg);
@@ -558,22 +554,19 @@ export default function ImageTouchUpModal({
                 if (aiAbortControllerRef.current === controller) {
                     aiAbortControllerRef.current = null;
                 }
-                if (isMountedRef.current) {
-                    setIsProcessingAI(false);
-                    setAiProgress(null);
-                }
+                if (isMountedRef.current) setIsProcessingAI(false);
             }
         },
-        [originalSrc, currentCutoutSrc, isProcessingAI, segMode, saveSnapshot, toast]
+        [originalSrc, currentCutoutSrc, isProcessingAI, saveSnapshot, toast]
     );
 
     // Auto-run AI removal once when requested via autoRunRemoval prop
     useEffect(() => {
         if (isOpen && autoRunRemoval && isReady && !hasAutoRunRef.current && !errorMessage) {
             hasAutoRunRef.current = true;
-            void handleRunAIRemoval(defaultMode);
+            void handleRunAIRemoval();
         }
-    }, [isOpen, autoRunRemoval, isReady, errorMessage, defaultMode, handleRunAIRemoval]);
+    }, [isOpen, autoRunRemoval, isReady, errorMessage, handleRunAIRemoval]);
 
     // Canvas coordinate & scale helpers
     const getCanvasScale = useCallback(() => {
@@ -993,13 +986,15 @@ export default function ImageTouchUpModal({
 
         setIsSaving(true);
         try {
+            const framed = uniformSize ? framePhoto(canvas, placementRef.current) : null;
+            const output = framed?.canvas ?? canvas;
             const blob = await new Promise<Blob | null>((resolve) =>
-                canvas.toBlob((b) => resolve(b), 'image/png', 1.0)
+                output.toBlob((b) => resolve(b), 'image/png', 1.0)
             );
             if (!blob) {
                 throw new Error('No se pudo generar el archivo PNG final.');
             }
-            await Promise.resolve(onSave(blob));
+            await Promise.resolve(onSave(blob, framed?.originalPlacement ?? placementRef.current));
             onClose();
         } catch (err) {
             console.error('[ImageTouchUpModal] Error guardando imagen:', err);
@@ -1057,7 +1052,7 @@ export default function ImageTouchUpModal({
                                 Estudio de Recorte IA
                             </h2>
                             <p className="hidden md:block text-[11px] text-neutral-400 truncate">
-                                Recorte neuronal y retoque manual con precisión de píxel
+                                Recorte automático y retoque manual
                             </p>
                         </div>
                     </div>
@@ -1202,26 +1197,15 @@ export default function ImageTouchUpModal({
                                     <div className="space-y-1">
                                         <p className="text-xs font-extrabold uppercase tracking-wider text-white">
                                             {isProcessingAI
-                                                ? 'Recortando con IA'
+                                                ? 'Quitando el fondo'
                                                 : 'Preparando lienzo'}
                                         </p>
                                         <p className="text-xs text-neutral-400">
-                                            {aiProgress?.message || 'Cargando imagen en alta calidad...'}
+                                            {isProcessingAI
+                                                ? 'Toma unos segundos; con fondos difíciles, hasta un minuto.'
+                                                : 'Cargando imagen en alta calidad...'}
                                         </p>
                                     </div>
-                                    {aiProgress && (
-                                        <div className="w-full space-y-1.5">
-                                            <div className="w-full h-1.5 bg-white/[0.08] rounded-full overflow-hidden">
-                                                <div
-                                                    className="h-full bg-gradient-to-r from-primary to-red-400 rounded-full transition-all duration-300 ease-out"
-                                                    style={{ width: `${aiProgress.percent}%` }}
-                                                />
-                                            </div>
-                                            <p className="text-[11px] font-mono font-bold text-neutral-300 tabular-nums">
-                                                {aiProgress.percent}%
-                                            </p>
-                                        </div>
-                                    )}
                                     {isProcessingAI && (
                                         <button
                                             type="button"
@@ -1357,54 +1341,8 @@ export default function ImageTouchUpModal({
                                 <span className="w-2 h-2 rounded-full bg-primary" />
                             </div>
 
-                            {/* Segmented Mode Selector */}
-                            <div className="grid grid-cols-3 gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06]">
-                                <button
-                                    type="button"
-                                    onClick={() => setSegMode('standard')}
-                                    disabled={isProcessingAI}
-                                    className={`px-1.5 py-1.5 rounded-lg text-[11px] transition-all active:scale-[0.98] cursor-pointer ${
-                                        segMode === 'standard'
-                                            ? 'bg-white text-black font-extrabold shadow-xs'
-                                            : 'text-neutral-300 hover:text-white hover:bg-white/5 font-semibold'
-                                    }`}
-                                >
-                                    Estándar
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setSegMode('white_shirt')}
-                                    disabled={isProcessingAI}
-                                    className={`px-1.5 py-1.5 rounded-lg text-[11px] transition-all active:scale-[0.98] cursor-pointer ${
-                                        segMode === 'white_shirt'
-                                            ? 'bg-white text-black font-extrabold shadow-xs'
-                                            : 'text-neutral-300 hover:text-white hover:bg-white/5 font-semibold'
-                                    }`}
-                                >
-                                    Blanca
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setSegMode('high_precision')}
-                                    disabled={isProcessingAI}
-                                    className={`px-1.5 py-1.5 rounded-lg text-[11px] transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1 ${
-                                        segMode === 'high_precision'
-                                            ? 'bg-white text-black font-extrabold shadow-xs'
-                                            : 'text-neutral-300 hover:text-white hover:bg-white/5 font-semibold'
-                                    }`}
-                                    title="BiRefNet-Lite / BEN2 (MIT, gratis) — máxima precisión en bordes difíciles"
-                                >
-                                    <Sparkles className="w-3 h-3 shrink-0" />
-                                    <span>BiRefNet</span>
-                                </button>
-                            </div>
-
                             <p className="text-[11px] text-neutral-500 leading-relaxed">
-                                {segMode === 'high_precision'
-                                    ? 'BiRefNet-Lite (MIT, gratis): máxima precisión nivel estudio en cualquier fondo y camisas blancas. La 1.ª vez descarga y guarda el modelo en caché.'
-                                    : segMode === 'white_shirt'
-                                      ? 'Modo estudio + sellado sólido: recorta fondos blancos o gris claro en <1s manteniendo la camisa 100% blanca y opaca.'
-                                      : 'Ideal para camisetas con color y contraste natural frente al fondo.'}
+                                Funciona mejor con fondos lisos. Si algo queda mal, corregilo abajo con el pincel.
                             </p>
 
                             {/* Primary AI Trigger */}
@@ -1435,6 +1373,23 @@ export default function ImageTouchUpModal({
                                 <span>Restaurar Original</span>
                             </button>
                         </section>
+
+                        {allowUniformSize && (
+                            <label className="flex items-start gap-2.5 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={uniformSize}
+                                    onChange={(e) => setUniformSize(e.target.checked)}
+                                    className="mt-0.5 w-4 h-4 accent-primary cursor-pointer"
+                                />
+                                <span className="text-xs">
+                                    <span className="block font-bold text-neutral-200">Mismo tamaño que las demás</span>
+                                    <span className="block text-[11px] text-neutral-500 leading-relaxed">
+                                        Al guardar, centra la prenda en {PHOTO_FRAME.width} × {PHOTO_FRAME.height} px. Las fotos con fondo no cambian.
+                                    </span>
+                                </span>
+                            </label>
+                        )}
 
                         <div className="h-px bg-white/[0.06]" />
 

@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import { uploadToStorage } from '@/lib/images/uploadToStorage';
-import { blobToFile } from '@/lib/image/removeBackground';
+import { blobToFile } from '@/lib/image/browserImage';
+import type { Rect } from '@/lib/images/photoFrame';
 import ImageTouchUpModal from './image-editor/ImageTouchUpModal';
 
 export interface GalleryImage {
@@ -20,6 +21,8 @@ export interface GalleryImage {
     id?: string;
     image_url: string;
     original_url?: string;
+    /** Lugar de la foto original dentro del recorte */
+    original_placement?: Rect;
     is_cutout?: boolean;
     sort_order: number;
 }
@@ -105,7 +108,7 @@ export default function ProductGalleryManager({
     };
 
     // Guardar resultado desde el Estudio de Recorte IA
-    const handleTouchUpSave = async (editedBlob: Blob) => {
+    const handleTouchUpSave = async (editedBlob: Blob, placement: Rect) => {
         if (!touchUpImage) return;
 
         setIsUploading(true);
@@ -119,6 +122,7 @@ export default function ProductGalleryManager({
                         ? {
                               ...img,
                               original_url: img.original_url || img.image_url,
+                              original_placement: placement,
                               image_url: newUrl,
                               is_cutout: true,
                           }
@@ -304,6 +308,8 @@ export default function ProductGalleryManager({
                     isOpen={Boolean(touchUpImage)}
                     originalSrc={touchUpImage.original_url || touchUpImage.image_url}
                     currentCutoutSrc={touchUpImage.image_url}
+                    originalPlacement={touchUpImage.original_placement}
+                    allowUniformSize
                     onSave={handleTouchUpSave}
                     onClose={() => setTouchUpImage(null)}
                 />

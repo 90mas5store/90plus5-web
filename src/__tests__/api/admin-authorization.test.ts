@@ -29,6 +29,8 @@ import { GET as getMonthly } from '@/app/api/admin/analytics/monthly/route';
 import { GET as getHelp, POST as postHelp, PUT as putIdentity } from '@/app/api/admin/settings/help/route';
 import { GET as getTexts, PATCH as patchTexts, POST as postTexts } from '@/app/api/admin/catalog/texts/route';
 import { GET as getRanking, POST as postRanking } from '@/app/api/admin/catalog/ranking/route';
+import { DELETE as undoPhoto, GET as getPhotos, PATCH as patchPhoto } from '@/app/api/admin/catalog/photos/route';
+import { POST as postCutout } from '@/app/api/admin/images/cutout/route';
 import { POST as postMatchday } from '@/app/api/admin/matchday-config/route';
 import { GET as trackOrder } from '@/app/api/orders/track/route';
 
@@ -85,6 +87,9 @@ const routes: [string, () => Promise<Response>][] = [
     ['catalog/texts GET', () => getTexts()],
     ['catalog/texts POST', () => postTexts(post())],
     ['catalog/texts PATCH', () => patchTexts(post())],
+    ['catalog/photos GET', () => getPhotos()],
+    ['catalog/photos PATCH', () => patchPhoto(post())],
+    ['catalog/photos DELETE', () => undoPhoto(post())],
     ['catalog/ranking GET', () => getRanking()],
     ['catalog/ranking POST', () => postRanking(post())],
     ['reports/top-buyers', () => topBuyers(new NextRequest(url))],
@@ -95,6 +100,7 @@ const routes: [string, () => Promise<Response>][] = [
     ['settings/bancos GET', () => getBanks()],
     ['settings/bancos POST', () => postBanks(post())],
     ['matchday-config POST', () => postMatchday(post())],
+    ['images/cutout POST', () => postCutout(post())],
 ];
 
 /** Error de una action, tanto si lanza como si devuelve { success: false, error }. */
