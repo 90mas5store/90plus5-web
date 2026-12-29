@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { VARIANT_COST_SELECT } from '@/lib/catalog/variantCost';
 import { notFound } from 'next/navigation';
 import OrderDetailWorkspace from '@/components/admin/orders/detail/OrderDetailWorkspace';
+import OrderLoadFailed from '@/components/admin/orders/detail/OrderLoadFailed';
 import type {
     OrderDetailData,
     OrderNoteItem,
@@ -68,13 +69,6 @@ export default async function OrderDetailPage({ params }: { params: { id: string
     } catch (e: unknown) {
         const err = e instanceof Error ? e : new Error(String(e));
         console.error('CRITICAL ERROR IN ORDER DETAIL PAGE:', err);
-        return (
-            <div className="p-6 max-w-xl mx-auto mt-10 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-400">
-                <h1 className="text-lg font-black mb-3">Error al cargar el pedido</h1>
-                <p className="text-xs font-mono bg-black/40 p-4 rounded-xl overflow-auto whitespace-pre-wrap">
-                    {err.message}
-                </p>
-            </div>
-        );
+        return <OrderLoadFailed />;
     }
 }

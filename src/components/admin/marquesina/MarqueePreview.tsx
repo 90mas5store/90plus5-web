@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Switch from '@/components/admin/ui/Switch';
 import NoticeRotator from '@/components/notices/NoticeRotator';
 import { useOrderPolicy } from '@/context/OrderPolicyContext';
 import { buildNotices, type MarqueeBarSettings } from '@/lib/config/marquee';
@@ -29,10 +30,9 @@ export default function MarqueePreview({ settings }: { settings: MarqueeBarSetti
                 )}
             </div>
             {settings.countdownDays > 0 && (
-                <label className="mt-2 inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs text-neutral-300">
-                    <input type="checkbox" checked={nearCutoff} onChange={(e) => setNearCutoff(e.target.checked)} className="h-4 w-4 accent-white" />
-                    Ver cómo queda cerca del cierre
-                </label>
+                <div className="mt-2">
+                    <Switch label="Ver cómo queda cerca del cierre" checked={nearCutoff} onChange={setNearCutoff} />
+                </div>
             )}
         </div>
     );

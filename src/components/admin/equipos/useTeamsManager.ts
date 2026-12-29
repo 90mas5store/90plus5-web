@@ -3,12 +3,13 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import useToastMessage from '@/hooks/useToastMessage';
+import { slugifyName } from '@/lib/seo/catalogRoutes';
+import { matchText, pageOf } from '@/lib/admin/pagedList';
 import { usePublishChanges } from '@/hooks/usePublishChanges';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { getTeamBrandsMap, setTeamBrandDefault, TeamBrandMap } from '@/lib/teamBrandSettings';
 import { Team, League, Brand, FilterTab, MatchdayConfig, TeamFormData } from './types';
-
-export const PAGE_SIZE = 20;
+import { saveErrorMessage } from '@/lib/admin/saveError';
 
 export function useTeamsManager() {
     const supabaseRef = useRef(createClient());
@@ -26,7 +27,6 @@ export function useTeamsManager() {
     const [search, setSearch] = useState('');
     const [activeTab, setActiveTab] = useState<FilterTab>('all');
     const [page, setPage] = useState(1);
-    const [totalCount, setTotalCount] = useState(0);
 
     // Modal de Edición / Creación de Equipo
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -59,21 +59,17 @@ export function useTeamsManager() {
     });
 
     const fetchTeams = useCallback(
-        async (p = page) => {
+        async () => {
             setLoading(true);
-            const from = (p - 1) * PAGE_SIZE;
-            const to = from + PAGE_SIZE - 1;
             try {
-                const { data, error, count } = await supabase
+                const { data, error } = await supabase
                     .from('teams')
-                    .select(`*, leagues (name)`, { count: 'exact' })
+                    .select(`*, leagues (name)`)
                     .is('deleted_at', null)
-                    .order('name', { ascending: true })
-                    .range(from, to);
+                    .order('name', { ascending: true });
 
                 if (error) throw error;
                 setTeams(data || []);
-                setTotalCount(count ?? 0);
             } catch (error: unknown) {
                 console.error('Error fetching teams:', error);
                 toast.error('Error al cargar equipos');
@@ -81,7 +77,7 @@ export function useTeamsManager() {
                 setLoading(false);
             }
         },
-        [page, supabase, toast]
+        [supabase, toast]
     );
 
     const fetchAuxiliaryData = useCallback(async () => {
@@ -147,7 +143,7 @@ export function useTeamsManager() {
         try {
             const payload = {
                 name: formData.name.trim(),
-                slug: formData.slug.trim(),
+                slug: formData.slug.trim() || slugifyName(formData.name) || '',
                 seo_description: formData.seo_description.trim() || null,
                 logo_url: formData.logo_url,
                 country: formData.country.trim(),
@@ -162,15 +158,15 @@ export function useTeamsManager() {
             if (editingTeam) {
                 const { error } = await supabase.from('teams').update(payload).eq('id', editingTeam.id);
                 if (error) throw error;
-                toast.success('Equipo actualizado exitosamente');
+                toast.success('Equipo actualizado');
             } else {
                 const { data: created, error } = await supabase.from('teams').insert(payload).select('id').single();
                 if (error) throw error;
                 savedTeamId = created.id;
-                toast.success('Equipo creado exitosamente');
+                toast.success('Equipo creado');
             }
 
-            // Sincronizar marca oficial por defecto
+            // Sincronizar la marca que suele usar
             if (savedTeamId) {
                 await setTeamBrandDefault(supabase, savedTeamId, formData.brand_id || null);
                 setTeamBrandsMap((prev) => {
@@ -186,8 +182,7 @@ export function useTeamsManager() {
             fetchTeams();
             await publishChanges();
         } catch (error: unknown) {
-            console.error('Error saving team:', error);
-            toast.error(`Error: ${(error as Error).message}`);
+            toast.error(saveErrorMessage(error));
         } finally {
             setSaving(false);
         }
@@ -276,8 +271,7 @@ export function useTeamsManager() {
             setMatchdayModalTeam(null);
             await publishChanges();
         } catch (e: any) {
-            console.error('Error saving matchday config:', e);
-            toast.error(`Error: ${e.message}`);
+            toast.error(saveErrorMessage(e));
         } finally {
             setSaving(false);
         }
@@ -302,26 +296,18 @@ export function useTeamsManager() {
 
     // Filtros rápidos
     const filteredTeams = useMemo(() => {
-        return teams.filter((t) => {
-            const matchSearch =
-                t.name.toLowerCase().includes(search.toLowerCase()) ||
-                (t.country && t.country.toLowerCase().includes(search.toLowerCase())) ||
-                (t.leagues?.name && t.leagues.name.toLowerCase().includes(search.toLowerCase()));
-
-            if (!matchSearch) return false;
-
+        const byTab = teams.filter((t) => {
             if (activeTab === 'clubs') return !t.is_national_team;
             if (activeTab === 'national') return t.is_national_team;
             if (activeTab === 'live') return t.is_matchday_active;
-
             return true;
         });
+        return matchText(byTab, search, (t) => [t.name, t.country, t.leagues?.name]);
     }, [teams, search, activeTab]);
-
-    const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+    const view = pageOf(filteredTeams, page);
 
     return {
-        teams: filteredTeams,
+        teams: view.rows,
         allTeamsList,
         leagues,
         brands,
@@ -331,10 +317,10 @@ export function useTeamsManager() {
         setSearch,
         activeTab,
         setActiveTab,
-        page,
+        page: view.page,
         setPage,
-        totalCount,
-        totalPages,
+        totalCount: view.totalCount,
+        totalPages: view.totalPages,
         isModalOpen,
         setIsModalOpen,
         editingTeam,

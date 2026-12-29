@@ -15,7 +15,7 @@ import PhotosSection from './PhotosSection';
 import PlacementSection from './PlacementSection';
 import PlayersSection from './PlayersSection';
 import PriceSection from './PriceSection';
-import SaveBar from './SaveBar';
+import SaveBar from '@/components/admin/ui/SaveBar';
 import { TEXT_BUTTON } from '@/components/admin/ui/styles';
 
 interface ProductEditorProps {

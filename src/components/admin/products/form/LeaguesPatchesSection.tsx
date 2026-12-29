@@ -1,6 +1,6 @@
 import type { ProductForm } from '../useProductForm';
 import ChosenList from './ChosenList';
-import FormSection from './FormSection';
+import FormSection from '@/components/admin/ui/FormSection';
 
 const countPatches = (count: number) => (count === 0 ? 'sin parches' : count === 1 ? '1 parche' : `${count} parches`);
 

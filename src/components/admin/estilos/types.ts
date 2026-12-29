@@ -39,30 +39,24 @@ export interface Category {
     name: string;
 }
 
-export const GENDER_LABELS: Record<string, string> = {
-    man: "Hombre",
-    woman: "Mujer",
-    kid: "Niño",
-};
+/** Para quién es una talla. Vacío es adulto, hombre o mujer. */
+export const AUDIENCES = [
+    { value: '', label: 'Adultos' },
+    { value: 'man', label: 'Hombre' },
+    { value: 'woman', label: 'Mujer' },
+    { value: 'kid', label: 'Niños' },
+] as const;
 
-export const EMPTY_PATCH = {
-    name: "",
-    competition_id: "",
-    category_id: "",
-    active: true,
-};
+export const EMPTY_PATCH = { name: '', competition_id: '', category_id: '', active: true };
 
-export const EMPTY_SIZE = {
-    label: "",
-    sort_order: "",
-    category_id: "",
-    gender: "",
-    active: true,
-    additional_cost: "",
-};
+export const EMPTY_SIZE = { label: '', sort_order: '', category_id: '', gender: '', active: true, additional_cost: '' };
 
-export const TABS = [
-    { key: "parches" as const, label: "Parches" },
-    { key: "tallas" as const, label: "Tallas" },
-    { key: "plantillas" as const, label: "Plantillas" },
+export const EMPTY_PLAYER = { name: '', number: '' };
+
+export type StylesView = 'parches' | 'tallas' | 'dorsales';
+
+export const STYLES_VIEWS: { value: StylesView; label: string }[] = [
+    { value: 'parches', label: 'Parches' },
+    { value: 'tallas', label: 'Tallas' },
+    { value: 'dorsales', label: 'Dorsales' },
 ];

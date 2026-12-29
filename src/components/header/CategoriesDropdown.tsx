@@ -8,6 +8,7 @@ import { useSeasonSettings } from "@/hooks/useSeasonSettings";
 import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 import { buttonClass } from "@/lib/ui/button";
 import { ChevronDown } from "lucide-react";
+import MenuCard from "./MenuCard";
 
 export interface CategoriesDropdownProps {
     categorias: Category[];
@@ -209,38 +210,28 @@ export default function CategoriesDropdown({
                                 </div>
                             </div>
 
-                            {/* Lado derecho: Tarjeta Editorial sólida y compacta */}
-                            <div className="hidden md:flex flex-col justify-between w-[220px] shrink-0 p-4 rounded-2xl bg-gradient-to-br from-red-950/40 via-white/[0.02] to-transparent border border-white/12 relative overflow-hidden group/card">
-                                <div className="relative z-20">
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-white uppercase tracking-wider mb-2">
-                                        <Sparkles className="w-3 h-3 text-amber-400" />
-                                        {currentCategory ? "COLECCIÓN" : seasonSettings.badge}
-                                    </span>
-                                    <h3 className="font-bold text-white text-sm leading-snug tracking-tight">
-                                        {currentCategory ? currentCategory.nombre : seasonSettings.title}
-                                    </h3>
-                                    <p className="text-xs text-white/70 mt-1 leading-relaxed">
-                                        {currentCategory
-                                            ? `Explorá las camisetas y versiones de ${currentCategory.nombre}.`
-                                            : seasonSettings.subtitle}
-                                    </p>
-                                </div>
-
-                                <div className="relative z-20 mt-3">
-                                    <Link
-                                        href={buildCatalogHref({
-                                            categoria: currentCategory?.slug,
-                                            // La temporada solo se agrega si el admin la configuró
-                                            temporada: seasonSettings.season || null,
-                                        })}
-                                        onClick={closeMenu}
-                                        className={buttonClass('primary', 'sm', 'w-full')}
-                                    >
-                                        <span>{currentCategory ? `Ver ${currentCategory.nombre}` : seasonSettings.buttonText}</span>
-                                        <ArrowRight className="w-3 h-3" />
-                                    </Link>
-                                </div>
-                            </div>
+                            <MenuCard
+                                badge={currentCategory ? "COLECCIÓN" : seasonSettings.badge}
+                                title={currentCategory ? currentCategory.nombre : seasonSettings.title}
+                                text={
+                                    currentCategory
+                                        ? `Explorá las camisetas y versiones de ${currentCategory.nombre}.`
+                                        : seasonSettings.subtitle
+                                }
+                            >
+                                <Link
+                                    href={buildCatalogHref({
+                                        categoria: currentCategory?.slug,
+                                        // La temporada solo se agrega si el admin la configuró
+                                        temporada: seasonSettings.season || null,
+                                    })}
+                                    onClick={closeMenu}
+                                    className={buttonClass('primary', 'sm', 'w-full')}
+                                >
+                                    <span>{currentCategory ? `Ver ${currentCategory.nombre}` : seasonSettings.buttonText}</span>
+                                    <ArrowRight className="w-3 h-3" />
+                                </Link>
+                            </MenuCard>
                         </div>
                     </motion.div>
                 )}

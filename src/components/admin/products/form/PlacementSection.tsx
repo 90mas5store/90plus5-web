@@ -4,7 +4,7 @@ import { sanitizeSlugPart } from '@/lib/utils/slug';
 import type { FeaturedProduct } from '../productAdminService';
 import type { ProductForm } from '../useProductForm';
 import Field from '@/components/admin/ui/Field';
-import FormSection from './FormSection';
+import FormSection from '@/components/admin/ui/FormSection';
 import Switch from '@/components/admin/ui/Switch';
 import { TEXT_BUTTON } from '@/components/admin/ui/styles';
 

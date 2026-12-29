@@ -3,11 +3,12 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import useToastMessage from '@/hooks/useToastMessage';
+import { slugifyName } from '@/lib/seo/catalogRoutes';
+import { matchText, pageOf } from '@/lib/admin/pagedList';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { usePublishChanges } from '@/hooks/usePublishChanges';
 import { Category, CategoryFormData } from './types';
-
-export const PAGE_SIZE = 20;
+import { saveErrorMessage } from '@/lib/admin/saveError';
 
 export function useCategoriesManager() {
     const supabaseRef = useRef(createClient());
@@ -20,7 +21,6 @@ export function useCategoriesManager() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
-    const [totalCount, setTotalCount] = useState(0);
 
     // Modal State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -40,21 +40,17 @@ export function useCategoriesManager() {
     });
 
     const fetchCategories = useCallback(
-        async (p = page) => {
+        async () => {
             setLoading(true);
-            const from = (p - 1) * PAGE_SIZE;
-            const to = from + PAGE_SIZE - 1;
             try {
-                const { data, error, count } = await supabase
+                const { data, error } = await supabase
                     .from('categories')
-                    .select('*', { count: 'exact' })
+                    .select('*')
                     .is('deleted_at', null)
-                    .order('order_index', { ascending: true })
-                    .range(from, to);
+                    .order('order_index', { ascending: true });
 
                 if (error) throw error;
                 setCategories(data || []);
-                setTotalCount(count ?? 0);
             } catch (error: unknown) {
                 console.error('Error fetching categories:', error);
                 toast.error('Error al cargar categorías');
@@ -62,7 +58,7 @@ export function useCategoriesManager() {
                 setLoading(false);
             }
         },
-        [page, supabase, toast]
+        [supabase, toast]
     );
 
     useEffect(() => {
@@ -99,13 +95,14 @@ export function useCategoriesManager() {
         setFormData((prev) => ({
             ...prev,
             name: val,
-            slug: !editingCategory ? val.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '') : prev.slug,
+            slug: !editingCategory ? slugifyName(val) || '' : prev.slug,
         }));
     };
 
     const handleSave = async () => {
-        if (!formData.name.trim() || !formData.slug.trim()) {
-            toast.error('Nombre y Slug son requeridos');
+        const slug = formData.slug.trim() || slugifyName(formData.name);
+        if (!slug) {
+            toast.error('Poné el nombre de la categoría');
             return;
         }
 
@@ -113,7 +110,7 @@ export function useCategoriesManager() {
         try {
             const payload = {
                 name: formData.name.trim(),
-                slug: formData.slug.trim(),
+                slug,
                 seo_description: formData.seo_description.trim() || null,
                 icon_url: formData.icon_url,
                 active: formData.active,
@@ -125,11 +122,11 @@ export function useCategoriesManager() {
             if (editingCategory) {
                 const { error } = await supabase.from('categories').update(payload).eq('id', editingCategory.id);
                 if (error) throw error;
-                toast.success('Categoría actualizada exitosamente');
+                toast.success('Categoría actualizada');
             } else {
                 const { error } = await supabase.from('categories').insert(payload);
                 if (error) throw error;
-                toast.success('Categoría creada exitosamente');
+                toast.success('Categoría creada');
             }
 
             setIsModalOpen(false);
@@ -137,8 +134,7 @@ export function useCategoriesManager() {
             fetchCategories();
             await publishChanges();
         } catch (error: unknown) {
-            console.error('Error saving category:', error);
-            toast.error(`Error: ${(error as Error).message}`);
+            toast.error(saveErrorMessage(error));
         } finally {
             setSaving(false);
         }
@@ -162,24 +158,19 @@ export function useCategoriesManager() {
     };
 
     const filteredCategories = useMemo(() => {
-        return categories.filter(
-            (c) =>
-                c.name.toLowerCase().includes(search.toLowerCase()) ||
-                c.slug.toLowerCase().includes(search.toLowerCase())
-        );
+        return matchText(categories, search, (t) => [t.name, t.slug]);
     }, [categories, search]);
-
-    const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+    const view = pageOf(filteredCategories, page);
 
     return {
-        categories: filteredCategories,
+        categories: view.rows,
         loading,
         search,
         setSearch,
-        page,
+        page: view.page,
         setPage,
-        totalCount,
-        totalPages,
+        totalCount: view.totalCount,
+        totalPages: view.totalPages,
         isModalOpen,
         setIsModalOpen,
         editingCategory,

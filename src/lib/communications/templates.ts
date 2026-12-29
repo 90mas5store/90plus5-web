@@ -21,7 +21,7 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
     delay_apology: {
         key: 'delay_apology',
         label: 'Disculpa por retraso',
-        shortDescription: 'Disculpa formal por demora en la entrega y compromiso de seguimiento',
+        shortDescription: 'Le pedís disculpas porque su pedido viene tarde.',
         defaultCampaignType: 'transactional',
         badgeLabel: 'Aviso importante sobre tu pedido',
         subject: 'Actualización importante sobre tu pedido {{pedido}} – ' + SITE_CONFIG.name,
@@ -41,7 +41,7 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
     batch_update: {
         key: 'batch_update',
         label: 'Actualización de lote',
-        shortDescription: 'Informa avances del envío o llegada a Honduras al mismo grupo',
+        shortDescription: 'Le contás cómo va su pedido.',
         defaultCampaignType: 'transactional',
         badgeLabel: 'Actualización de tu pedido',
         subject: 'Novedades sobre tu pedido {{pedido}} – ' + SITE_CONFIG.name,
@@ -63,7 +63,7 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
     promotion: {
         key: 'promotion',
         label: 'Promoción / Novedad',
-        shortDescription: 'Lanzamiento de colección, descuentos o campañas especiales',
+        shortDescription: 'Una novedad, un cupón o una campaña. No le llega a quien se dio de baja.',
         defaultCampaignType: 'marketing',
         badgeLabel: 'Nueva Colección & Beneficios',
         subject: 'Nueva Colección disponible en ' + SITE_CONFIG.name,
@@ -81,7 +81,7 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
     custom: {
         key: 'custom',
         label: 'Comunicado libre',
-        shortDescription: 'Mensaje personalizado desde cero para cualquier aviso',
+        shortDescription: 'Lo escribís vos desde cero.',
         defaultCampaignType: 'transactional',
         badgeLabel: SITE_CONFIG.name,
         subject: `Comunicado de ${SITE_CONFIG.name}`,

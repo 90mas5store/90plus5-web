@@ -1,12 +1,16 @@
 'use client';
 
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import ClientesPage from '@/app/admin/(dashboard)/clientes/page';
-import AdminAnaliticasPage from '@/app/admin/(dashboard)/analiticas/page';
-import { OperacionesHeader } from './OperacionesHeader';
-import { OperacionesTabs } from './OperacionesTabs';
+import { Package, Zap } from 'lucide-react';
+import AnalyticsScreen from '@/components/admin/analytics/AnalyticsScreen';
+import CustomersScreen from '@/components/admin/clientes/CustomersScreen';
+import { ORDER_TABS } from '@/components/admin/nav/pageTabs';
 import QuickSaleSheet from '@/components/admin/orders/quick-sale/QuickSaleSheet';
+import { CARD, PRIMARY } from '@/components/admin/surfaces';
+import { ListLoading } from '@/components/admin/ui/ListState';
+import PageHeader from '@/components/admin/ui/PageHeader';
+import PageTabs from '@/components/admin/ui/PageTabs';
 import { parseOperacionesTab, type OperacionesTab } from './types';
 
 interface OperacionesHubClientProps {
@@ -14,60 +18,51 @@ interface OperacionesHubClientProps {
     content: ReactNode;
 }
 
-const SERVER_TABS: readonly OperacionesTab[] = ['orders', 'camisas'];
-
-const TabSkeleton = () => (
-    <div className="h-64 rounded-2xl sm:rounded-3xl bg-white/[0.04] animate-pulse" role="status" aria-label="Cargando" />
+const Loading = () => (
+    <div className={CARD}>
+        <ListLoading label="Cargando" />
+    </div>
 );
 
-function OperacionesHubContent({ content }: OperacionesHubClientProps) {
-    const searchParams = useSearchParams();
+function Hub({ content }: OperacionesHubClientProps) {
+    const urlTab = parseOperacionesTab(useSearchParams().get('tab'));
     const router = useRouter();
     const pathname = usePathname();
-    const urlTab = parseOperacionesTab(searchParams.get('tab'));
-    const [activeTab, setActiveTab] = useState<OperacionesTab>(urlTab);
-    const [quickSaleOpen, setQuickSaleOpen] = useState(false);
+    const [active, setActive] = useState<OperacionesTab>(urlTab);
+    const [lastUrlTab, setLastUrlTab] = useState(urlTab);
+    const [selling, setSelling] = useState(false);
+    if (urlTab !== lastUrlTab) {
+        setLastUrlTab(urlTab);
+        setActive(urlTab);
+    }
 
-    useEffect(() => {
-        setActiveTab(urlTab);
-    }, [urlTab]);
-
-    const handleTabChange = (nextTab: OperacionesTab) => {
-        setActiveTab(nextTab);
+    const open = (tab: OperacionesTab) => {
+        setActive(tab);
         // Los filtros de Pedidos no aplican a las otras pestañas
-        router.replace(nextTab === 'orders' ? pathname : `${pathname}?tab=${nextTab}`, { scroll: false });
+        router.replace(tab === 'orders' ? pathname : `${pathname}?${new URLSearchParams({ tab })}`, { scroll: false });
     };
 
     return (
-        <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto">
-            <OperacionesHeader onOpenQuickSale={() => setQuickSaleOpen(true)} />
-
-            <OperacionesTabs activeTab={activeTab} onTabChange={handleTabChange} />
-
-            {SERVER_TABS.includes(activeTab) && (activeTab === urlTab ? content : <TabSkeleton />)}
-            {activeTab === 'clientes' && <ClientesPage embedded />}
-            {activeTab === 'analiticas' && <AdminAnaliticasPage embedded />}
-
-            <QuickSaleSheet
-                isOpen={quickSaleOpen}
-                onClose={() => setQuickSaleOpen(false)}
-                onSuccess={() => router.refresh()}
-            />
+        <div className="space-y-4 sm:space-y-6">
+            <PageHeader icon={Package} title="Pedidos y camisas" description="Vender, pedir a fábrica, recibir y entregar.">
+                <button type="button" onClick={() => setSelling(true)} className={PRIMARY}>
+                    <Zap aria-hidden className="h-4 w-4" />
+                    Venta rápida
+                </button>
+            </PageHeader>
+            <PageTabs label="Pedidos y camisas" tabs={ORDER_TABS} active={active} onChange={open} />
+            {active === 'clientes' && <CustomersScreen />}
+            {active === 'analiticas' && <AnalyticsScreen />}
+            {(active === 'orders' || active === 'camisas') && (active === urlTab ? content : <Loading />)}
+            <QuickSaleSheet isOpen={selling} onClose={() => setSelling(false)} onSuccess={() => router.refresh()} />
         </div>
     );
 }
 
 export function OperacionesHubClient(props: OperacionesHubClientProps) {
     return (
-        <Suspense
-            fallback={
-                <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto">
-                    <OperacionesHeader />
-                    <div className="h-12 rounded-2xl bg-white/[0.04] animate-pulse" />
-                </div>
-            }
-        >
-            <OperacionesHubContent {...props} />
+        <Suspense fallback={<Loading />}>
+            <Hub {...props} />
         </Suspense>
     );
 }

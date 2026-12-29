@@ -1,10 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import useToastMessage from '@/hooks/useToastMessage';
 import { RANKING_VIEWS_DAYS } from '@/lib/config/catalogRanking';
 import { CARD, PRIMARY } from '@/components/admin/surfaces';
+import IconButton from '@/components/admin/ui/IconButton';
+import ListRow from '@/components/admin/ui/ListRow';
+import { ListEmpty, ListLoading } from '@/components/admin/ui/ListState';
+import PickerSheet from '@/components/admin/ui/PickerSheet';
+import SectionHeader from '@/components/admin/ui/SectionHeader';
+import { ADD_BUTTON, LABEL } from '@/components/admin/ui/styles';
 
 interface RankingData {
     priorityTeamIds: string[];
@@ -19,6 +25,7 @@ export default function CatalogRankingTab() {
     const [selected, setSelected] = useState<string[]>([]);
     const [loadError, setLoadError] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [picking, setPicking] = useState(false);
 
     const load = useCallback(async () => {
         const res = await fetch('/api/admin/catalog/ranking');
@@ -34,13 +41,14 @@ export default function CatalogRankingTab() {
 
     if (loadError) {
         return (
-            <p className="py-10 text-center text-sm text-neutral-400">
-                No se pudo cargar el orden del catálogo. Recargá la página para intentarlo de nuevo.
-            </p>
+            <section className={CARD}>
+                <ListEmpty title="No se pudo cargar el orden">Recargá la página para intentarlo de nuevo.</ListEmpty>
+            </section>
         );
     }
-    if (!data) return <Loader2 className="w-6 h-6 mx-auto my-10 animate-spin text-neutral-400" aria-label="Cargando" />;
+    if (!data) return <section className={CARD}><ListLoading label="Cargando el orden" /></section>;
 
+    const priority = selected.map((id) => data.teams.find((team) => team.id === id)).filter(Boolean);
     const toggle = (id: string) =>
         setSelected((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
 
@@ -65,34 +73,29 @@ export default function CatalogRankingTab() {
 
     return (
         <form onSubmit={handleSave} className={CARD}>
-            <div className="pb-3.5 border-b border-white/[0.06] mb-4">
-                <h2 className="text-base font-extrabold text-white">Orden del catálogo</h2>
-                <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                    «Relevancia» sube lo que más se vende, lo más visto en los últimos {RANKING_VIEWS_DAYS} días y los equipos que
-                    marqués aquí. Se actualiza solo cada hora.
-                </p>
-            </div>
+            <SectionHeader
+                title="Orden del catálogo"
+                description={`«Relevancia» sube lo que más se vende, lo más visto en los últimos ${RANKING_VIEWS_DAYS} días y los equipos que marqués aquí. Se actualiza solo cada hora.`}
+            />
 
             <div className="grid lg:grid-cols-2 gap-6">
-                <fieldset>
-                    <legend className="text-xs font-bold text-white mb-2">Equipos con prioridad</legend>
-                    <div className="grid grid-cols-2 gap-x-4">
-                        {data.teams.map((team) => (
-                            <label key={team.id} className="flex items-center gap-2.5 py-2 text-xs sm:text-sm text-neutral-300 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={selected.includes(team.id)}
-                                    onChange={() => toggle(team.id)}
-                                    className="w-4 h-4 accent-white shrink-0"
-                                />
-                                <span className="truncate">{team.name}</span>
-                            </label>
+                <div>
+                    <h3 className={LABEL}>Equipos con prioridad</h3>
+                    <ul className="mt-1 divide-y divide-white/[0.06]">
+                        {priority.map(({ id, name }) => (
+                            <ListRow key={id} title={name}>
+                                <IconButton icon={X} label={`Quitar ${name}`} onClick={() => toggle(id)} />
+                            </ListRow>
                         ))}
-                    </div>
-                </fieldset>
+                    </ul>
+                    <button type="button" onClick={() => setPicking(true)} className={`${ADD_BUTTON} mt-2 w-full`}>
+                        <Plus aria-hidden className="h-4 w-4" />
+                        Agregar equipos
+                    </button>
+                </div>
 
                 <div>
-                    <h3 className="text-xs font-bold text-white mb-2">Así empieza hoy el catálogo</h3>
+                    <h3 className={`${LABEL} mb-1`}>Así empieza hoy el catálogo</h3>
                     <ol className="divide-y divide-white/[0.06] text-xs sm:text-sm">
                         {data.preview.map((item, index) => (
                             <li key={item.id} className="flex gap-3 py-2 text-white">
@@ -107,12 +110,12 @@ export default function CatalogRankingTab() {
                 </div>
             </div>
 
-            <div className="mt-6 flex justify-end">
-                <button type="submit" disabled={saving} className={`${PRIMARY} w-full sm:w-auto`}>
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    Guardar orden
-                </button>
-            </div>
+            <button type="submit" disabled={saving} className={`${PRIMARY} mt-6 min-h-11 w-full sm:w-auto`}>
+                {saving ? 'Guardando…' : 'Guardar orden'}
+            </button>
+            {picking && (
+                <PickerSheet title="Equipos con prioridad" items={data.teams} selected={new Set(selected)} multiple onPick={toggle} onClose={() => setPicking(false)} />
+            )}
         </form>
     );
 }

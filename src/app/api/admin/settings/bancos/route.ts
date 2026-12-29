@@ -124,7 +124,7 @@ export async function POST(req: Request) {
             const record = type === 'bank' ? toBankRecord(data) : toMethodRecord(data);
             const required = type === 'bank' ? ['banco', 'titular', 'numero', 'tipo'] : ['name'];
             if (required.some((field) => !(record as Row)[field])) {
-                return NextResponse.json({ error: 'Completa los campos obligatorios' }, { status: 400 });
+                return NextResponse.json({ error: 'Completá los campos obligatorios' }, { status: 400 });
             }
             after = record;
             if (data.id) {

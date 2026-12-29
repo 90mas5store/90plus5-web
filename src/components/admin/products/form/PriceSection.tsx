@@ -7,7 +7,7 @@ import type { AdminVariant } from '@/types/adminProduct';
 import { formatVersionLabel, PRODUCT_VERSIONS } from '@/lib/products/versionLabel';
 import QuickCreateSizeModal from '../QuickCreateSizeModal';
 import type { ProductForm } from '../useProductForm';
-import FormSection from './FormSection';
+import FormSection from '@/components/admin/ui/FormSection';
 import VersionCard from './VersionCard';
 import { ADD_BUTTON, NOTICE, TEXT_BUTTON } from '@/components/admin/ui/styles';
 
@@ -59,13 +59,15 @@ export default function PriceSection({ form }: { form: ProductForm }) {
                 </div>
             )}
 
-            <QuickCreateSizeModal
-                isOpen={creatingSize}
-                categories={catalogs.categories}
-                defaultGender={draft.formData.gender}
-                onClose={() => setCreatingSize(false)}
-                onCreated={form.addSize}
-            />
+            {creatingSize && (
+                <QuickCreateSizeModal
+                    categories={catalogs.categories}
+                    defaultGender={draft.formData.gender}
+                    isShoe={form.isShoe}
+                    onClose={() => setCreatingSize(false)}
+                    onCreated={form.addSize}
+                />
+            )}
         </FormSection>
     );
 }

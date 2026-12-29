@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
-import { INPUT, SECONDARY } from '@/components/admin/surfaces';
+import { CONTROL } from '@/components/admin/surfaces';
+import { ADD_BUTTON, LABEL } from '@/components/admin/ui/styles';
 import type { BannerCopy } from '@/lib/ai/bannerCopy';
 
 interface BannerCopyAssistantProps {
@@ -11,7 +12,7 @@ interface BannerCopyAssistantProps {
     onApply: (copy: BannerCopy) => void;
 }
 
-/** Propone título, frase y etiqueta a partir del contexto y las camisas. Nada se guarda hasta "Guardar Todo". */
+/** Propone título, frase y etiqueta a partir del contexto y las camisas. Nada se guarda hasta tocar «Guardar». */
 export default function BannerCopyAssistant({ title, shirts, onApply }: BannerCopyAssistantProps) {
     const [context, setContext] = useState('');
     const [options, setOptions] = useState<BannerCopy[]>([]);
@@ -38,9 +39,9 @@ export default function BannerCopyAssistant({ title, shirts, onApply }: BannerCo
     };
 
     return (
-        <div className="space-y-3 border-b border-white/[0.06] pb-6">
-            <label htmlFor="banner-context" className="block text-sm font-bold text-white">
-                ¿De qué trata esta colección?
+        <div className="space-y-3 border-t border-white/[0.06] pt-4">
+            <label htmlFor="banner-context" className={`block ${LABEL}`}>
+                ¿No sabés qué poner? Contá de qué trata
             </label>
             <textarea
                 id="banner-context"
@@ -49,9 +50,9 @@ export default function BannerCopyAssistant({ title, shirts, onApply }: BannerCo
                 value={context}
                 onChange={(event) => setContext(event.target.value)}
                 placeholder="Ej: los clubes que siguen vivos en Champions, para ver el partido con los amigos"
-                className={`${INPUT} w-full`}
+                className={CONTROL}
             />
-            <button type="button" onClick={suggest} disabled={isLoading || !(context.trim() || title.trim() || shirts.length)} className={`${SECONDARY} inline-flex items-center gap-2 disabled:opacity-50`}>
+            <button type="button" onClick={suggest} disabled={isLoading || !(context.trim() || title.trim() || shirts.length)} className={ADD_BUTTON}>
                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
                 {isLoading ? 'Escribiendo opciones…' : options.length ? 'Proponer otras' : 'Proponer textos con IA'}
             </button>
@@ -64,7 +65,7 @@ export default function BannerCopyAssistant({ title, shirts, onApply }: BannerCo
                                 <p className="text-sm font-extrabold text-white">{option.title}</p>
                                 <p className="text-xs text-neutral-400"><strong>{option.badge}.</strong> {option.subtitle}</p>
                             </div>
-                            <button type="button" onClick={() => onApply(option)} className={`${SECONDARY} shrink-0`}>Usar</button>
+                            <button type="button" onClick={() => onApply(option)} className={`${ADD_BUTTON} shrink-0`}>Usar</button>
                         </li>
                     ))}
                 </ul>

@@ -12,9 +12,10 @@ export interface CatalogView {
     gender: string;
     season: string;
     status: FilterStatus;
+    page: number;
 }
 
-export const DEFAULT_VIEW: CatalogView = { mode: 'grid', search: '', category: 'all', league: 'all', gender: 'all', season: 'all', status: 'all' };
+export const DEFAULT_VIEW: CatalogView = { mode: 'grid', search: '', category: 'all', league: 'all', gender: 'all', season: 'all', status: 'all', page: 1 };
 
 interface SavedCatalog {
     view: CatalogView;
@@ -37,6 +38,8 @@ export function parseSavedCatalog(raw: string | null): SavedCatalog {
     if (data?.view?.mode === 'list') view.mode = 'list';
     const status = CATALOG_STATUSES.find((s) => s === data?.view?.status);
     if (status) view.status = status;
+    const page = data?.view?.page;
+    if (typeof page === 'number' && page >= 1) view.page = Math.floor(page);
     return { view, scroll: typeof data?.scroll === 'number' ? Math.max(0, data.scroll) : 0 };
 }
 

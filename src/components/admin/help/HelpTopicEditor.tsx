@@ -2,11 +2,9 @@
 
 import { useState } from 'react';
 import { ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
-import { INPUT, SECONDARY } from '@/components/admin/surfaces';
+import { CONTROL } from '@/components/admin/surfaces';
+import { ADD_BUTTON, LABEL, TEXT_BUTTON } from '@/components/admin/ui/styles';
 import { HELP_LIMITS, type HelpItem, type HelpTopic } from '@/lib/config/helpCenter';
-
-const GHOST =
-    'inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-neutral-400 hover:text-white transition-colors disabled:opacity-40';
 
 interface HelpTopicEditorProps {
     topic: HelpTopic;
@@ -27,7 +25,7 @@ export default function HelpTopicEditor({ topic, onChange, onRemove }: HelpTopic
 
     return (
         <details className="group" open={startsOpen}>
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
                 <span className="text-sm font-bold text-white">
                     {title || 'Tema nuevo'}{' '}
                     <span className="font-normal text-neutral-400">
@@ -38,13 +36,13 @@ export default function HelpTopicEditor({ topic, onChange, onRemove }: HelpTopic
             </summary>
 
             <div className="pb-5">
-                <label htmlFor={`topic-${id}`} className="block text-xs font-bold text-white mb-1.5">Nombre del tema</label>
+                <label htmlFor={`topic-${id}`} className={`mb-1.5 block ${LABEL}`}>Nombre del tema</label>
                 <input
                     id={`topic-${id}`}
                     maxLength={HELP_LIMITS.title}
                     value={title}
                     onChange={(e) => onChange({ ...topic, title: e.target.value })}
-                    className={INPUT}
+                    className={CONTROL}
                 />
 
                 <ol className="mt-4 divide-y divide-white/[0.06]">
@@ -56,7 +54,7 @@ export default function HelpTopicEditor({ topic, onChange, onRemove }: HelpTopic
                                 maxLength={HELP_LIMITS.question}
                                 value={item.question}
                                 onChange={(e) => patchItem(index, { question: e.target.value })}
-                                className={`${INPUT} font-bold`}
+                                className={`${CONTROL} font-bold`}
                             />
                             <textarea
                                 aria-label={`Respuesta ${index + 1}`}
@@ -65,13 +63,13 @@ export default function HelpTopicEditor({ topic, onChange, onRemove }: HelpTopic
                                 maxLength={HELP_LIMITS.answer}
                                 value={item.answer}
                                 onChange={(e) => patchItem(index, { answer: e.target.value })}
-                                className={INPUT}
+                                className={CONTROL}
                             />
                             <div className="flex gap-5">
-                                <button type="button" disabled={index === 0} onClick={() => moveUp(index)} className={GHOST}>
+                                <button type="button" disabled={index === 0} onClick={() => moveUp(index)} className={TEXT_BUTTON}>
                                     <ArrowUp className="w-3.5 h-3.5" /> Subir
                                 </button>
-                                <button type="button" onClick={() => setItems(items.filter((_, i) => i !== index))} className={GHOST}>
+                                <button type="button" onClick={() => setItems(items.filter((_, i) => i !== index))} className={TEXT_BUTTON}>
                                     <Trash2 className="w-3.5 h-3.5" /> Quitar
                                 </button>
                             </div>
@@ -84,11 +82,11 @@ export default function HelpTopicEditor({ topic, onChange, onRemove }: HelpTopic
                         type="button"
                         disabled={items.length >= HELP_LIMITS.items}
                         onClick={() => setItems([...items, { question: '', answer: '' }])}
-                        className={SECONDARY}
+                        className={ADD_BUTTON}
                     >
                         <Plus className="w-4 h-4" /> Agregar pregunta
                     </button>
-                    <button type="button" onClick={onRemove} className={GHOST}>
+                    <button type="button" onClick={onRemove} className={TEXT_BUTTON}>
                         <Trash2 className="w-3.5 h-3.5" /> Quitar tema
                     </button>
                 </div>

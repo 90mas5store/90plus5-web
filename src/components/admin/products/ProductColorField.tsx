@@ -1,9 +1,12 @@
 'use client';
 
-import { Palette } from 'lucide-react';
-import type { AdminProductFormData } from '@/types/adminProduct';
-import { COLOR_PRESETS, MAX_COLOR_NAME } from '@/lib/config/colors';
+import { useId } from 'react';
+import { INPUT } from '@/components/admin/surfaces';
+import Field from '@/components/admin/ui/Field';
+import { FIELD_HEIGHT } from '@/components/admin/ui/styles';
 import { colorHexFor, type ColorOption } from '@/lib/catalog/productColor';
+import { COLOR_PRESETS, MAX_COLOR_NAME } from '@/lib/config/colors';
+import type { AdminProductFormData } from '@/types/adminProduct';
 
 interface ProductColorFieldProps {
     colorName: string;
@@ -12,50 +15,55 @@ interface ProductColorFieldProps {
     onSetFields: (patch: Partial<AdminProductFormData>) => void;
 }
 
-/** Color principal de una prenda. Los tenis usan su propia tarjeta, que además agrupa modelos por color. */
-export default function ProductColorField({
-    colorName,
-    colorHex,
-    existingColors = [],
-    onSetFields,
-}: ProductColorFieldProps) {
-    const setColor = (name: string) =>
-        onSetFields({ color_name: name, color_hex: colorHexFor(name, existingColors) });
+/** Lo que muestra el selector de tono cuando el producto todavía no tiene uno. */
+const NO_TONE = '#737373';
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Color principal: se elige con un toque o se escribe, y el tono se puede ajustar. */
+export default function ProductColorField({ colorName, colorHex, existingColors = [], onSetFields }: ProductColorFieldProps) {
+    const listId = useId();
     const names = new Set([...COLOR_PRESETS, ...existingColors].map(({ name }) => name));
 
+    const setColor = (name: string) => {
+        // Un tono elegido a mano se queda al escribir el nombre; el que venía del nombre anterior, no
+        const chosenByHand = colorHex !== '' && colorHexFor(colorName, existingColors) !== colorHex;
+        onSetFields({ color_name: name, color_hex: colorHexFor(name, existingColors) || (name && chosenByHand ? colorHex : '') });
+    };
+
     return (
-        <div className="md:col-span-2">
-            <label
-                htmlFor="product-color"
-                className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"
-            >
-                <Palette className="w-3 h-3 text-zinc-400" />
-                <span>Color principal</span>
-            </label>
-            <div className="relative">
-                <span
-                    aria-hidden
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border border-white/30"
-                    style={{ backgroundColor: colorHex || 'transparent' }}
-                />
-                <input
-                    id="product-color"
-                    type="text"
-                    list="product-color-options"
-                    maxLength={MAX_COLOR_NAME}
-                    value={colorName}
-                    onChange={(e) => setColor(e.target.value)}
-                    placeholder="Ej. Blanco, o Blanco / Rojo"
-                    aria-describedby="product-color-help"
-                    className="w-full bg-[#14151b] border border-white/10 hover:border-white/20 focus:border-primary/80 focus:ring-2 focus:ring-primary/20 rounded-2xl pl-11 pr-4 py-3.5 text-white placeholder-zinc-500 font-medium transition-all text-sm outline-none shadow-inner"
-                />
-                <datalist id="product-color-options">
-                    {[...names].map((name) => (
-                        <option key={name} value={name} />
-                    ))}
-                </datalist>
-            </div>
-            <div className="flex flex-wrap gap-1 mt-2 -ml-1.5" role="group" aria-label="Colores rápidos">
+        <div>
+            <Field label="Color principal" hint="Con esto la prenda aparece cuando buscan «camisa negra».">
+                {(id) => (
+                    <div className="relative">
+                        <input
+                            id={id}
+                            type="text"
+                            list={listId}
+                            maxLength={MAX_COLOR_NAME}
+                            value={colorName}
+                            onChange={(event) => setColor(event.target.value)}
+                            placeholder="Ej. Blanco, o Blanco / Rojo"
+                            className={`${INPUT} ${FIELD_HEIGHT} !pl-12 !text-base sm:!text-sm`}
+                        />
+                        <span className="absolute inset-y-0 left-0 flex w-11 items-center justify-center focus-within:ring-2 focus-within:ring-white/40" title="Ajustar el tono">
+                            <span aria-hidden className="h-5 w-5 rounded-full border border-white/30" style={{ backgroundColor: colorHex || 'transparent' }} />
+                            <input
+                                type="color"
+                                aria-label="Ajustar el tono"
+                                value={HEX.test(colorHex) ? colorHex : NO_TONE}
+                                onChange={(event) => onSetFields({ color_hex: event.target.value.toUpperCase() })}
+                                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                            />
+                        </span>
+                        <datalist id={listId}>
+                            {[...names].map((name) => (
+                                <option key={name} value={name} />
+                            ))}
+                        </datalist>
+                    </div>
+                )}
+            </Field>
+            <div className="-ml-2.5 mt-1 flex flex-wrap" role="group" aria-label="Colores rápidos">
                 {COLOR_PRESETS.map(({ name, hex }) => {
                     const selected = colorName.trim().toLowerCase() === name.toLowerCase();
                     return (
@@ -65,22 +73,17 @@ export default function ProductColorField({
                             title={name}
                             aria-label={name}
                             aria-pressed={selected}
-                            onClick={() => setColor(selected ? '' : name)}
-                            className="w-10 h-10 flex items-center justify-center rounded-full cursor-pointer active:scale-[0.96] transition-transform"
+                            onClick={() => (selected ? onSetFields({ color_name: '', color_hex: '' }) : onSetFields({ color_name: name, color_hex: hex }))}
+                            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-transform active:scale-95"
                         >
                             <span
-                                className={`w-6 h-6 rounded-full border border-white/30 ${
-                                    selected ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0d0e12]' : ''
-                                }`}
+                                className={`h-6 w-6 rounded-full border border-white/30 ${selected ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0a0c10]' : ''}`}
                                 style={{ backgroundColor: hex }}
                             />
                         </button>
                     );
                 })}
             </div>
-            <p id="product-color-help" className="text-xs text-zinc-400 mt-1">
-                Tocá un color o escribilo. Con esto la prenda aparece cuando buscan «camisa negra».
-            </p>
         </div>
     );
 }

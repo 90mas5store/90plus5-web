@@ -3,7 +3,11 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import ImageTouchUpModal from '@/components/admin/image-editor/ImageTouchUpModal';
-import { CARD, PRIMARY, SECONDARY } from '@/components/admin/surfaces';
+import { CARD, PRIMARY } from '@/components/admin/surfaces';
+import { ListEmpty, ListLoading } from '@/components/admin/ui/ListState';
+import SectionHeader from '@/components/admin/ui/SectionHeader';
+import Segmented from '@/components/admin/ui/Segmented';
+import { ADD_BUTTON } from '@/components/admin/ui/styles';
 import PhotoReviewItem from './PhotoReviewItem';
 import { stageOf, usePhotoBatch, type PhotoStage } from './usePhotoBatch';
 
@@ -26,12 +30,12 @@ export default function ProductPhotosTab() {
 
     if (batch.loadError) {
         return (
-            <p className="py-10 text-center text-sm text-neutral-400">
-                No se pudieron cargar las fotos. Recargá la página para intentarlo de nuevo.
-            </p>
+            <section className={CARD}>
+                <ListEmpty title="No se pudieron cargar las fotos">Recargá la página para intentarlo de nuevo.</ListEmpty>
+            </section>
         );
     }
-    if (!products) return <Loader2 className="w-6 h-6 mx-auto my-10 animate-spin text-neutral-400" aria-label="Cargando" />;
+    if (!products) return <section className={CARD}><ListLoading label="Cargando fotos" /></section>;
 
     const inStage = (id: PhotoStage) => products.filter((p) => stageOf(p, work[p.id]) === id);
     const shown = inStage(stage);
@@ -47,16 +51,12 @@ export default function ProductPhotosTab() {
 
     return (
         <section className={CARD}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.06] mb-4">
-                <div>
-                    <h2 className="text-base font-extrabold text-white">Fotos sin fondo y del mismo tamaño</h2>
-                    <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                        Prepara gratis la foto principal de cada producto. La tienda solo cambia cuando aprobás, y podés
-                        volver a la anterior. Lo que no apruebes se pierde al salir de esta pestaña.
-                    </p>
-                </div>
+            <SectionHeader
+                title="Fotos sin fondo y del mismo tamaño"
+                description="Prepara gratis la foto principal de cada producto. La tienda solo cambia cuando aprobás, y podés volver a la anterior. Lo que no apruebes se pierde al salir de esta pestaña."
+            >
                 {progress ? (
-                    <button type="button" onClick={batch.stop} className={`${SECONDARY} shrink-0`}>
+                    <button type="button" onClick={batch.stop} className={ADD_BUTTON}>
                         <Loader2 className="w-4 h-4 animate-spin" />
                         Detener · {progress.done} de {progress.total}
                     </button>
@@ -68,36 +68,24 @@ export default function ProductPhotosTab() {
                                 show('review');
                                 void batch.prepare();
                             }}
-                            className={`${PRIMARY} shrink-0`}
+                            className={`${PRIMARY} min-h-11`}
                         >
                             Preparar {pending} {pending === 1 ? 'foto' : 'fotos'}
                         </button>
                     )
                 )}
-            </div>
+            </SectionHeader>
 
-            <div className="inline-flex max-w-full items-center gap-1 bg-white/[0.04] p-1 rounded-xl sm:rounded-2xl border border-white/[0.06] overflow-x-auto scrollbar-none">
-                {STAGES.map(({ id, label }) => (
-                    <button
-                        key={id}
-                        type="button"
-                        aria-pressed={stage === id}
-                        onClick={() => show(id)}
-                        className={`whitespace-nowrap text-xs px-3 py-1.5 rounded-lg sm:rounded-xl transition-all ${
-                            stage === id
-                                ? 'bg-white text-black font-extrabold active:scale-[0.98]'
-                                : 'text-neutral-300 hover:text-white hover:bg-white/5 font-semibold'
-                        }`}
-                    >
-                        {label} · {inStage(id).length}
-                    </button>
-                ))}
-            </div>
+            <Segmented
+                wrap
+                label="Etapa de las fotos"
+                options={STAGES.map(({ id, label }) => ({ value: id, label: `${label} · ${inStage(id).length}` }))}
+                value={stage}
+                onChange={show}
+            />
 
             {shown.length === 0 ? (
-                <p className="py-10 text-center text-sm text-neutral-400">
-                    {stage === 'review' && progress ? 'Preparando las primeras fotos…' : STAGES.find(({ id }) => id === stage)!.empty}
-                </p>
+                <ListEmpty title={stage === 'review' && progress ? 'Preparando las primeras fotos…' : STAGES.find(({ id }) => id === stage)!.empty} />
             ) : (
                 <ul className="mt-5 grid gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
                     {shown.slice(0, visible).map((product) => (
@@ -115,7 +103,7 @@ export default function ProductPhotosTab() {
                 </ul>
             )}
             {shown.length > visible && (
-                <button type="button" onClick={() => setVisible((count) => count + PAGE)} className={`${SECONDARY} mt-6 w-full`}>
+                <button type="button" onClick={() => setVisible((count) => count + PAGE)} className={`${ADD_BUTTON} mt-6 w-full`}>
                     Ver más · quedan {shown.length - visible}
                 </button>
             )}
@@ -123,7 +111,6 @@ export default function ProductPhotosTab() {
             {editing && (
                 <ImageTouchUpModal
                     key={editing.id}
-                    isOpen
                     originalSrc={editing.image}
                     currentCutoutSrc={editingPhoto?.preview ?? editing.image}
                     originalPlacement={editingPhoto?.originalPlacement}

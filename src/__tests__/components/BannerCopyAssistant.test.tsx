@@ -13,7 +13,7 @@ describe('BannerCopyAssistant', () => {
         const onApply = vi.fn();
         render(<BannerCopyAssistant title="" shirts={['Inter Milán 1ra Equipación']} onApply={onApply} />);
 
-        fireEvent.change(screen.getByLabelText('¿De qué trata esta colección?'), { target: { value: 'Semana de Champions' } });
+        fireEvent.change(screen.getByLabelText('¿No sabés qué poner? Contá de qué trata'), { target: { value: 'Semana de Champions' } });
         fireEvent.click(screen.getByRole('button', { name: 'Proponer textos con IA' }));
         fireEvent.click(await screen.findByRole('button', { name: 'Usar' }));
 

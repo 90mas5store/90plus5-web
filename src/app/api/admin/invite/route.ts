@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { saveErrorMessage } from '@/lib/admin/saveError';
 import type { User } from '@supabase/supabase-js';
 import { getAdminUser } from '@/lib/auth/getAdminUser';
 import { sendStoreEmail } from '@/lib/communications/sendStoreEmail';
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
         const { allowed, retryAfterMs } = await checkRateLimit(`admin-invite:${ip}`, 5, 10 * 60_000);
         if (!allowed) {
             return NextResponse.json(
-                { error: 'Demasiadas solicitudes. Intenta más tarde.' },
+                { error: 'Demasiadas solicitudes. Probá más tarde.' },
                 { status: 429, headers: { 'Retry-After': String(Math.ceil(retryAfterMs / 1000)) } }
             );
         }
@@ -145,7 +146,7 @@ export async function POST(request: Request) {
 
     } catch (error: unknown) {
         console.error('❌ Error en Invite API:', error);
-        const errorMessage = error instanceof Error ? error.message : 'Error interno del servidor';
+        const errorMessage = saveErrorMessage(error, 'No se pudo dar acceso. Probá de nuevo.');
         return NextResponse.json({ error: errorMessage }, { status: 500 });
     }
 }

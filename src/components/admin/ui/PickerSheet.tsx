@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Plus, Search } from 'lucide-react';
 import { INPUT, PRIMARY } from '@/components/admin/surfaces';
+import { matchText } from '@/lib/admin/pagedList';
 import Sheet from './Sheet';
 import { ADD_BUTTON } from './styles';
 
@@ -24,18 +25,11 @@ interface PickerSheetProps {
 }
 
 const SEARCH_FROM = 8;
-const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /** Lista con buscador para elegir equipo, marca, ligas o parches. */
 export default function PickerSheet({ title, items, selected, multiple = false, onPick, onClose, create }: PickerSheetProps) {
     const [query, setQuery] = useState('');
-    const matches = useMemo(() => {
-        const words = plain(query).split(/\s+/).filter(Boolean);
-        return items.filter((item) => {
-            const text = plain(`${item.name} ${item.detail ?? ''}`);
-            return words.every((word) => text.includes(word));
-        });
-    }, [items, query]);
+    const matches = useMemo(() => matchText(items, query, (item) => [item.name, item.detail]), [items, query]);
 
     const footer = (create || multiple) && (
         <div className="flex gap-2">

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { deleteExpenseAction, saveExpenseAction } from '@/app/admin/accounting-actions';
-import { INPUT, PRIMARY } from '@/components/admin/surfaces';
+import { CONTROL, PRIMARY } from '@/components/admin/surfaces';
 import Field from '@/components/admin/ui/Field';
 import MoneyInput from '@/components/admin/ui/MoneyInput';
 import Sheet from '@/components/admin/ui/Sheet';
@@ -18,8 +18,6 @@ interface ExpenseSheetProps {
     onSaved: () => void;
     onClose: () => void;
 }
-
-const CONTROL = `${INPUT} min-h-11 !text-base sm:!text-sm [color-scheme:dark] [&>option]:bg-[#0a0c10]`;
 
 export default function ExpenseSheet({ expense, today, onSaved, onClose }: ExpenseSheetProps) {
     const toast = useToastMessage();

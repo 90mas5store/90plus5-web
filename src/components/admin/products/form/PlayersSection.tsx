@@ -4,7 +4,7 @@ import { useState } from 'react';
 import useToastMessage from '@/hooks/useToastMessage';
 import { INPUT } from '@/components/admin/surfaces';
 import type { ProductForm } from '../useProductForm';
-import FormSection from './FormSection';
+import FormSection from '@/components/admin/ui/FormSection';
 import Switch from '@/components/admin/ui/Switch';
 import { ADD_BUTTON, HINT, LABEL, TEXT_BUTTON } from '@/components/admin/ui/styles';
 

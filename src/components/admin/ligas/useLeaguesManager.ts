@@ -3,11 +3,12 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import useToastMessage from '@/hooks/useToastMessage';
+import { slugifyName } from '@/lib/seo/catalogRoutes';
+import { matchText, pageOf } from '@/lib/admin/pagedList';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { usePublishChanges } from '@/hooks/usePublishChanges';
 import { League, Category, LeagueFormData } from './types';
-
-export const PAGE_SIZE = 20;
+import { saveErrorMessage } from '@/lib/admin/saveError';
 
 export function useLeaguesManager() {
     const supabaseRef = useRef(createClient());
@@ -21,7 +22,6 @@ export function useLeaguesManager() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
-    const [totalCount, setTotalCount] = useState(0);
 
     // Modal State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -42,21 +42,17 @@ export function useLeaguesManager() {
     });
 
     const fetchLeagues = useCallback(
-        async (p = page) => {
+        async () => {
             setLoading(true);
-            const from = (p - 1) * PAGE_SIZE;
-            const to = from + PAGE_SIZE - 1;
             try {
-                const { data, error, count } = await supabase
+                const { data, error } = await supabase
                     .from('leagues')
-                    .select(`*, categories (name)`, { count: 'exact' })
+                    .select(`*, categories (name)`)
                     .is('deleted_at', null)
-                    .order('sort_order', { ascending: true })
-                    .range(from, to);
+                    .order('sort_order', { ascending: true });
 
                 if (error) throw error;
                 setLeagues(data || []);
-                setTotalCount(count ?? 0);
             } catch (error: unknown) {
                 console.error('Error fetching leagues:', error);
                 toast.error('Error al cargar ligas');
@@ -64,7 +60,7 @@ export function useLeaguesManager() {
                 setLoading(false);
             }
         },
-        [page, supabase, toast]
+        [supabase, toast]
     );
 
     const fetchCategories = useCallback(async () => {
@@ -113,13 +109,14 @@ export function useLeaguesManager() {
         setFormData((prev) => ({
             ...prev,
             name: val,
-            slug: !editingLeague ? val.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '') : prev.slug,
+            slug: !editingLeague ? slugifyName(val) || '' : prev.slug,
         }));
     };
 
     const handleSave = async () => {
-        if (!formData.name.trim() || !formData.slug.trim()) {
-            toast.error('Nombre y Slug son requeridos');
+        const slug = formData.slug.trim() || slugifyName(formData.name);
+        if (!slug) {
+            toast.error('Poné el nombre de la liga');
             return;
         }
 
@@ -127,7 +124,7 @@ export function useLeaguesManager() {
         try {
             const payload = {
                 name: formData.name.trim(),
-                slug: formData.slug.trim(),
+                slug,
                 seo_description: formData.seo_description.trim() || null,
                 image_url: formData.image_url,
                 category_id: formData.category_id || null,
@@ -140,11 +137,11 @@ export function useLeaguesManager() {
             if (editingLeague) {
                 const { error } = await supabase.from('leagues').update(payload).eq('id', editingLeague.id);
                 if (error) throw error;
-                toast.success('Liga actualizada exitosamente');
+                toast.success('Liga actualizada');
             } else {
                 const { error } = await supabase.from('leagues').insert(payload);
                 if (error) throw error;
-                toast.success('Liga creada exitosamente');
+                toast.success('Liga creada');
             }
 
             setIsModalOpen(false);
@@ -152,8 +149,7 @@ export function useLeaguesManager() {
             fetchLeagues();
             await publishChanges();
         } catch (error: unknown) {
-            console.error('Error saving league:', error);
-            toast.error(`Error: ${(error as Error).message}`);
+            toast.error(saveErrorMessage(error));
         } finally {
             setSaving(false);
         }
@@ -177,25 +173,20 @@ export function useLeaguesManager() {
     };
 
     const filteredLeagues = useMemo(() => {
-        return leagues.filter(
-            (l) =>
-                l.name.toLowerCase().includes(search.toLowerCase()) ||
-                l.slug.toLowerCase().includes(search.toLowerCase())
-        );
+        return matchText(leagues, search, (t) => [t.name, t.slug]);
     }, [leagues, search]);
-
-    const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+    const view = pageOf(filteredLeagues, page);
 
     return {
-        leagues: filteredLeagues,
+        leagues: view.rows,
         categories,
         loading,
         search,
         setSearch,
-        page,
+        page: view.page,
         setPage,
-        totalCount,
-        totalPages,
+        totalCount: view.totalCount,
+        totalPages: view.totalPages,
         isModalOpen,
         setIsModalOpen,
         editingLeague,

@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import { Loader2 } from 'lucide-react';
-import { PRIMARY, SECONDARY } from '@/components/admin/surfaces';
+import { PRIMARY } from '@/components/admin/surfaces';
+import { ADD_BUTTON, TEXT_BUTTON } from '@/components/admin/ui/styles';
 import type { PhotoProduct, PhotoWork } from './usePhotoBatch';
 
 interface PhotoReviewItemProps {
@@ -14,8 +15,6 @@ interface PhotoReviewItemProps {
     onDiscard: () => void;
     onUndo: () => void;
 }
-
-const GHOST = 'text-xs sm:text-sm text-neutral-400 hover:text-white px-2 py-2 transition-colors disabled:opacity-50';
 
 /** Foto con el mismo recorte y fondo de las tarjetas de la tienda. */
 function Photo({ src, label, name }: { src: string; label: string; name: string }) {
@@ -60,17 +59,17 @@ export default function PhotoReviewItem({ product, work, busy, onApprove, onReto
             {message && <p className="text-xs text-neutral-400">{message}</p>}
             {ready ? (
                 <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" onClick={onApprove} disabled={busy} className={PRIMARY}>
+                    <button type="button" onClick={onApprove} disabled={busy} className={`${PRIMARY} min-h-11`}>
                         {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                         Aprobar
                     </button>
-                    <button type="button" onClick={onRetouch} disabled={busy} className={SECONDARY}>Retocar</button>
-                    <button type="button" onClick={onDiscard} disabled={busy} className={GHOST}>Descartar</button>
+                    <button type="button" onClick={onRetouch} disabled={busy} className={ADD_BUTTON}>Retocar</button>
+                    <button type="button" onClick={onDiscard} disabled={busy} className={`${TEXT_BUTTON} px-2`}>Descartar</button>
                 </div>
             ) : work?.status === 'manual' ? (
-                <button type="button" onClick={onRetouch} className={SECONDARY}>Quitar fondo a mano</button>
+                <button type="button" onClick={onRetouch} className={ADD_BUTTON}>Quitar fondo a mano</button>
             ) : product.previous && !work ? (
-                <button type="button" onClick={onUndo} disabled={busy} className={SECONDARY}>
+                <button type="button" onClick={onUndo} disabled={busy} className={ADD_BUTTON}>
                     {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                     Volver a la anterior
                 </button>

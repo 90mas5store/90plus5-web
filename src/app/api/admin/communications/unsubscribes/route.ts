@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { saveErrorMessage } from '@/lib/admin/saveError';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { normalizeEmail } from '@/lib/communications/unsubscribeToken';
@@ -46,12 +47,12 @@ export async function DELETE(request: NextRequest) {
             .eq('email', normalizeEmail(rawEmail));
 
         if (error) {
-            return NextResponse.json({ error: error.message }, { status: 500 });
+            return NextResponse.json({ error: saveErrorMessage(error) }, { status: 500 });
         }
 
         return NextResponse.json({ ok: true });
     } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Error reactivando suscripción';
+        const message = saveErrorMessage(err);
         return NextResponse.json({ error: message }, { status: 500 });
     }
 }

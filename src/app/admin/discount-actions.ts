@@ -20,6 +20,16 @@ interface DiscountCodeData {
     active?: boolean
 }
 
+/** Los errores vuelven como resultado: los que se lanzan llegan al navegador sin su mensaje. */
+type ActionResult = { success: true } | { success: false; error: string }
+
+const DUPLICATE = '23505'
+
+const fail = (error: { code?: string; message: string }): ActionResult => {
+    console.error('[cupones]', error)
+    return { success: false, error: error.code === DUPLICATE ? 'Ya existe un cupón con ese código' : 'No se pudo guardar el cupón' }
+}
+
 async function requireAdminUser() {
     const user = await getAdminUser()
     if (!user) throw new Error('Unauthorized')
@@ -46,14 +56,12 @@ async function logDiscountChange(user: { id: string; email?: string }, before: R
     await tryAdminLog(user, ADMIN_LOG.discountUpdated, { subject: String(before.code), changes })
 }
 
-export async function createDiscountCode(data: DiscountCodeData) {
-    const parseResult = discountCodeAdminSchema.safeParse(data);
-    if (!parseResult.success) {
-        throw new Error(`Datos inválidos: ${parseResult.error.issues.map(i => i.message).join(' | ')}`);
-    }
-
-    const validData = parseResult.data;
+export async function createDiscountCode(data: DiscountCodeData): Promise<ActionResult> {
     const user = await requireAdminUser()
+    const parsed = discountCodeAdminSchema.safeParse(data)
+    if (parsed.success === false) return { success: false, error: parsed.error.issues[0].message }
+
+    const validData = parsed.data
     const supabase = createAdminClient()
 
     const { error } = await supabase
@@ -71,19 +79,24 @@ export async function createDiscountCode(data: DiscountCodeData) {
             created_by: user.email ?? user.id,
         })
 
-    if (error) throw new Error(error.message)
+    if (error) return fail(error)
     await tryAdminLog(user, ADMIN_LOG.discountCreated, { subject: `${validData.code} · ${validData.discount_pct}%` })
     revalidatePath('/admin/descuentos')
     return { success: true }
 }
 
-export async function updateDiscountCode(id: string, data: Partial<DiscountCodeData>) {
+export async function updateDiscountCode(id: string, changes: Partial<DiscountCodeData>): Promise<ActionResult> {
     const user = await requireAdminUser()
+    const parsed = discountCodeAdminSchema.partial().safeParse(changes)
+    if (parsed.success === false) return { success: false, error: parsed.error.issues[0].message }
+
+    // Solo lo que se mandó: el esquema completa lo que falta con valores de cupón nuevo
+    const data = Object.fromEntries(Object.entries(parsed.data).filter(([field]) => field in changes)) as Partial<DiscountCodeData>
     const supabase = createAdminClient()
     const { data: before } = await supabase.from('discount_codes').select(LOGGED_FIELDS).eq('id', id).maybeSingle()
 
     const updatePayload: Record<string, unknown> = { updated_at: new Date().toISOString() }
-    if (data.code !== undefined) updatePayload.code = data.code.toUpperCase().trim()
+    if (data.code !== undefined) updatePayload.code = data.code
     if (data.description !== undefined) updatePayload.description = data.description || null
     if (data.discount_pct !== undefined) updatePayload.discount_pct = data.discount_pct
     if (data.category_ids !== undefined) updatePayload.category_ids = data.category_ids
@@ -98,13 +111,13 @@ export async function updateDiscountCode(id: string, data: Partial<DiscountCodeD
         .update(updatePayload)
         .eq('id', id)
 
-    if (error) throw new Error(error.message)
+    if (error) return fail(error)
     await logDiscountChange(user, before, updatePayload)
     revalidatePath('/admin/descuentos')
     return { success: true }
 }
 
-export async function toggleDiscountCode(id: string, active: boolean) {
+export async function toggleDiscountCode(id: string, active: boolean): Promise<ActionResult> {
     const user = await requireAdminUser()
     const supabase = createAdminClient()
     const { data: before } = await supabase.from('discount_codes').select(LOGGED_FIELDS).eq('id', id).maybeSingle()
@@ -114,13 +127,13 @@ export async function toggleDiscountCode(id: string, active: boolean) {
         .update({ active, updated_at: new Date().toISOString() })
         .eq('id', id)
 
-    if (error) throw new Error(error.message)
+    if (error) return fail(error)
     await logDiscountChange(user, before, { active })
     revalidatePath('/admin/descuentos')
     return { success: true }
 }
 
-export async function deleteDiscountCode(id: string) {
+export async function deleteDiscountCode(id: string): Promise<ActionResult> {
     const user = await requireAdminUser()
     const supabase = createAdminClient()
 
@@ -131,7 +144,7 @@ export async function deleteDiscountCode(id: string) {
         .select('code, discount_pct')
         .maybeSingle()
 
-    if (error) throw new Error(error.message)
+    if (error) return fail(error)
     if (removed) await tryAdminLog(user, ADMIN_LOG.discountDeleted, { subject: `${removed.code} · ${removed.discount_pct}%` })
     revalidatePath('/admin/descuentos')
     return { success: true }

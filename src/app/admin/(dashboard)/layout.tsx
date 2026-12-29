@@ -46,7 +46,7 @@ export default async function AdminLayout({
             {/* 🟢 MAIN CONTENT */}
             <main className="flex-1 min-w-0 relative flex flex-col overflow-hidden bg-[#050505]">
                 {/* Header táctil con buscador solo en móvil */}
-                <AdminMobileHeader userEmail={user.email} />
+                <AdminMobileHeader />
 
                 {/* Contenido scrollable */}
                 <div id={ADMIN_SCROLL_ID} className="flex-1 overflow-y-auto p-3 pb-24 md:p-8 md:pb-8 w-full">

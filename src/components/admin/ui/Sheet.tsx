@@ -10,10 +10,12 @@ interface SheetProps {
     onClose: () => void;
     children: ReactNode;
     footer?: ReactNode;
+    /** Para formularios con varios campos. */
+    wide?: boolean;
 }
 
 /** Ventana que sube desde abajo en el celular y sale al centro en la computadora. Se muestra mientras está montada. */
-export default function Sheet({ title, onClose, children, footer }: SheetProps) {
+export default function Sheet({ title, onClose, children, footer, wide = false }: SheetProps) {
     const ref = useModalDialog<HTMLDivElement>(true, onClose);
     return (
         <Portal>
@@ -27,7 +29,7 @@ export default function Sheet({ title, onClose, children, footer }: SheetProps) 
                     aria-modal="true"
                     aria-label={title}
                     tabIndex={-1}
-                    className="flex max-h-[85dvh] w-full flex-col !outline-none rounded-t-3xl border-t border-white/[0.12] bg-[#0a0c10] animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none sm:max-w-md sm:rounded-3xl sm:border"
+                    className={`flex max-h-[85dvh] w-full flex-col !outline-none rounded-t-3xl border-t border-white/[0.12] bg-[#0a0c10] animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none sm:rounded-3xl sm:border ${wide ? 'sm:max-w-xl' : 'sm:max-w-md'}`}
                 >
                     <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-4 pb-2">
                         <h2 className="min-w-0 truncate text-base font-black text-white">{title}</h2>

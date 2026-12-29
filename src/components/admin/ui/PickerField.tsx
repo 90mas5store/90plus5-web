@@ -14,7 +14,7 @@ interface PickerFieldProps {
     /** Qué dice cuando no hay nada elegido; también es la opción para quitarlo. */
     emptyLabel: string;
     onChange: (id: string) => void;
-    create: { label: string; onClick: () => void };
+    create?: { label: string; onClick: () => void };
 }
 
 const NONE = '';
@@ -45,13 +45,15 @@ export default function PickerField({ id, title, items, value, emptyLabel, onCha
                         setOpen(false);
                     }}
                     onClose={() => setOpen(false)}
-                    create={{
-                        label: create.label,
-                        onClick: () => {
-                            setOpen(false);
-                            create.onClick();
-                        },
-                    }}
+                    create={
+                        create && {
+                            label: create.label,
+                            onClick: () => {
+                                setOpen(false);
+                                create.onClick();
+                            },
+                        }
+                    }
                 />
             )}
         </>

@@ -6,7 +6,7 @@ import ImageUpload from '@/components/admin/ImageUpload';
 import ImageTouchUpModal from '@/components/admin/image-editor/ImageTouchUpModal';
 import { PHOTO_ACCEPT } from '@/lib/images/photoUploadRules';
 import type { ProductForm } from '../useProductForm';
-import FormSection from './FormSection';
+import FormSection from '@/components/admin/ui/FormSection';
 import Sheet from '@/components/admin/ui/Sheet';
 import { useGalleryPhotos } from './useGalleryPhotos';
 import { HINT, LABEL } from '@/components/admin/ui/styles';
@@ -54,7 +54,7 @@ export default function PhotosSection({ form }: { form: ProductForm }) {
 
     return (
         <FormSection title="Fotos">
-            <ImageUpload value={formData.image_url} onChange={(image_url) => form.setFields({ image_url })} uniformSize layout="side" />
+            <ImageUpload value={formData.image_url} onChange={(image_url) => form.setFields({ image_url })} uniformSize />
 
             <div className="mt-5 border-t border-white/[0.06] pt-4">
                 <h3 className={LABEL}>Más fotos · {productImages.length}</h3>
@@ -118,7 +118,6 @@ export default function PhotosSection({ form }: { form: ProductForm }) {
 
             {gallery.retouching && (
                 <ImageTouchUpModal
-                    isOpen
                     originalSrc={gallery.retouching.original_url || gallery.retouching.image_url}
                     currentCutoutSrc={gallery.retouching.image_url}
                     originalPlacement={gallery.retouching.original_placement}

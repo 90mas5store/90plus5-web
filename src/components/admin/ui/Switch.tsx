@@ -5,18 +5,21 @@ interface SwitchProps {
     hint?: string;
     /** Solo el interruptor y su nombre, para ponerlo junto a un título. */
     inline?: boolean;
+    /** En una fila que ya dice el nombre: se lee, pero no se repite a la vista. */
+    hideLabel?: boolean;
 }
 
-export default function Switch({ checked, onChange, label, hint, inline = false }: SwitchProps) {
+export default function Switch({ checked, onChange, label, hint, inline = false, hideLabel = false }: SwitchProps) {
     return (
         <button
             type="button"
             role="switch"
             aria-checked={checked}
+            aria-label={hideLabel ? label : undefined}
             onClick={() => onChange(!checked)}
-            className={`flex min-h-11 shrink-0 cursor-pointer select-none items-center gap-3 text-left ${inline ? '' : 'w-full justify-between'}`}
+            className={`flex min-h-11 shrink-0 cursor-pointer select-none items-center gap-3 text-left ${inline || hideLabel ? '' : 'w-full justify-between'}`}
         >
-            <span className="min-w-0">
+            <span className={hideLabel ? 'hidden' : 'min-w-0'}>
                 <span className={`block text-sm font-semibold ${checked ? 'text-white' : 'text-neutral-400'}`}>{label}</span>
                 {hint && <span className="block text-xs text-neutral-400">{hint}</span>}
             </span>

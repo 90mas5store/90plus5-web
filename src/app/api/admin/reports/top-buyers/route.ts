@@ -1,20 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdminApi } from '@/lib/auth/requireAdminApi'
-
-interface CustomerReportItem {
-    email: string
-    name: string
-    phone: string
-    totalSpent: number
-    totalOrders: number
-    totalJerseys: number
-    avgOrderValue: number
-    lastOrderDate: string
-    freeJerseysEarned: number
-    jerseysUntilNext: number
-    loyaltyTier: 'VIP_LEGEND' | 'LOYAL_FAN' | 'STARTER_FAN'
-}
+import { rewardProgress, type TopBuyer } from '@/lib/orders/loyalty'
 
 export async function GET(request: NextRequest) {
     const unauthorized = await requireAdminApi()
@@ -50,15 +37,7 @@ export async function GET(request: NextRequest) {
         }
 
         // Agrupar por correo electrónico del comprador
-        const customerMap = new Map<string, {
-            email: string
-            name: string
-            phone: string
-            totalSpent: number
-            totalOrders: number
-            totalJerseys: number
-            lastOrderDate: string
-        }>()
+        const customerMap = new Map<string, Omit<TopBuyer, 'rewards' | 'shirtsUntilNext'>>()
 
         for (const order of orders || []) {
             if (!order.customer_email) continue
@@ -89,29 +68,8 @@ export async function GET(request: NextRequest) {
             }
         }
 
-        // Calcular niveles de fidelidad y recompensas de 5ta camisa
-        const results: CustomerReportItem[] = Array.from(customerMap.values())
-            .map(c => {
-                const totalJerseys = c.totalJerseys
-                const freeJerseysEarned = Math.floor(totalJerseys / 5)
-                const remainder = totalJerseys % 5
-                const jerseysUntilNext = remainder === 0 ? 5 : 5 - remainder
-
-                let loyaltyTier: 'VIP_LEGEND' | 'LOYAL_FAN' | 'STARTER_FAN' = 'STARTER_FAN'
-                if (totalJerseys >= 5) {
-                    loyaltyTier = 'VIP_LEGEND'
-                } else if (totalJerseys >= 3) {
-                    loyaltyTier = 'LOYAL_FAN'
-                }
-
-                return {
-                    ...c,
-                    avgOrderValue: c.totalOrders > 0 ? c.totalSpent / c.totalOrders : 0,
-                    freeJerseysEarned,
-                    jerseysUntilNext,
-                    loyaltyTier,
-                }
-            })
+        const results: TopBuyer[] = Array.from(customerMap.values())
+            .map(c => ({ ...c, ...rewardProgress(c.totalJerseys) }))
             .filter(c => c.totalJerseys >= minJerseys)
             .sort((a, b) => b.totalSpent - a.totalSpent)
 

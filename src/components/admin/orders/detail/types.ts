@@ -1,4 +1,3 @@
-import { SITE_URL } from "@/lib/config/site";
 import type { WithVariantCost } from '@/lib/catalog/variantCost';
 import { normalizeOrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_SEQUENCE } from '@/lib/config/orderStatus';
 
@@ -81,34 +80,37 @@ export interface OrderDetailData {
     payments: OrderDetailPayment[];
 }
 
+/** Cuentas del pedido. Solo suman los pagos verificados. */
+export interface OrderMoney {
+    subtotal: number;
+    discount: number;
+    shipping: number;
+    total: number;
+    paid: number;
+    /** Lo que falta cobrar. */
+    due: number;
+    /** Lo que pagó de más. */
+    credit: number;
+    settled: boolean;
+}
+
 export interface LifecycleStep {
     key: string;
-    shortLabel: string;
     label: string;
 }
 
-const SHORT_LABELS: Record<(typeof ORDER_STATUS_SEQUENCE)[number], string> = {
-    pending_payment_50: 'Verificar',
-    deposit_paid: 'Anticipo',
-    processing: 'Proveedor',
-    in_transit: 'Tránsito',
-    ready_for_delivery: 'Listo',
-    pending_second_payment: '2do Pago',
-    shipped_to_costumer: 'Enviado',
-    completed: 'Entregado',
-};
-
-export const ORDER_LIFECYCLE_STEPS: LifecycleStep[] = ORDER_STATUS_SEQUENCE.map((key) => ({
+const ORDER_LIFECYCLE_STEPS: LifecycleStep[] = ORDER_STATUS_SEQUENCE.map((key) => ({
     key,
-    shortLabel: SHORT_LABELS[key],
     label: ORDER_STATUS_LABELS[key],
 }));
 
-export const IMMEDIATE_LIFECYCLE_STEPS: LifecycleStep[] = [
-    { key: 'ready_for_delivery', shortLabel: 'Por entregar', label: 'Por entregar' },
-    { key: 'shipped_to_costumer', shortLabel: 'En camino', label: 'En camino' },
-    { key: 'completed', shortLabel: 'Entregado', label: 'Entregado' },
+const IMMEDIATE_LIFECYCLE_STEPS: LifecycleStep[] = [
+    { key: 'ready_for_delivery', label: 'Por entregar' },
+    { key: 'shipped_to_costumer', label: 'En camino' },
+    { key: 'completed', label: 'Entregado' },
 ];
+
+export const lifecycleSteps = (fulfillmentType?: string | null) => (fulfillmentType === 'inmediata' ? IMMEDIATE_LIFECYCLE_STEPS : ORDER_LIFECYCLE_STEPS);
 
 export const VERIFIED_PAYMENT_STATUSES = ['verified', 'succeeded', 'completed'];
 
@@ -143,6 +145,35 @@ export function getNextLogicalStatus(
     return ORDER_LIFECYCLE_STEPS[currentIdx + 1] || null;
 }
 
+/** Se puede volver atrás o avanzar un paso, no saltarse etapas. */
+export function isStepReachable({ status, fulfillment_type }: Pick<OrderDetailData, 'status' | 'fulfillment_type'>, key: string, settled: boolean): boolean {
+    const steps = lifecycleSteps(fulfillment_type);
+    const current = steps.findIndex((step) => step.key === normalizeOrderStatus(status));
+    if (isCancelledOrder(status) || current === -1) return true;
+    if (steps.findIndex((step) => step.key === key) <= current + 1) return true;
+    return settled && steps[current].key === 'ready_for_delivery' && key === 'shipped_to_costumer';
+}
+
+const cents = (amount: number) => Math.round(amount * 100) / 100;
+
+export function getOrderMoney({ subtotal, discount_amount, total_amount, payments }: Pick<OrderDetailData, 'subtotal' | 'discount_amount' | 'total_amount' | 'payments'>): OrderMoney {
+    const total = Number(total_amount) || 0;
+    const items = Number(subtotal) || 0;
+    const discount = Number(discount_amount) || 0;
+    const paid = cents((payments || []).filter(({ status }) => VERIFIED_PAYMENT_STATUSES.includes(status)).reduce((sum, { amount }) => sum + (Number(amount) || 0), 0));
+    const due = Math.max(0, cents(total - paid));
+    return {
+        subtotal: items,
+        discount,
+        shipping: Math.max(0, cents(total + discount - items)),
+        total,
+        paid,
+        due,
+        credit: Math.max(0, cents(paid - total)),
+        settled: due <= 0.01 && total > 0,
+    };
+}
+
 export function getItemDisplayName(item: OrderDetailItem): string {
     if (!item.products?.name && item.item_label) {
         return item.item_label;
@@ -151,39 +182,4 @@ export function getItemDisplayName(item: OrderDetailItem): string {
     const teamName = Array.isArray(teamsRel) ? teamsRel[0]?.name : teamsRel?.name;
     const productName = item.products?.name || item.item_label || 'Producto';
     return teamName ? `${teamName} — ${productName}` : productName;
-}
-
-export function buildContextualWhatsAppUrl(order: {
-    id: string;
-    customer_name: string;
-    customer_phone?: string | null;
-    status: string;
-    remainingBalance: number;
-}): string {
-    const cleanPhone = order.customer_phone?.replace(/\D/g, '') || '';
-    const fullPhone = cleanPhone.startsWith('504') ? cleanPhone : `504${cleanPhone}`;
-    const shortId = order.id.slice(0, 8).toUpperCase();
-    const firstName = order.customer_name?.split(' ')[0] || '';
-    const normalized = normalizeOrderStatus(order.status);
-
-    const siteUrl = SITE_URL;
-    const payUrl = `${siteUrl}/pagar/${order.id}`;
-
-    let msg = `¡Hola ${firstName}! Te saludamos de 90+5 Store respecto a tu pedido #${shortId}.`;
-
-    if (normalized === 'pending_payment_50') {
-        msg = `¡Hola ${firstName}! Recibimos tu pedido #${shortId} en 90+5 Store. Puedes completar tu anticipo con tarjeta o ver nuestras cuentas y subir tu comprobante aquí: ${payUrl}`;
-    } else if (normalized === 'in_transit') {
-        msg = order.remainingBalance > 0.01
-            ? `¡Hola ${firstName}! Tu pedido #${shortId} de 90+5 Store ya viene en tránsito. Si deseas abonar o saldar tu pendiente (L ${order.remainingBalance.toLocaleString('es-HN')}) con tarjeta o transferencia puedes hacerlo aquí: ${payUrl}`
-            : `¡Hola ${firstName}! Tu pedido #${shortId} de 90+5 Store ya viene en tránsito y está 100% saldado. Al llegar saldrá directo hacia ti.`;
-    } else if (normalized === 'ready_for_delivery' || normalized === 'pending_second_payment') {
-        msg = order.remainingBalance > 0.01
-            ? `¡Hola ${firstName}! ¡Tu pedido #${shortId} ya llegó y está listo para envío! Para despacharlo hoy mismo solo resta el saldo de L ${order.remainingBalance.toLocaleString('es-HN')}. Puedes pagarlo con tarjeta o transferencia aquí: ${payUrl}`
-            : `¡Hola ${firstName}! ¡Tu pedido #${shortId} ya llegó y como está 100% saldado lo estamos preparando para enviártelo!`;
-    } else if (normalized === 'shipped_to_costumer') {
-        msg = `¡Hola ${firstName}! Tu pedido #${shortId} de 90+5 Store ya salió en ruta hacia tu dirección.`;
-    }
-
-    return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`;
 }

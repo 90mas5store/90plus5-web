@@ -38,7 +38,6 @@ export interface AudienceCustomerRow {
     totalJerseys: number;
     totalSpent: number;
     lastOrderDate: string;
-    loyaltyTier: 'VIP_LEGEND' | 'LOYAL_FAN' | 'STARTER_FAN';
     isUnsubscribed: boolean;
 }
 
@@ -130,14 +129,9 @@ export const ACTIVE_ORDER_STATUSES = [
     'shipped_to_costumer',
 ] as const;
 
-export const CAMPAIGN_TYPE_LABELS: Record<CampaignType, string> = {
-    transactional: 'Aviso de pedido',
-    marketing: 'Promoción / Difusión',
-};
-
 export const TEMPLATE_LABELS: Record<TemplateKey, string> = {
     delay_apology: 'Disculpa por retraso',
-    batch_update: 'Actualización de lote',
-    promotion: 'Promoción / Novedad',
-    custom: 'Comunicado libre',
+    batch_update: 'Seguimiento del pedido',
+    promotion: 'Promoción',
+    custom: 'Mensaje libre',
 };

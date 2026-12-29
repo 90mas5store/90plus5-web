@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { INPUT } from '@/components/admin/surfaces';
 import type { CatalogItem } from '@/types/adminProduct';
 import { PRODUCT_AUDIENCES } from '@/lib/products/audiences';
+import ModelGroupField from '../ModelGroupField';
 import ProductColorField from '../ProductColorField';
 import QuickCreateModal from '../QuickCreateModal';
-import SneakerSilhouetteColorCard from '../SneakerSilhouetteColorCard';
 import type { ProductForm } from '../useProductForm';
 import Field from '@/components/admin/ui/Field';
-import FormSection from './FormSection';
+import FormSection from '@/components/admin/ui/FormSection';
 import PickerField from '@/components/admin/ui/PickerField';
 import { FIELD_HEIGHT, NOTICE, TEXT_BUTTON } from '@/components/admin/ui/styles';
 
@@ -155,24 +155,18 @@ export default function InfoSection({ form }: { form: ProductForm }) {
                     </Field>
                 )}
 
+                {groupsColors && (
+                    <div className="col-span-2 min-w-0">
+                        <ModelGroupField
+                            value={formData.model_group}
+                            suggestFrom={`${catalogs.brands.find((b) => b.id === formData.brand_id)?.name ?? ''} ${formData.name}`}
+                            existing={catalogs.existingModelGroups}
+                            onChange={(model_group) => setFields({ model_group })}
+                        />
+                    </div>
+                )}
                 <div className="col-span-2 min-w-0">
-                    {groupsColors ? (
-                        <SneakerSilhouetteColorCard
-                            formData={formData}
-                            brands={catalogs.brands}
-                            existingModelGroups={catalogs.existingModelGroups}
-                            existingColors={catalogs.existingColors}
-                            onChange={(event) => setFields({ [event.target.name]: event.target.value })}
-                            onSetFields={setFields}
-                        />
-                    ) : (
-                        <ProductColorField
-                            colorName={formData.color_name}
-                            colorHex={formData.color_hex}
-                            existingColors={catalogs.existingColors}
-                            onSetFields={setFields}
-                        />
-                    )}
+                    <ProductColorField colorName={formData.color_name} colorHex={formData.color_hex} existingColors={catalogs.existingColors} onSetFields={setFields} />
                 </div>
 
                 <Field label="Descripción" className="col-span-2">
@@ -190,13 +184,14 @@ export default function InfoSection({ form }: { form: ProductForm }) {
                 </Field>
             </div>
 
-            <QuickCreateModal
-                isOpen={creating !== null}
-                type={creating ?? 'team'}
-                leagues={available(catalogs.leagues, '')}
-                onClose={() => setCreating(null)}
-                onCreated={creating === 'brand' ? form.addBrand : form.addTeam}
-            />
+            {creating && (
+                <QuickCreateModal
+                    type={creating}
+                    leagues={available(catalogs.leagues, '')}
+                    onClose={() => setCreating(null)}
+                    onCreated={creating === 'brand' ? form.addBrand : form.addTeam}
+                />
+            )}
         </FormSection>
     );
 }

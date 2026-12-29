@@ -1,17 +1,12 @@
 import { Suspense } from 'react';
 import CommunicationsWorkspace from '@/components/admin/communications/CommunicationsWorkspace';
+import { ListLoading } from '@/components/admin/ui/ListState';
 
 export const dynamic = 'force-dynamic';
 
 export default function AdminComunicacionesPage() {
     return (
-        <Suspense
-            fallback={
-                <div className="max-w-7xl mx-auto py-12 text-center text-xs text-neutral-500">
-                    Cargando módulo de comunicaciones...
-                </div>
-            }
-        >
+        <Suspense fallback={<ListLoading label="Cargando comunicaciones" />}>
             <CommunicationsWorkspace />
         </Suspense>
     );

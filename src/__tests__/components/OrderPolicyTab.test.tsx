@@ -24,7 +24,7 @@ describe('OrderPolicyTab', () => {
         await screen.findByText('Cortés');
         fireEvent.change(screen.getByLabelText('Departamento'), { target: { value: 'Cortés' } });
         fireEvent.change(screen.getByLabelText('Municipio que tendrá envío gratis'), { target: { value: 'San Pedro Sula' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar reglas' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
         const saved = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
@@ -36,11 +36,11 @@ describe('OrderPolicyTab', () => {
         vi.stubGlobal('fetch', vi.fn(async () => Response.json({ policy: INITIAL_ORDER_POLICY })));
         const { unmount } = render(<OrderPolicyTab />);
         fireEvent.change(await screen.findByLabelText('Días de cierre de cada mes'), { target: { value: '31' } });
-        expect(screen.getByRole('button', { name: 'Guardar reglas' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
         unmount();
 
         vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })));
         render(<OrderPolicyTab />);
-        expect(await screen.findByText(/No se pudieron cargar/)).toBeInTheDocument();
+        expect(await screen.findByText(/No se pudo cargar/)).toBeInTheDocument();
     });
 });
