@@ -27,7 +27,7 @@ import {
     type N1coCardFormData,
     type N1coCardFormErrors,
 } from '@/components/checkout/N1coCardForm';
-import { trackPurchaseOnce } from '@/components/analytics/AnalyticsTracker';
+import { sendAnalyticsEvent, trackPurchaseOnce } from '@/components/analytics/AnalyticsTracker';
 import { saveOrderSnapshot } from '@/lib/checkout/orderSnapshot';
 import { buildCartHelpMessage, describeCartItem, formatCartSize } from '@/lib/cart/cartItem';
 import { formatPrice } from '@/lib/products/price';
@@ -176,12 +176,8 @@ export default function CheckoutPage() {
     useEffect(() => {
         if (items.length > 0 && !checkoutTrackedRef.current) {
             checkoutTrackedRef.current = true;
-            if (typeof window !== 'undefined' && window.trackEvent) {
-                window.trackEvent('checkout_start', {
-                    itemCount: items.length,
-                    total,
-                });
-            }
+            // Directo: al entrar por un enlace, window.trackEvent puede no existir todavía
+            sendAnalyticsEvent('checkout_start', { itemCount: items.length, total });
         }
     }, [items.length, total]);
 

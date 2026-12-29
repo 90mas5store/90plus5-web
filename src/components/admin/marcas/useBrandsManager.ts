@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import useToastMessage from '@/hooks/useToastMessage';
+import { usePublishChanges } from '@/hooks/usePublishChanges';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { Brand, BrandFormData } from './types';
 
@@ -21,6 +22,7 @@ export function useBrandsManager() {
     const supabaseRef = useRef(createClient());
     const supabase = supabaseRef.current;
     const toast = useToastMessage();
+    const publishChanges = usePublishChanges();
     const { isSuperAdmin } = useAdminRole();
 
     const [brands, setBrands] = useState<Brand[]>([]);
@@ -136,6 +138,7 @@ export function useBrandsManager() {
             setIsModalOpen(false);
             setEditingBrand(null);
             fetchBrands();
+            await publishChanges();
         } catch (error: unknown) {
             console.error('Error saving brand:', error);
             toast.error(`Error: ${(error as Error).message}`);
@@ -154,6 +157,7 @@ export function useBrandsManager() {
             if (error) throw error;
             toast.success('Marca movida a la papelera');
             setBrands((prev) => prev.filter((b) => b.id !== id));
+            await publishChanges();
         } catch (error: unknown) {
             console.error('Error deleting brand:', error);
             toast.error('Error al eliminar');

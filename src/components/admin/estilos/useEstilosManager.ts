@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import useToastMessage from "@/hooks/useToastMessage";
-import { clearProductCache } from "@/lib/api";
-import { revalidateConfig } from "@/app/admin/actions";
+import { usePublishChanges } from "@/hooks/usePublishChanges";
 import { Patch, Size, Team, Player, League, Category, EMPTY_PATCH, EMPTY_SIZE } from "./types";
 
 export function useEstilosManager() {
@@ -13,10 +12,7 @@ export function useEstilosManager() {
     const [activeTab, setActiveTab] = useState<"parches" | "tallas" | "plantillas">("parches");
 
     /** Tallas, parches y dorsales salen en el HTML de cada ficha: hay que regenerarlas al cambiarlos. */
-    const publishChanges = () => {
-        clearProductCache('catalog');
-        revalidateConfig().catch(() => toast.error("Se guardó, pero la tienda puede tardar hasta una hora en mostrarlo"));
-    };
+    const publishChanges = usePublishChanges();
 
     // ── Parches ──────────────────────────────────────────
     const [patches, setPatches] = useState<Patch[]>([]);

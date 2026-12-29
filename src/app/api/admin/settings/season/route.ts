@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getSeasonSettings, invalidateSeasonSettingsCache, DEFAULT_SEASON_SETTINGS } from '@/lib/seasonSettings';
-import { revalidatePath } from 'next/cache';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { z } from 'zod';
 
 const updateSeasonSchema = z.object({
@@ -95,11 +95,7 @@ export async function POST(request: NextRequest) {
         // Invalidar caché en memoria
         invalidateSeasonSettingsCache();
 
-        // Revalidar paths de Next.js
-        try {
-            revalidatePath('/', 'layout');
-            revalidatePath('/catalogo');
-        } catch { /* ignore in edge/dev */ }
+        await refreshStore();
 
         return NextResponse.json({
             success: true,

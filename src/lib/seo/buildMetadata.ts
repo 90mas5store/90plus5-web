@@ -26,6 +26,11 @@ export function withBrand(title: string): string {
     return title.includes(SITE_CONFIG.name) ? title : `${title} | ${SITE_CONFIG.name}`;
 }
 
+/** Título de la pestaña y de Google: con la marca si cabe; si no, manda lo que se vende. */
+export function fitTitle(title: string): Metadata["title"] {
+    return withBrand(title).length <= SEO.titleMaxLength ? title : { absolute: title };
+}
+
 /** Convierte una ruta relativa en URL absoluta del sitio. */
 export function absoluteUrl(pathOrUrl: string): string {
     if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
@@ -70,7 +75,7 @@ export function buildMetadata({
     const ogImages = normalizeImages(images, title);
 
     return {
-        title,
+        title: fitTitle(title),
         description,
         alternates: { canonical: url },
         openGraph: {

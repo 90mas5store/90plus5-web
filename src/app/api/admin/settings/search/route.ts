@@ -6,7 +6,7 @@ import {
     invalidateSearchSettingsCache,
     SEARCH_SETTINGS_KEY,
 } from '@/lib/search/searchSettings';
-import { revalidatePath } from 'next/cache';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { z } from 'zod';
 
 const aliasRuleSchema = z.object({
@@ -123,8 +123,7 @@ export async function POST(request: NextRequest) {
         }
 
         invalidateSearchSettingsCache();
-        revalidatePath('/');
-        revalidatePath('/catalogo');
+        await refreshStore();
 
         return NextResponse.json({
             success: true,

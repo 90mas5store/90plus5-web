@@ -1,5 +1,6 @@
+import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { publicSupabase } from '@/lib/supabase/public';
 import { createAdminClient } from '@/lib/supabase/admin';
 import ProductoPersonalizar from '@/components/product/ProductoPersonalizar';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -22,8 +23,7 @@ import {
 } from '@/lib/seo/productJsonLd';
 import { getProductDetailsSettings } from '@/lib/productDetailsSettings';
 import { buildProductDetails } from '@/lib/config/productDetails';
-import { buildProductDescription, buildProductSeoName } from '@/lib/seo/productCopy';
-import { SEO } from '@/lib/config/site';
+import { buildProductDescription, buildProductSeoName, buildProductTitle } from '@/lib/seo/productCopy';
 import { SiblingColorOption } from '@/types/productCustomizer';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
 import { loadProductOptions } from '@/lib/products/productOptions';
@@ -73,12 +73,10 @@ export async function generateStaticParams(): Promise<{ slug: string }[]> {
 }
 
 // 🛠️ Helper to fetch product data (Reusable for metadata & page)
-async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: string } | null> {
-    const supabase = await createClient();
-
+const getProduct = cache(async (slug: string): Promise<SupabaseProduct | { redirect: string } | null> => {
     // 1. Legacy UUID Redirect Logic
     if (UUID_REGEX.test(slug)) {
-        const { data } = await supabase.from('products').select('slug').eq('id', slug).single();
+        const { data } = await publicSupabase.from('products').select('slug').eq('id', slug).single();
         if (data?.slug) return { redirect: `/producto/${data.slug}` };
         return null;
     }
@@ -104,10 +102,7 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
         new Set([slug, decodedSlug, sanitizeSlug(slug), sanitizeSlug(decodedSlug)])
     ).filter(Boolean);
 
-    // Consulta con soporte de model_group/color + fallback seguro si la migración aún no corre
-    let productRow: Record<string, unknown> | null = null;
-
-    const fullQuery = await supabase
+    const { data, error } = await publicSupabase
         .from('products')
         .select(`
             id, name, slug, description, image_url, team_id, league_id, category_id, brand_id, season, gender, allows_customization, trending_until,
@@ -123,33 +118,10 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
         .is('deleted_at', null)
         .limit(1);
 
-    if (fullQuery.error) {
-        const legacyQuery = await supabase
-            .from('products')
-            .select(`
-                id, name, slug, description, image_url, team_id, league_id, category_id, brand_id, season, gender, allows_customization, trending_until,
-                teams (name, slug, logo_url),
-                brands (name, slug, logo_url),
-                categories (name, slug),
-                product_variants (version, price, original_price, active_original_price, active),
-                product_images (id, image_url, sort_order)
-            `)
-            .in('slug', candidates)
-            .eq('active', true)
-            .is('deleted_at', null)
-            .limit(1);
+    // Un fallo de la base no es un producto inexistente: se lanza para no guardar un 404 en caché
+    if (error) throw new Error(`No se pudo leer el producto: ${error.message}`);
 
-        productRow =
-            legacyQuery.data && legacyQuery.data.length > 0
-                ? (legacyQuery.data[0] as unknown as Record<string, unknown>)
-                : null;
-    } else {
-        productRow =
-            fullQuery.data && fullQuery.data.length > 0
-                ? (fullQuery.data[0] as unknown as Record<string, unknown>)
-                : null;
-    }
-
+    const productRow = data[0] as unknown as Record<string, unknown> | undefined;
     if (!productRow) return null;
 
     const rawTeams = productRow.teams as { name: string; slug?: string | null; logo_url?: string } | { name: string; slug?: string | null; logo_url?: string }[] | null;
@@ -164,7 +136,7 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
     let siblingColors: SiblingColorOption[] | null = null;
 
     if (modelGroup && modelGroup.trim().length > 0) {
-        const { data: siblingsData } = await supabase
+        const { data: siblingsData } = await publicSupabase
             .from('products')
             .select('id, slug, name, image_url, color_name, color_hex, sort_order, created_at')
             .eq('model_group', modelGroup.trim())
@@ -218,22 +190,21 @@ async function getProduct(slug: string): Promise<SupabaseProduct | { redirect: s
         allows_customization: (productRow.allows_customization as boolean | undefined) ?? true,
         trending_until: (productRow.trending_until as string | null) ?? null,
     };
-}
+});
 
 type LeagueRef = { name: string; slug: string | null };
 
 /** Liga del producto: la del equipo (su URL canónica) o, si no tiene equipo/liga, la del producto. */
 async function getProductLeague(product: SupabaseProduct): Promise<LeagueRef | null> {
     try {
-        const supabase = await createClient();
         if (product.team_id) {
-            const { data } = await supabase.from('teams').select('leagues(name, slug)').eq('id', product.team_id).maybeSingle();
+            const { data } = await publicSupabase.from('teams').select('leagues(name, slug)').eq('id', product.team_id).maybeSingle();
             const raw = (data as { leagues?: LeagueRef | LeagueRef[] | null } | null)?.leagues;
             const league = Array.isArray(raw) ? raw[0] : raw;
             if (league?.name) return { name: league.name, slug: league.slug ?? null };
         }
         if (product.league_id) {
-            const { data } = await supabase.from('leagues').select('name, slug').eq('id', product.league_id).maybeSingle();
+            const { data } = await publicSupabase.from('leagues').select('name, slug').eq('id', product.league_id).maybeSingle();
             if (data?.name) return { name: data.name, slug: data.slug ?? null };
         }
     } catch {
@@ -289,12 +260,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     if ('redirect' in data) redirect(data.redirect);
 
     const seoName = buildProductSeoName(data);
-    const title = `${seoName} ${SEO.geoSuffix}`;
     const description = buildProductDescription(data, await getOrderPolicy());
 
     // La foto del producto es la imagen al compartir; si no hay, buildMetadata usa la OG por defecto
     return buildMetadata({
-        title,
+        title: buildProductTitle(seoName),
         description,
         path: `/producto/${params.slug}`,
         images: [data.image_url ? { url: data.image_url, alt: seoName } : null],
@@ -303,7 +273,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductoPage({ params }: Props) {
     const result = await getProduct(params.slug);
-    const supabase = await createClient();
 
     if (!result) notFound();
 
@@ -318,8 +287,8 @@ export default async function ProductoPage({ params }: Props) {
 
     // 🔄 Relacionados: mismo equipo → misma liga → temporada (sin los otros colores del mismo modelo)
     const [relatedRows, opciones] = await Promise.all([
-        fetchRelatedProducts(supabase, productData.id, siblingIds),
-        loadProductOptions(supabase, productData),
+        fetchRelatedProducts(publicSupabase, productData.id, siblingIds),
+        loadProductOptions(publicSupabase, productData),
     ]);
     const relatedProducts = relatedRows.map(adaptSupabaseProductToProduct);
 

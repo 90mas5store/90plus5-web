@@ -4,8 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import useToastMessage from '@/hooks/useToastMessage';
 import { useAdminRole } from '@/hooks/useAdminRole';
-import { clearProductCache } from '@/lib/api';
-import { revalidateConfig } from '@/app/admin/actions';
+import { usePublishChanges } from '@/hooks/usePublishChanges';
 import { League, Category, LeagueFormData } from './types';
 
 export const PAGE_SIZE = 20;
@@ -14,6 +13,7 @@ export function useLeaguesManager() {
     const supabaseRef = useRef(createClient());
     const supabase = supabaseRef.current;
     const toast = useToastMessage();
+    const publishChanges = usePublishChanges();
     const { isSuperAdmin } = useAdminRole();
 
     const [leagues, setLeagues] = useState<League[]>([]);
@@ -150,8 +150,7 @@ export function useLeaguesManager() {
             setIsModalOpen(false);
             setEditingLeague(null);
             fetchLeagues();
-            clearProductCache('config');
-            await revalidateConfig();
+            await publishChanges();
         } catch (error: unknown) {
             console.error('Error saving league:', error);
             toast.error(`Error: ${(error as Error).message}`);
@@ -170,8 +169,7 @@ export function useLeaguesManager() {
             if (error) throw error;
             toast.success('Liga movida a la papelera');
             setLeagues((prev) => prev.filter((c) => c.id !== id));
-            clearProductCache('config');
-            await revalidateConfig();
+            await publishChanges();
         } catch (error: unknown) {
             console.error('Error deleting league:', error);
             toast.error('Error al eliminar');

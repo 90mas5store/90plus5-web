@@ -228,7 +228,7 @@ export function useEditProductForm(id: string) {
     const handleDeleteProduct = async () => {
         try {
             setSaving(true);
-            const res = await deleteProductById(supabase, id, formData.slug);
+            const res = await deleteProductById(supabase, id);
             if (res.softDeleted && res.message) {
                 toast.info(res.message);
             } else {

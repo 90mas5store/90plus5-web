@@ -213,6 +213,7 @@ export function leagueHref(
  *   categoría + liga → /categorias/futbol/premier-league/liverpool
  *   solo liga        → /ligas/premier-league/liverpool
  *   sin liga         → /camisetas/liverpool
+ * Una escudería es a la vez equipo y liga: tiene una sola página, la de la liga.
  */
 export function teamPathFor(
     teamSlug: string,
@@ -221,6 +222,7 @@ export function teamPathFor(
 ): string {
     const cleanTeam = normalizePathSlug(teamSlug) ?? teamSlug;
     const cleanLeague = normalizePathSlug(leagueSlug);
+    if (cleanLeague === cleanTeam) return leaguePathFor(cleanLeague, categorySlug);
     if (cleanLeague) {
         return `${leaguePathFor(cleanLeague, categorySlug)}/${encodeURIComponent(cleanTeam)}`;
     }

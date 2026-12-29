@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Product, Config, Category } from '@/lib/types';
-import { getCatalogPaginated } from '@/lib/api';
 import { SearchExecutionMeta } from '@/lib/search/searchEngine';
 import { CatalogFilters } from '@/lib/catalog/filters';
 import { ToastHook } from '@/types/checkout';
@@ -121,6 +120,7 @@ export function useCatalogProducts({
                     priceMax = max;
                 }
 
+                const { getCatalogPaginated } = await import('@/lib/api');
                 const { data, count, searchMeta: nextMeta } = await getCatalogPaginated({
                     page: pageNum,
                     limit: PRODUCTS_PER_PAGE,

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getAdminUser } from '@/lib/auth/getAdminUser';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getCatalogRanking } from '@/lib/catalog/ranking.server';
 import { isVariantEligible, parseStoragePublicUrl } from '@/lib/images/variants';
@@ -58,7 +58,7 @@ async function changePhoto(action: string, id: string, before: string, after: st
         await swapPhoto(db, id, after, before);
         throw error;
     }
-    revalidatePath('/', 'layout');
+    await refreshStore();
     return NextResponse.json({ image: after });
 }
 

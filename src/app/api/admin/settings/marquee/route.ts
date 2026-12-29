@@ -1,6 +1,6 @@
-import { revalidatePath } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { marqueeSettingsSchema } from '@/lib/config/marquee';
 import { MARQUEE_KEY, getMarqueeSettings, invalidateMarqueeSettingsCache } from '@/lib/marqueeSettings';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -32,6 +32,6 @@ export async function POST(request: NextRequest) {
     }
 
     invalidateMarqueeSettingsCache();
-    revalidatePath('/');
+    await refreshStore();
     return NextResponse.json({ settings: parsed.data });
 }

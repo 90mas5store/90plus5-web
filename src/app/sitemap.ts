@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
+import { publicSupabase } from '@/lib/supabase/public'
 import { INFO_ROUTES } from '@/lib/config/routes'
 import { SITE_URL } from '@/lib/config/site'
 import {
@@ -34,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         try {
             supabase = createAdminClient();
         } catch {
-            supabase = await createClient();
+            supabase = publicSupabase;
         }
 
         // 2. Productos activos (Prioridad máxima después del inicio)

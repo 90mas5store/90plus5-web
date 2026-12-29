@@ -1,13 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-    getCatalog,
-    getConfig,
-    getSearchablePlayers,
-    getSearchSettingsClient,
-    SearchablePlayer,
-} from '@/lib/api';
+import type { SearchablePlayer } from '@/lib/api';
 import { Product, Category, League } from '@/lib/types';
 import { SearchResult, QuickClub } from '@/types/search';
 import { useLiveMatches } from '@/hooks/useLiveMatches';
@@ -47,6 +41,17 @@ const EMPTY_META: SearchExecutionMeta = {
     anchorTerm: null,
 };
 
+/** El acceso a los datos se descarga al abrir el buscador, no con cada página. */
+async function fetchSearchData() {
+    const api = await import('@/lib/api');
+    return Promise.all([
+        api.getCatalog().catch(() => []),
+        api.getConfig().catch(() => null),
+        api.getSearchablePlayers().catch(() => []),
+        api.getSearchSettingsClient().catch(() => DEFAULT_SEARCH_SETTINGS),
+    ]);
+}
+
 export function useSearchCatalog(value: string, enableLiveResults: boolean = true) {
     const [catalog, setCatalog] = useState<Product[]>(() => globalCatalog || []);
     const [categories, setCategories] = useState<Category[]>(() => globalCategories || []);
@@ -85,17 +90,8 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
             return;
         }
 
-        const fetchCatalog = typeof getCatalog === 'function' ? getCatalog().catch(() => []) : Promise.resolve([]);
-        const fetchConfig = typeof getConfig === 'function' ? getConfig().catch(() => null) : Promise.resolve(null);
-        const fetchPlayers =
-            typeof getSearchablePlayers === 'function' ? getSearchablePlayers().catch(() => []) : Promise.resolve([]);
-        const fetchSettings =
-            typeof getSearchSettingsClient === 'function'
-                ? getSearchSettingsClient().catch(() => DEFAULT_SEARCH_SETTINGS)
-                : Promise.resolve(DEFAULT_SEARCH_SETTINGS);
-
         Promise.resolve().then(() => setIsLoading(true));
-        globalFetchPromise = Promise.all([fetchCatalog, fetchConfig, fetchPlayers, fetchSettings])
+        globalFetchPromise = fetchSearchData()
             .then(([catData, cfgData, playersData, settingsData]) => {
                 globalCatalog = catData || [];
                 globalCategories = cfgData?.categorias || [];
@@ -104,6 +100,7 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
                 globalSearchSettings = settingsData || DEFAULT_SEARCH_SETTINGS;
                 syncFromGlobals();
             })
+            .catch((error) => console.error('[buscador] No se pudieron cargar los datos:', error))
             .finally(() => {
                 setIsLoading(false);
                 globalFetchPromise = null;

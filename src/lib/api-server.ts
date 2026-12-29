@@ -1,6 +1,6 @@
-
-import { createClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { publicSupabase as supabase } from "@/lib/supabase/public";
 import { Product, Brand, Config, SupabaseRawProduct, SpecialBanner } from "./types";
 import { getLeagueLogoUrl } from "./leagueLogos";
 import { SITE_URL } from "./config/site";
@@ -9,11 +9,6 @@ import { getCutoutRatio } from "./images/cutout.server";
 import { pickVaried } from "./products/variety";
 import { entityMatches, resolveCatalogUrl } from "./seo/catalogRoutes";
 
-// ✅ Cliente seguro para Server Components (solo necesita URL + ANON KEY para datos públicos)
-const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 /**
  * 🔄 Adaptador de datos de Supabase a nuestra interfaz Product
@@ -193,8 +188,11 @@ export async function getConfigServer(): Promise<Config> {
 
         supabase
             .from("leagues")
-            .select("id,name,slug,image_url,category_id,active")
+            // Solo ligas con prendas a la venta: una vacía lleva a una página sin nada
+            .select("id,name,slug,image_url,category_id,active,product_leagues!inner(products!inner(id))")
             .eq("active", true)
+            .eq("product_leagues.products.active", true)
+            .is("product_leagues.products.deleted_at", null)
             .order("sort_order", { ascending: true }),
     ]);
 
@@ -271,88 +269,60 @@ export async function getSpecialBannersServer(): Promise<SpecialBanner[]> {
     return (data || []) as SpecialBanner[];
 }
 
-/** 🏆 Obtener Special Banner y su colección de productos por slug (Server Side) */
-export async function getSpecialBannerCollectionServer(slug: string): Promise<{
+const COLLECTION_BANNER_SELECT =
+    "id, title, subtitle, link_url, background_image_url, background_video_url, logo_url, decoration_image_url, badge_primary_text, badge_secondary_text, badge_secondary_icon, button_text, slug, active, image_position_desktop, image_position_mobile";
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface BannerCollection {
     banner: SpecialBanner | null;
     products: Product[];
-}> {
-    try {
-        let banner: Record<string, unknown> | null = null;
+}
 
-        // 1. Intentar buscar por slug
-        const { data: bySlug, error: slugErr } = await supabase
+/**
+ * 🏆 Una colección activa con sus prendas, en el orden del admin. Si la base falla lanza el error:
+ * la página está en caché y es mejor seguir mostrando la anterior que guardar un "no existe".
+ */
+export const getSpecialBannerCollectionServer = cache(async (slug: string): Promise<BannerCollection> => {
+    const findBanner = async (column: "slug" | "id") => {
+        const { data, error } = await supabase
             .from("special_banners")
-            .select("id, title, subtitle, link_url, background_image_url, background_video_url, logo_url, decoration_image_url, badge_primary_text, badge_secondary_text, badge_secondary_icon, button_text, slug, active, image_position_desktop, image_position_mobile")
-            .eq("slug", slug)
-            .maybeSingle();
-
-        if (bySlug) {
-            banner = bySlug;
-        } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug)) {
-            // Fallback por ID UUID
-            const { data: byId } = await supabase
-                .from("special_banners")
-                .select("id, title, subtitle, link_url, background_image_url, background_video_url, logo_url, decoration_image_url, badge_primary_text, badge_secondary_text, badge_secondary_icon, button_text, slug, active, image_position_desktop, image_position_mobile")
-                .eq("id", slug)
-                .maybeSingle();
-            banner = byId;
-        }
-
-        if (!banner || banner.active === false) {
-            return { banner: null, products: [] };
-        }
-
-        // 2. Obtener los productos vinculados en special_banner_products ordenados por sort_order
-        const { data: relations, error: relError } = await supabase
-            .from("special_banner_products")
-            .select("product_id, sort_order")
-            .eq("banner_id", banner.id)
-            .order("sort_order", { ascending: true });
-
-        if (relError || !relations || relations.length === 0) {
-            return {
-                banner: {
-                    ...(banner as unknown as SpecialBanner),
-                    product_count: 0,
-                },
-                products: [],
-            };
-        }
-
-        const productIds = relations.map((r: { product_id: string }) => r.product_id);
-        const { data: rawProducts, error: prodError } = await supabase
-            .from("products")
-            .select(COMMON_PRODUCT_SELECT)
-            .in("id", productIds)
+            .select(COLLECTION_BANNER_SELECT)
+            .eq(column, slug)
             .eq("active", true)
-            .is("deleted_at", null);
+            .maybeSingle();
+        if (error) throw new Error(`No se pudo leer la colección: ${error.message}`);
+        return data as unknown as SpecialBanner | null;
+    };
+    const banner = (await findBanner("slug")) ?? (UUID_REGEX.test(slug) ? await findBanner("id") : null);
+    if (!banner) return { banner: null, products: [] };
 
-        if (prodError || !rawProducts) {
-            return {
-                banner: {
-                    ...(banner as unknown as SpecialBanner),
-                    product_count: 0,
-                },
-                products: [],
-            };
-        }
+    const { data: relations, error: relationsError } = await supabase
+        .from("special_banner_products")
+        .select("product_id")
+        .eq("banner_id", banner.id)
+        .order("sort_order", { ascending: true });
+    if (relationsError) throw new Error(`No se pudieron leer las prendas de la colección: ${relationsError.message}`);
 
-        // Mapear y ordenar exactamente según sort_order de special_banner_products
-        const adapted = (rawProducts as unknown as SupabaseRawProduct[]).map(adaptSupabaseProductToProduct);
-        const orderMap = new Map(relations.map((r: { product_id: string; sort_order: number }, idx: number) => [r.product_id, r.sort_order ?? idx]));
-        adapted.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
+    const ids = relations.map((relation) => relation.product_id as string);
+    if (ids.length === 0) return { banner: { ...banner, product_count: 0 }, products: [] };
 
-        return {
-            banner: {
-                ...(banner as unknown as SpecialBanner),
-                product_count: adapted.length,
-            },
-            products: adapted,
-        };
-    } catch (e) {
-        console.error("Error fetching special banner collection:", e);
-        return { banner: null, products: [] };
-    }
+    const { data: rows, error: productsError } = await supabase
+        .from("products")
+        .select(COMMON_PRODUCT_SELECT)
+        .in("id", ids)
+        .eq("active", true)
+        .is("deleted_at", null);
+    if (productsError) throw new Error(`No se pudieron leer las prendas de la colección: ${productsError.message}`);
+
+    const products = (rows as unknown as SupabaseRawProduct[])
+        .map(adaptSupabaseProductToProduct)
+        .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    return { banner: { ...banner, product_count: products.length }, products };
+});
+
+/** Slugs de las colecciones activas, para dejar sus páginas listas de antemano. */
+export async function getCollectionSlugsServer(): Promise<string[]> {
+    return (await getSpecialBannersServer()).flatMap((banner) => banner.slug ?? []);
 }
 
 /** De qué tabla sale el id de cada filtro del catálogo, y en qué columna del producto está. */
@@ -412,7 +382,9 @@ export async function getLockerScenesServer(featured: Product[]): Promise<Locker
     const banners = await getSpecialBannersServer();
     return Promise.all(
         banners.map(async (banner) => {
-            const chosen = banner.slug ? (await getSpecialBannerCollectionServer(banner.slug)).products : [];
+            const chosen = banner.slug
+                ? await getSpecialBannerCollectionServer(banner.slug).then(({ products }) => products, () => [])
+                : [];
             const linked = chosen.length > 0 ? [] : await getProductsByCatalogLink(bannerHref(banner)).catch(() => []);
             // Las elegidas a mano respetan su orden; las automáticas alternan equipos
             const candidates = chosen.length > 0 ? chosen : pickVaried(linked.length > 0 ? linked : featured, LOCKERS_PER_ROOM * 2, 3);

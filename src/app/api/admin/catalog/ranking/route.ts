@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidateTag } from 'next/cache';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
+import { refreshStore } from '@/lib/cache/refreshStore';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { CATALOG_RANKING_KEY, catalogRankingSchema } from '@/lib/config/catalogRanking';
 import {
@@ -77,6 +78,6 @@ export async function POST(request: Request) {
     }
 
     revalidateTag(CATALOG_RANKING_TAG);
-    revalidatePath('/', 'layout');
+    await refreshStore();
     return NextResponse.json({ success: true });
 }

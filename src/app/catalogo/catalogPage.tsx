@@ -301,6 +301,11 @@ function redirectEntityToCanonical(entity: CatalogEntity, values: CatalogUrlValu
     }
 }
 
+/** Un equipo que se llama igual que su liga (una escudería) no tiene página aparte. */
+function redirectIfSameAsLeague(team: CatalogEntity, league: CatalogEntity, values: CatalogUrlValues) {
+    if (team.slug === league.slug) permanentRedirect(buildCatalogHref({ ...values, liga: league.slug, equipo: team.slug }));
+}
+
 // ─────────────── Fábrica de páginas limpias por tipo ───────────────
 
 interface EntityPageProps {
@@ -395,7 +400,9 @@ export function createTeamInCategoryLeaguePage() {
     async function generateMetadata({ params, searchParams }: TeamInCategoryLeaguePageProps): Promise<Metadata> {
         const resolved = await resolve(params);
         if (!resolved) notFound();
-        return buildEntityMetadata(resolved.team, await readCatalogValues(searchParams));
+        const values = await readCatalogValues(searchParams, { categoria: resolved.category.slug });
+        redirectIfSameAsLeague(resolved.team, resolved.league, values);
+        return buildEntityMetadata(resolved.team, values);
     }
 
     async function TeamInCategoryLeaguePage({ params, searchParams }: TeamInCategoryLeaguePageProps) {
@@ -406,6 +413,7 @@ export function createTeamInCategoryLeaguePage() {
             liga: resolved.league.slug,
             equipo: resolved.team.slug,
         });
+        redirectIfSameAsLeague(resolved.team, resolved.league, values);
         return <CatalogPageView values={values} entity={resolved.team} />;
     }
 
@@ -461,6 +469,7 @@ export function createTeamInLeaguePage() {
             equipo: resolved.team.slug,
         });
         redirectIfCategorized(resolved, values);
+        redirectIfSameAsLeague(resolved.team, resolved.league, values);
         return buildEntityMetadata(resolved.team, values);
     }
 
@@ -472,6 +481,7 @@ export function createTeamInLeaguePage() {
             equipo: resolved.team.slug,
         });
         redirectIfCategorized(resolved, values);
+        redirectIfSameAsLeague(resolved.team, resolved.league, values);
         return <CatalogPageView values={values} entity={resolved.team} />;
     }
 

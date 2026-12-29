@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "react-hot-toast";
-import { clearProductCache } from "@/lib/api";
 import { logAdminAction } from "@/lib/logger";
-import { revalidateBannersAction } from "@/app/admin/actions";
+import { usePublishChanges } from "@/hooks/usePublishChanges";
 import { SelectedCollectionProduct } from "@/components/admin/SpecialBannerProductSelector";
 import { SpecialBanner, generateSlug } from "./types";
 
@@ -38,6 +37,7 @@ export function useSpecialBannersManager() {
 
     const supabaseRef = useRef(createClient());
     const supabase = supabaseRef.current;
+    const publishChanges = usePublishChanges();
 
     // === DATA FETCHING ===
     const fetchBanners = useCallback(async () => {
@@ -268,8 +268,7 @@ export function useSpecialBannersManager() {
             }
 
             fetchBanners();
-            clearProductCache("config");
-            await revalidateBannersAction().catch(() => {});
+            await publishChanges();
         } catch (err: unknown) {
             const error = err as { code?: string; message?: string };
             if (error?.code === "23505" || error?.message?.includes("idx_special_banners_slug")) {
@@ -302,8 +301,7 @@ export function useSpecialBannersManager() {
                 setIsCreating(false);
                 setCollectionProducts([]);
             }
-            clearProductCache("config");
-            await revalidateBannersAction().catch(() => {});
+            await publishChanges();
         } catch {
             toast.error("Error al eliminar");
         }
@@ -318,8 +316,7 @@ export function useSpecialBannersManager() {
                 setFormData(prev => ({ ...prev, active: newStatus }));
             }
             await supabase.from("special_banners").update({ active: newStatus }).eq("id", banner.id);
-            clearProductCache("config");
-            await revalidateBannersAction().catch(() => {});
+            await publishChanges();
         } catch {
             toast.error("Error al actualizar");
             fetchBanners();
