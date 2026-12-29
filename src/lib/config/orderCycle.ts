@@ -19,6 +19,12 @@ export function getNextCutoff({ cutoffDays }: OrderPolicy, now: Date = new Date(
         : new Date(Date.UTC(year, month, cutoffDays[0]));
 }
 
+/** Días que faltan para el próximo cierre. 0 es hoy. */
+export function daysUntilCutoff(policy: OrderPolicy, now: Date = new Date()): number {
+    const { year, month, day } = getStoreDateParts(now);
+    return Math.round((getNextCutoff(policy, now).getTime() - Date.UTC(year, month - 1, day)) / 86_400_000);
+}
+
 /** Llegada estimada: el cierre más el plazo configurado. */
 export function getArrivalWindow(policy: OrderPolicy, now: Date = new Date()): { start: Date; end: Date } {
     const cutoff = getNextCutoff(policy, now);

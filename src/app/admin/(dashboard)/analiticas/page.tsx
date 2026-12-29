@@ -13,6 +13,7 @@ import AnalyticsSearchInsightsCard from '@/components/admin/analytics/AnalyticsS
 import AnalyticsAcquisitionCard from '@/components/admin/analytics/AnalyticsAcquisitionCard';
 import AnalyticsGeoCard from '@/components/admin/analytics/AnalyticsGeoCard';
 import AnalyticsLiveFeedCard from '@/components/admin/analytics/AnalyticsLiveFeedCard';
+import AnalyticsHeroCard from '@/components/admin/analytics/AnalyticsHeroCard';
 import AnalyticsMonthlyCard from '@/components/admin/analytics/AnalyticsMonthlyCard';
 import GoogleSearchView from '@/components/admin/analytics/google/GoogleSearchView';
 import { useSearchConsole } from '@/components/admin/analytics/google/useSearchConsole';
@@ -88,6 +89,7 @@ export default function AdminAnaliticasPage({ embedded = false }: AdminAnalitica
             {/* VISTA 2: CATÁLOGO & DEMANDA */}
             {activeView === 'catalog' && (
                 <div className="space-y-4 sm:space-y-5">
+                    <AnalyticsHeroCard range={range} />
                     <AnalyticsCatalogMatrixCard
                         topProducts={data?.topProducts || []}
                         bestSellers={bestSellers}

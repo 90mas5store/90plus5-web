@@ -13,6 +13,8 @@ const CONTENT_TYPE_BY_EXT: Record<string, string> = {
     webm: 'video/webm',
 };
 
+const NO_CONNECTION = 'No hay conexión con la tienda. Esperá un momento y volvé a subir la imagen.';
+
 export interface UploadToStorageOptions {
     bucket?: string;
     /** Carpeta dentro del bucket (sin barra final), p. ej. "banners" o "logos" */
@@ -56,7 +58,11 @@ export async function requestImageVariants(publicUrl: string): Promise<void> {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: publicUrl }),
-        });
+        }).catch(() => null);
+        if (!res) {
+            lastError = NO_CONNECTION;
+            continue;
+        }
         if (res.ok) return;
         const body = await res.json().catch(() => null);
         lastError = body?.error || lastError;

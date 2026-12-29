@@ -5,11 +5,12 @@ import {
     getFeaturedServer,
     getLockerScenesServer,
     getNewArrivalsServer,
-    keepHangable,
+    hangShirts,
 } from "../lib/api-server";
+import { formatDateKeyInStoreTz } from "@/lib/analytics/timezone";
 import { getMarqueeSettings } from "@/lib/marqueeSettings";
 import { getHomeStylesSettings } from "@/lib/homeStylesSettings";
-import { FALLBACK_HERO, toLockerScene, toLockerShirt } from "@/lib/hero/lockerRoom";
+import { FALLBACK_HERO, toLockerScene } from "@/lib/hero/lockerRoom";
 import { pickVaried } from "@/lib/products/variety";
 import { Metadata } from "next";
 import { SEO } from "@/lib/config/site";
@@ -43,7 +44,7 @@ export default async function Home() {
         getHomeStylesSettings(),
     ]);
     const scenes = await getLockerScenesServer(featured);
-    if (scenes.length === 0) scenes.push(toLockerScene(FALLBACK_HERO, (await keepHangable(pickVaried(featured, GROUP_SIZE))).map(toLockerShirt)));
+    if (scenes.length === 0) scenes.push(toLockerScene(FALLBACK_HERO, await hangShirts(pickVaried(featured, GROUP_SIZE))));
 
     // Cada camisa sale en un solo grupo
     const shown = new Set<string>();
@@ -62,6 +63,7 @@ export default async function Home() {
             leagues={config.ligas}
             categories={config.categorias}
             marqueeSettings={marqueeSettings}
+            day={formatDateKeyInStoreTz(new Date())}
             stylesSettings={stylesSettings}
         />
     );

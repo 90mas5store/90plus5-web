@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { motion } from "@/lib/motion";
 import { useConsentLevel } from "@/hooks/useConsentLevel";
+import { HIDDEN_IN_QUIET_ZONE } from "@/lib/ui/quietZone";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { BUSINESS_LOGIC } from "@/lib/constants";
 import { hidesFloatingHelp } from "@/lib/navigation/purchaseFlow";
@@ -35,7 +36,7 @@ export default function WhatsAppButton() {
             onClick={handleClick}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.9 }}
-            className="fixed bottom-[calc(5.75rem_+_env(safe-area-inset-bottom)_+_var(--consent-height,0px))] right-4 md:bottom-[calc(1.5rem_+_var(--consent-height,0px))] md:right-6 z-40 p-3 md:p-4 bg-[#25D366] text-white rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.45)] active:scale-95 transition-all flex items-center justify-center group"
+            className={`${HIDDEN_IN_QUIET_ZONE} fixed bottom-[calc(5.75rem_+_env(safe-area-inset-bottom)_+_var(--consent-height,0px))] right-4 md:bottom-[calc(1.5rem_+_var(--consent-height,0px))] md:right-6 z-40 p-3 md:p-4 bg-[#25D366] text-white rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.45)] active:scale-95 transition-all flex items-center justify-center group`}
             aria-label="Contactar por WhatsApp"
         >
             <WhatsAppIcon className="w-6 h-6 md:w-8 md:h-8" />

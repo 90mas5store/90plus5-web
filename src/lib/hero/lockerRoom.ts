@@ -2,8 +2,8 @@ import type { Product, SpecialBanner } from '@/lib/types';
 import { cutoutUrl } from '@/lib/images/cutout';
 import { CATALOG_BASE_PATH, buildCatalogHref, resolveCatalogUrl } from '@/lib/seo/catalogRoutes';
 
-/** Camisas colgadas por colección: las que se ven completas en PC. */
-export const LOCKERS_PER_ROOM = 6;
+/** Camisas colgadas por colección, como máximo. La fila se desliza; el resto está en la página de la colección. */
+export const LOCKERS_PER_ROOM = 18;
 
 export interface LockerShirt {
     id: string;
@@ -12,6 +12,8 @@ export interface LockerShirt {
     logo?: string;
     /** Foto sin fondo, recortada a la prenda. */
     image: string;
+    /** Ancho entre alto de la prenda, para reservar su lugar antes de que cargue. */
+    ratio?: number;
     href: string;
 }
 
@@ -33,13 +35,14 @@ export interface LockerRoomScene {
 
 const CENTER = '50% 50%';
 
-export function toLockerShirt(product: Product): LockerShirt {
+export function toLockerShirt(product: Product, ratio?: number): LockerShirt {
     return {
         id: product.id,
         team: product.equipo || product.brand_name || '',
         model: product.modelo,
         logo: product.logoEquipo || product.brand_logo || undefined,
         image: cutoutUrl(product.imagen) ?? product.imagen,
+        ratio,
         href: `/producto/${product.slug || product.id}`,
     };
 }

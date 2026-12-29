@@ -1,15 +1,24 @@
 export type AnalyticsRange = 'today' | '7d' | '30d' | 'all';
 
-export type AnalyticsEventType =
-    | 'page_view'
-    | 'product_view'
-    | 'search'
-    | 'add_to_cart'
-    | 'whatsapp_click'
-    | 'matchday_view'
-    | 'matchday_click'
-    | 'checkout_start'
-    | 'purchase';
+/** Todo lo que se puede medir: lo que no esté aquí, el servidor lo rechaza. */
+export const ANALYTICS_EVENT_TYPES = [
+    'page_view',
+    'product_view',
+    'search',
+    'add_to_cart',
+    'whatsapp_click',
+    'matchday_view',
+    'matchday_click',
+    'hero_view',
+    'hero_click',
+    'checkout_start',
+    'purchase',
+] as const;
+
+export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
+
+/** Tienen su propio reporte: en el resumen general inflarían las vistas por día. */
+export const OWN_REPORT_EVENTS: readonly AnalyticsEventType[] = ['matchday_view', 'hero_view', 'hero_click'];
 
 export interface AnalyticsEventPayload {
     event_type: AnalyticsEventType;

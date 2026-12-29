@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import type { LockerRoomScene } from '@/lib/hero/lockerRoom';
+import type { LockerRoomScene, LockerShirt } from '@/lib/hero/lockerRoom';
 import { buttonClass } from '@/lib/ui/button';
 import ShirtRail from './ShirtRail';
 
@@ -13,6 +13,8 @@ interface CollectionStageProps {
     /** Alto de la parte que se ve al entrar, antes del tubo. */
     heightClass: string;
     showVideo?: boolean;
+    /** El cliente va a la colección o a una de sus camisas. */
+    onPick?: (scene: LockerRoomScene, target: 'boton' | 'camisa', shirt?: LockerShirt) => void;
     /** Selector de colecciones. */
     children?: ReactNode;
 }
@@ -36,7 +38,7 @@ function Wall({ scene, isActive, isFirst, showVideo }: { scene: LockerRoomScene;
 }
 
 /** Una colección a la vez: su foto y su texto al entrar; al bajar, sus camisas colgadas. */
-export default function CollectionStage({ scenes, index, heightClass, showVideo = false, children }: CollectionStageProps) {
+export default function CollectionStage({ scenes, index, heightClass, showVideo = false, onPick, children }: CollectionStageProps) {
     const scene = scenes[index] ?? scenes[0];
     return (
         <div className="relative overflow-hidden bg-[#07080a] [container-type:inline-size]">
@@ -61,7 +63,7 @@ export default function CollectionStage({ scenes, index, heightClass, showVideo 
                             {scene.subtitle}
                         </p>
                     )}
-                    <Link href={scene.href} className={buttonClass('primary', 'md', 'mt-4 motion-safe:animate-rise motion-safe:[animation-delay:240ms]')}>
+                    <Link href={scene.href} onClick={() => onPick?.(scene, 'boton')} className={buttonClass('primary', 'md', 'mt-4 motion-safe:animate-rise motion-safe:[animation-delay:240ms]')}>
                         {scene.buttonText}
                     </Link>
                 </div>
@@ -70,7 +72,7 @@ export default function CollectionStage({ scenes, index, heightClass, showVideo 
 
             {scene.shirts.length > 0 && (
                 <div className="relative">
-                    <ShirtRail key={scene.id} shirts={scene.shirts} isPriority={index === 0} />
+                    <ShirtRail key={scene.id} label={scene.title} shirts={scene.shirts} isPriority={index === 0} onPick={(shirt) => onPick?.(scene, 'camisa', shirt)} />
                 </div>
             )}
         </div>

@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import MonthlyTable from '@/components/admin/analytics/MonthlyTable';
+import { useAnalyticsReport } from '@/components/admin/analytics/useAnalyticsReport';
 import { CARD, SECONDARY } from '@/components/admin/surfaces';
 import type { MatchdayRow } from '@/lib/analytics/matchdayReport';
 import type { MonthlyRow } from '@/lib/analytics/monthlyFunnel';
@@ -27,23 +27,7 @@ const STAGES: Array<{ key: keyof MonthlyRow; label: string; of?: keyof MonthlyRo
 ];
 
 export default function AnalyticsMonthlyCard() {
-    const [report, setReport] = useState<{ months: MonthlyRow[]; matchday: MatchdayRow[] } | null>(null);
-    const [failed, setFailed] = useState(false);
-
-    const load = useCallback(async () => {
-        setFailed(false);
-        try {
-            const res = await fetch('/api/admin/analytics/monthly');
-            if (!res.ok) throw new Error();
-            setReport(await res.json());
-        } catch {
-            setFailed(true);
-        }
-    }, []);
-
-    useEffect(() => {
-        load();
-    }, [load]);
+    const { report, failed, retry } = useAnalyticsReport<{ months: MonthlyRow[]; matchday: MatchdayRow[] }>('/api/admin/analytics/monthly');
 
     return (
         <section className={CARD} aria-busy={!report && !failed}>
@@ -57,7 +41,7 @@ export default function AnalyticsMonthlyCard() {
             {failed ? (
                 <div className="pt-4 flex flex-col items-start gap-3">
                     <p className="text-sm text-neutral-300">No se pudo cargar el tablero.</p>
-                    <button type="button" onClick={load} className={SECONDARY}>Reintentar</button>
+                    <button type="button" onClick={retry} className={SECONDARY}>Reintentar</button>
                 </div>
             ) : !report ? (
                 <p className="pt-4 text-sm text-neutral-400">Cargando…</p>
