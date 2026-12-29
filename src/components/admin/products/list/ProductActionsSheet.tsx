@@ -9,8 +9,10 @@ import QuickPicks from '@/components/admin/ui/QuickPicks';
 import Sheet from '@/components/admin/ui/Sheet';
 import { HINT } from '@/components/admin/ui/styles';
 import Switch from '@/components/admin/ui/Switch';
+import { productTarget } from '@/lib/admin/shareTarget';
 import { editProductPath } from '@/lib/config/routes';
 import { DURATIONS_HOURS, isLive, type CatalogProduct } from '@/lib/products/editor/catalogList';
+import { productOwner } from './productDetails';
 import type { useProductActions } from './useProductActions';
 
 interface ProductActionsSheetProps {
@@ -50,7 +52,7 @@ export default function ProductActionsSheet({ product, actions, canTrash, onClos
             />
         );
     }
-    if (sharing && slug) return <ShareLinkSheet product={{ name, slug }} onClose={onClose} />;
+    if (sharing && slug) return <ShareLinkSheet product={productTarget({ ...product, slug, owner: productOwner(product) })} onClose={onClose} />;
     return (
         <Sheet title={name} onClose={onClose}>
             <div className="divide-y divide-white/[0.06] overflow-y-auto px-5" aria-busy={actions.busy}>
