@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { extractGeoFromRequest } from '@/lib/analytics/geo';
-import { isBotUserAgent, isDataCenterBotLocation } from '@/lib/analytics/exclusion';
+import { isIgnoredRequest } from '@/lib/analytics/ignoredRequest';
 import { ANALYTICS_EVENT_TYPES } from '@/lib/analytics/types';
 import { z } from 'zod';
 
@@ -37,17 +37,7 @@ export async function POST(request: NextRequest) {
 
         // No registrar eventos en rutas administrativas, dispositivos excluidos (Admin / Dueño),
         // bots de despliegue/indexación/IA (Google, Vercel, Meta, OpenAI, Higgsfield) o Data Centers en EE. UU.
-        const userAgent = request.headers.get('user-agent') || '';
-        const isBotOrAutomated =
-            isBotUserAgent(userAgent) ||
-            isDataCenterBotLocation(geo.country, geo.city);
-
-        const isExcluded =
-            request.cookies.get('90plus5_ignore_analytics')?.value === 'true' ||
-            request.headers.get('x-ignore-analytics') === 'true' ||
-            isBotOrAutomated;
-
-        if (path.startsWith('/admin') || isExcluded) {
+        if (path.startsWith('/admin') || isIgnoredRequest(request)) {
             return NextResponse.json({ ok: true, ignored: true });
         }
 

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ShareMorphButton from '@/components/ui/ShareMorphButton';
 import { SHARE_COPY } from '@/lib/config/share';
-import { buildEmailShareUrl, buildWhatsAppShareUrl } from '@/lib/share';
+import { buildEmailShareUrl, buildWhatsAppShareUrl, withSource } from '@/lib/share';
 
 const payload = { title: 'Barcelona – Local', message: 'Mirá esta *camisa*', url: 'https://tienda.test/producto/x?t=M' };
 
@@ -110,7 +110,12 @@ describe('enlaces de compartir', () => {
         const url = new URL(buildWhatsAppShareUrl(payload));
         expect(url.pathname).toBe('/send');
         expect(url.searchParams.has('phone')).toBe(false);
-        expect(url.searchParams.get('text')).toBe(`${payload.message}\n${payload.url}`);
+        expect(url.searchParams.get('text')).toBe(`${payload.message}\n${withSource(payload.url, 'whatsapp')}`);
+    });
+
+    it('la marca del canal no borra la camisa armada', () => {
+        const { searchParams } = new URL(withSource('https://tienda.test/producto/x?t=M&d=j&ji=10', 'instagram'));
+        expect(Object.fromEntries(searchParams)).toEqual({ t: 'M', d: 'j', ji: '10', utm_source: 'instagram' });
     });
 
     it('el email no lleva las negritas de WhatsApp', () => {

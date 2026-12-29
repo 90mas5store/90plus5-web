@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Activity, Plus, Shirt, Tag } from 'lucide-react';
 import { ADD_BUTTON } from '@/components/admin/ui/styles';
 import { ADMIN_ROUTES } from '@/lib/config/routes';
+import ShareShortcut from './ShareShortcut';
 
 const LINKS = [
     { label: 'Nuevo producto', href: ADMIN_ROUTES.newProduct, icon: Plus },
@@ -19,6 +20,7 @@ export default function ShortcutLinks() {
                     {label}
                 </Link>
             ))}
+            <ShareShortcut />
         </nav>
     );
 }

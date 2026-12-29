@@ -30,7 +30,7 @@ export default async function PrivacidadPage() {
             summary={[
                 <>Pedimos solo lo necesario para preparar y entregar tu pedido.</>,
                 <><strong>No vendemos tus datos.</strong></>,
-                <>No medimos tu visita hasta que nos des permiso, y podés retirarlo cuando quieras.</>,
+                <>Contamos cuántas visitas llegan, sin saber de quién son. Para medir algo más te pedimos permiso, y podés retirarlo cuando quieras.</>,
             ]}
             sections={[
                 {
@@ -81,7 +81,9 @@ export default async function PrivacidadPage() {
                             <DataToolList tools={getMeasurementTools()} />
                             <ConsentPreferencesButton className={buttonClass('secondary', 'md', 'w-full sm:w-auto')} />
                             <p className="mt-4">
-                                Aparte, contamos cuántas veces se comparte un producto, sin guardar quién lo hizo.
+                                Aparte, y aunque elijas «Solo necesarias», sumamos cuántas visitas llegan por día y desde qué canal (por ejemplo, Google o
+                                Instagram), y cuántas veces se comparte un producto. Son totales: no usan cookies ni guardan quién sos, qué viste, tu conexión ni tu
+                                ubicación.
                             </p>
                         </>
                     ),

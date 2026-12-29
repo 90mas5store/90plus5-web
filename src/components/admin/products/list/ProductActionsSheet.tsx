@@ -1,15 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Copy, Pencil, Trash2, type LucideIcon } from 'lucide-react';
+import { Copy, Link2, Pencil, Trash2, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
+import ShareLinkSheet from '@/components/admin/share/ShareLinkSheet';
 import QuickPicks from '@/components/admin/ui/QuickPicks';
 import Sheet from '@/components/admin/ui/Sheet';
 import { HINT } from '@/components/admin/ui/styles';
 import Switch from '@/components/admin/ui/Switch';
+import { productTarget } from '@/lib/admin/shareTarget';
 import { editProductPath } from '@/lib/config/routes';
 import { DURATIONS_HOURS, isLive, type CatalogProduct } from '@/lib/products/editor/catalogList';
+import { productOwner } from './productDetails';
 import type { useProductActions } from './useProductActions';
 
 interface ProductActionsSheetProps {
@@ -33,7 +36,8 @@ const time = (date: string) => new Date(date).toLocaleTimeString('es-HN', { hour
 
 export default function ProductActionsSheet({ product, actions, canTrash, onClose }: ProductActionsSheetProps) {
     const [trashing, setTrashing] = useState(false);
-    const { id, name, active, trendingUntil } = product;
+    const [sharing, setSharing] = useState(false);
+    const { id, name, slug, active, trendingUntil } = product;
     const live = isLive(product);
 
     if (trashing) {
@@ -48,12 +52,19 @@ export default function ProductActionsSheet({ product, actions, canTrash, onClos
             />
         );
     }
+    if (sharing && slug) return <ShareLinkSheet product={productTarget({ ...product, slug, owner: productOwner(product) })} onClose={onClose} />;
     return (
         <Sheet title={name} onClose={onClose}>
             <div className="divide-y divide-white/[0.06] overflow-y-auto px-5" aria-busy={actions.busy}>
                 <Link href={editProductPath(id)} className={ACTION}>
                     <Action icon={Pencil} label="Editar" />
                 </Link>
+                {/* Oculta no abre en la tienda: no hay nada que compartir */}
+                {active && slug && (
+                    <button type="button" onClick={() => setSharing(true)} className={ACTION}>
+                        <Action icon={Link2} label="Compartir enlace" />
+                    </button>
+                )}
                 <Switch label="Se ve en la tienda" checked={active} onChange={(visible) => void actions.setVisible(id, visible)} />
                 <div className="space-y-2 py-3">
                     <p className="text-sm font-semibold text-neutral-200">{live ? `En vivo hasta las ${time(trendingUntil)}` : 'Marcar «En vivo»'}</p>

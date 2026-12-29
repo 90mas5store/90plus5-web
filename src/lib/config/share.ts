@@ -1,4 +1,13 @@
 import { SITE_CONFIG } from './site';
+import { SOCIAL_NETWORKS } from './socialLinks';
+
+export const WHATSAPP_SOURCE = 'whatsapp';
+
+/** Dónde se comparten enlaces de la tienda. El `id` viaja en el enlace y Analíticas lo reconoce como canal. */
+export const LINK_CHANNELS: readonly { id: string; label: string }[] = [
+    ...SOCIAL_NETWORKS.map(({ id, label }) => ({ id, label })),
+    { id: WHATSAPP_SOURCE, label: 'WhatsApp' },
+];
 
 /** Textos del botón «Compartir» y de su menú. */
 export const SHARE_COPY = {

@@ -17,7 +17,7 @@ interface ProductListData {
 
 const one = <T,>(value: T | T[] | null): T | null => (Array.isArray(value) ? value[0] ?? null : value);
 
-const PRODUCT_FIELDS = `id, name, image_url, active, featured, sort_order, category_id, league_id, season, gender, trending_until,
+const PRODUCT_FIELDS = `id, slug, name, image_url, active, featured, sort_order, category_id, league_id, season, gender, trending_until,
     teams (name), brands (name), product_variants (price, active)`;
 
 type Row = Record<string, any>;
@@ -28,6 +28,7 @@ function toProduct(row: Row, nameOf: (id: string | null) => string | null): Cata
     const prices = (onSale.length > 0 ? onSale : variants).map(({ price }) => Number(price) || 0);
     return {
         id: row.id,
+        slug: row.slug || null,
         name: row.name || 'Sin nombre',
         image: row.image_url || null,
         price: prices.length > 0 ? Math.min(...prices) : 0,

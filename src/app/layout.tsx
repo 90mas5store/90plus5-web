@@ -8,6 +8,7 @@ import HeaderWrapper from "../components/HeaderWrapper";
 import ClientLayout from "./ClientLayout";
 import AnalyticsWrapper from "../components/AnalyticsWrapper";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
+import VisitCounter from "@/components/analytics/VisitCounter";
 import AnalyticsExclusionHandler from "@/components/analytics/AnalyticsExclusionHandler";
 import ClarityScript from "@/components/analytics/ClarityScript";
 import VercelAnalyticsWrapper from "@/components/analytics/VercelAnalyticsWrapper";
@@ -284,6 +285,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Suspense fallback={null}>
                     <AnalyticsTracker />
                 </Suspense>
+                <VisitCounter />
                 <ClarityScript />
                 <VercelAnalyticsWrapper />
             </body>

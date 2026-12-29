@@ -5,3 +5,5 @@ export const PRODUCT_AUDIENCES = [
     { value: 'woman', label: 'Mujer' },
     { value: 'kid', label: 'Niños' },
 ] as const;
+
+export const audienceLabel = (gender?: string | null) => PRODUCT_AUDIENCES.find(({ value }) => value === (gender ?? ''))?.label;

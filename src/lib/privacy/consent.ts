@@ -1,5 +1,5 @@
 /**
- * Permiso de medición del cliente. Nada se mide hasta que acepta.
+ * Permiso de medición del cliente. Hasta que acepta solo se suma su visita a un total anónimo (VisitCounter).
  * Módulo sin React: también lo usa la configuración de Sentry.
  */
 export const CONSENT_STORAGE_KEY = '90plus5_cookie_consent';
