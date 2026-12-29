@@ -12,7 +12,7 @@ export default function WhatsAppButton() {
     const pathname = usePathname();
     const consent = useConsentLevel();
     const phoneNumber = BUSINESS_LOGIC.CONTACT.WHATSAPP_NUMBER;
-    const message = "Hola, estoy interesado en una camiseta. ¿Me ayudan?";
+    const message = "Hola, estoy interesado en una camisa. ¿Me ayudan?";
 
     // En el recorrido de compra la ayuda va dentro del contenido, sin tapar precios ni botones
     // y espera a que se responda el aviso de cookies para no amontonarse sobre los botones

@@ -268,11 +268,11 @@ export default function SearchResultsDropdown({
                         </div>
                     )}
 
-                    {/* Camisetas y Productos */}
+                    {/* Camisas y Productos */}
                     {productResults.length > 0 && (
-                        <div role="group" aria-label="Camisetas y productos" className="px-3 pt-3 pb-1">
+                        <div role="group" aria-label="Camisas y productos" className="px-3 pt-3 pb-1">
                             <span className="px-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
-                                Camisetas y Productos ({realProductCount})
+                                Camisas y Productos ({realProductCount})
                             </span>
                             <div className="mt-2 space-y-1">
                                 {productResults.map((item) => {
@@ -322,7 +322,7 @@ export default function SearchResultsDropdown({
                 <div className="p-4 space-y-3" onMouseDown={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-2 text-xs text-gray-400 font-medium">
                         <div className="w-3.5 h-3.5 rounded-full border-2 border-primary border-t-transparent animate-spin shrink-0" />
-                        <span>Buscando camisetas y jugadores...</span>
+                        <span>Buscando camisas y jugadores...</span>
                     </div>
                     <div className="space-y-2 pt-1">
                         {[1, 2, 3].map((i) => (

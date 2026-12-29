@@ -34,7 +34,7 @@ export default function CollectionTrustFooter({ payment }: { payment: PublicPaym
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
                         <a
-                            href={getWhatsappLink({ message: `¡Hola ${SITE_CONFIG.name}! Quisiera cotizar una camiseta de esta colección.` })}
+                            href={getWhatsappLink({ message: `¡Hola ${SITE_CONFIG.name}! Quisiera cotizar una camisa de esta colección.` })}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={buttonClass("primary")}

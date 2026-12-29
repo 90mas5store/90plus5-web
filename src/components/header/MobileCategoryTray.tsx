@@ -87,7 +87,7 @@ export default function MobileCategoryTray({
 
                         {/* Contenido de la bandeja */}
                         <div className="pt-2.5 space-y-2">
-                            {/* Píldora destacada: Todas las Camisetas */}
+                            {/* Píldora destacada: Todas las Camisas */}
                             <Link
                                 href="/catalogo"
                                 onClick={() => {
@@ -102,7 +102,7 @@ export default function MobileCategoryTray({
                             >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                                    <span className="text-xs font-bold tracking-tight">Todas las Camisetas</span>
+                                    <span className="text-xs font-bold tracking-tight">Todas las Camisas</span>
                                 </div>
                                 <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover/all:translate-x-0.5 transition-transform" />
                             </Link>

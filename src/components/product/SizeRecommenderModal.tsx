@@ -146,7 +146,7 @@ export default function SizeRecommenderModal({
                   {isShoe ? "Guía y Calculador de Talla (US · EU · CM)" : "Calculá tu talla ideal"}
                 </h3>
                 <p className="text-xs text-white/50 font-medium">
-                  {brandName || (isShoe ? "Calzado" : "Camisetas")}
+                  {brandName || (isShoe ? "Calzado" : "Camisas")}
                   {!isShoe && versionName && !/^est[aá]ndar$/i.test(versionName)
                     ? ` · Versión ${versionName}`
                     : ""}

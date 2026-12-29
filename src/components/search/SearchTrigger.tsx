@@ -39,7 +39,7 @@ interface SearchTriggerProps {
 export default function SearchTrigger({
     className = '',
     variant = 'icon',
-    placeholder = 'Buscar camiseta, equipo, liga...',
+    placeholder = 'Buscar camisa, equipo, liga...',
     isOpen: propIsOpen,
     onOpenChange,
 }: SearchTriggerProps) {

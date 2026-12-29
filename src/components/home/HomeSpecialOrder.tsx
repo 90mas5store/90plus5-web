@@ -4,7 +4,7 @@ import { SITE_CONFIG } from "@/lib/config/site";
 import { BUSINESS_LOGIC } from "@/lib/constants";
 import { buttonClass } from "@/lib/ui/button";
 
-const MESSAGE = `Hola ${SITE_CONFIG.name}, quisiera cotizar una camiseta especial`;
+const MESSAGE = `Hola ${SITE_CONFIG.name}, quisiera cotizar una camisa especial`;
 
 /** Pedidos de camisas que no están en el catálogo. */
 export default function HomeSpecialOrder() {
