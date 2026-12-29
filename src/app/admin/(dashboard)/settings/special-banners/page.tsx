@@ -129,11 +129,13 @@ export default function SpecialBannersPage() {
                                 {/* Sección 3: Live Preview Desktop / Mobile */}
                                 <SpecialBannerPreview
                                     formData={formData}
+                                    banners={banners}
                                     products={collectionProducts}
                                     previewOpen={previewOpen}
                                     onTogglePreview={() => setPreviewOpen(p => !p)}
                                     previewMode={previewMode}
                                     onChangePreviewMode={setPreviewMode}
+                                    onUpdateField={updateField}
                                 />
 
                                 <hr className="border-white/5" />

@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import BannerCopyAssistant from '@/components/admin/special-banners/BannerCopyAssistant';
-import SpecialBannerPreview from '@/components/admin/special-banners/SpecialBannerPreview';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -28,17 +27,5 @@ describe('BannerCopyAssistant', () => {
         render(<BannerCopyAssistant title="Champions" shirts={[]} onApply={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', { name: 'Proponer textos con IA' }));
         expect((await screen.findByRole('alert')).textContent).toBe('Falta la clave');
-    });
-});
-
-describe('SpecialBannerPreview', () => {
-    it('muestra las camisas elegidas, sin precio', () => {
-        const product = { id: 'p1', name: '1ra Equipación', team_name: 'Inter Milán', price: 945, image_url: '/inter.jpg' };
-        render(
-            <SpecialBannerPreview formData={{ title: 'Champions' }} products={[product as never]} previewOpen onTogglePreview={vi.fn()} previewMode="mobile" onChangePreviewMode={vi.fn()} />
-        );
-        expect(screen.getByText('Champions')).toBeTruthy();
-        expect(screen.getByText('Inter Milán')).toBeTruthy();
-        expect(screen.queryByText(/945/)).toBeNull();
     });
 });

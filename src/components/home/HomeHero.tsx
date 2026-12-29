@@ -11,8 +11,6 @@ import { trackHeroClick } from '@/lib/analytics/hero';
 import type { LockerRoomScene } from '@/lib/hero/lockerRoom';
 import { QUIET_ZONE } from '@/lib/ui/quietZone';
 
-/** Pantalla menos encabezado, marquesina, menú inferior del celular y lo que asoman las camisas. */
-const HEIGHT = 'h-[calc(100svh-19.5rem)] min-h-[330px] max-h-[620px] md:h-[calc(100svh-17.5rem)] md:min-h-[380px] md:max-h-[720px]';
 /** El video espera a que cargue la foto y solo baja en pantallas grandes. */
 const VIDEO = { delayMs: 800, minWidth: 768 };
 
@@ -62,7 +60,7 @@ export default function HomeHero({ scenes }: { scenes: LockerRoomScene[] }) {
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
         >
-            <CollectionStage scenes={scenes} index={index} heightClass={HEIGHT} showVideo={canPlayVideo} onPick={trackHeroClick}>
+            <CollectionStage scenes={scenes} index={index} showVideo={canPlayVideo} onPick={trackHeroClick}>
                 {scenes.length > 1 && (
                     <CollectionTabs
                         scenes={scenes}

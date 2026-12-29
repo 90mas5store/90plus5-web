@@ -2,9 +2,8 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Save, Loader2, Monitor, Smartphone } from 'lucide-react';
+import { X, Save, Loader2 } from 'lucide-react';
 import ImageUpload from '@/components/admin/ImageUpload';
-import FocalPointPicker from '@/components/admin/FocalPointPicker';
 import { Category, CategoryFormData } from './types';
 import SeoDescriptionField from '@/components/admin/SeoDescriptionField';
 
@@ -143,51 +142,6 @@ export function CategoryFormModal({
                                     entityKey="categoria"
                                     slug={formData.slug}
                                 />
-                            </div>
-
-                            {/* Punto focal del hero */}
-                            <div className="rounded-2xl border border-white/[0.08] overflow-hidden bg-black/20">
-                                <div className="px-4 py-2.5 bg-white/[0.03] border-b border-white/[0.06] flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-neutral-300 uppercase tracking-wider">
-                                        Punto Focal — Hero Banner
-                                    </span>
-                                </div>
-                                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <div className="flex items-center gap-1.5 mb-2">
-                                            <Monitor className="w-3.5 h-3.5 text-neutral-400" />
-                                            <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
-                                                Desktop (16:5)
-                                            </span>
-                                        </div>
-                                        <FocalPointPicker
-                                            label="Desktop"
-                                            imageUrl={formData.slug ? `/heroes/${formData.slug}.jpg` : undefined}
-                                            value={formData.hero_image_position_desktop}
-                                            onChange={(v) =>
-                                                setFormData((prev) => ({ ...prev, hero_image_position_desktop: v }))
-                                            }
-                                            aspectRatio="16/5"
-                                        />
-                                    </div>
-                                    <div>
-                                        <div className="flex items-center gap-1.5 mb-2">
-                                            <Smartphone className="w-3.5 h-3.5 text-neutral-400" />
-                                            <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
-                                                Mobile (4:3)
-                                            </span>
-                                        </div>
-                                        <FocalPointPicker
-                                            label="Mobile"
-                                            imageUrl={formData.slug ? `/heroes/${formData.slug}.jpg` : undefined}
-                                            value={formData.hero_image_position_mobile}
-                                            onChange={(v) =>
-                                                setFormData((prev) => ({ ...prev, hero_image_position_mobile: v }))
-                                            }
-                                            aspectRatio="4/3"
-                                        />
-                                    </div>
-                                </div>
                             </div>
                         </div>
 

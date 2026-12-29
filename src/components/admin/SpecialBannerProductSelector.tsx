@@ -14,6 +14,7 @@ export interface SelectedCollectionProduct {
     name: string;
     image_url: string;
     team_name?: string;
+    team_logo?: string;
     price?: number;
     team_id?: string;
 }
@@ -29,12 +30,14 @@ interface SpecialBannerProductSelectorProps {
     subtitle?: string;
 }
 
+type TeamRow = { name: string; logo_url?: string | null };
+
 interface RawProductData {
     id: string;
     name: string;
     image_url: string;
     team_id?: string;
-    teams?: { name: string } | { name: string }[];
+    teams?: TeamRow | TeamRow[];
     product_variants?: { price: number; active: boolean }[];
 }
 
@@ -99,7 +102,8 @@ export default function SpecialBannerProductSelector({
                     image_url,
                     team_id,
                     teams (
-                        name
+                        name,
+                        logo_url
                     ),
                     product_variants (
                         price,
@@ -124,6 +128,7 @@ export default function SpecialBannerProductSelector({
                     name: item.name,
                     image_url: item.image_url,
                     team_name: team?.name || undefined,
+                    team_logo: team?.logo_url || undefined,
                     team_id: item.team_id,
                     price: minPrice,
                 };
