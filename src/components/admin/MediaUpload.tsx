@@ -33,7 +33,7 @@ export default function MediaUpload({ value, onChange, onRemove, type = 'both', 
 
             onChange(publicUrl);
         } catch (error) {
-            toast.error('Error al subir archivo');
+            toast.error(error instanceof Error ? error.message : 'No se pudo subir el archivo');
             console.error(error);
         } finally {
             setLoading(false);

@@ -10,7 +10,7 @@ import { EscaparateTab } from '@/components/admin/escaparate/types';
 import HelpContactTab from '@/components/admin/help/HelpContactTab';
 import SocialLinksTab from '@/components/admin/escaparate/SocialLinksTab';
 import SpecialBannersPage from '@/app/admin/(dashboard)/settings/special-banners/page';
-import AdminMarqueeSettingsPage from '@/app/admin/(dashboard)/settings/marquesina/page';
+import MarqueeTab from '@/components/admin/marquesina/MarqueeTab';
 import AdminTorneosSettingsPage from '@/app/admin/(dashboard)/settings/torneos/page';
 import AdminHomeStylesSettingsPage from '@/app/admin/(dashboard)/settings/estilos-home/page';
 
@@ -46,7 +46,7 @@ function EscaparateContent() {
             {/* Contenido Dinámico por Pestaña */}
             <div className="min-h-[500px]">
                 {activeTab === 'special' && <SpecialBannersPage />}
-                {activeTab === 'marquesina' && <AdminMarqueeSettingsPage />}
+                {activeTab === 'marquesina' && <MarqueeTab />}
                 {activeTab === 'matchday' && <AdminTorneosSettingsPage />}
                 {activeTab === 'estilos' && <AdminHomeStylesSettingsPage />}
                 {activeTab === 'redes' && <SocialLinksTab />}

@@ -5,6 +5,7 @@ import { readAllRows } from '@/lib/supabase/readAllRows';
 import { getAnalyticsDateRange, isCancelledStatus } from '@/lib/analytics/range';
 import { aggregateEvents, normalizeProductKey, type RawAnalyticsEvent } from '@/lib/analytics/eventsAggregator';
 import { isAutomatedAnalyticsEvent } from '@/lib/analytics/exclusion';
+import { OWN_REPORT_EVENTS } from '@/lib/analytics/types';
 import { getSearchSettings } from '@/lib/search/searchSettings';
 import { aggregateOrders, type RawAnalyticsOrder } from '@/lib/analytics/ordersAggregator';
 import {
@@ -59,6 +60,7 @@ export async function GET(request: NextRequest) {
                 adminDb
                     .from('analytics_events')
                     .select('*')
+                    .not('event_type', 'in', `(${OWN_REPORT_EVENTS.join(',')})`)
                     .gte('created_at', startIso)
                     .lte('created_at', endIso)
                     .order('created_at', { ascending: false })
@@ -97,6 +99,7 @@ export async function GET(request: NextRequest) {
                     adminDb
                         .from('analytics_events')
                         .select('event_type, session_id, path, referrer, device, country, city, metadata, created_at')
+                        .not('event_type', 'in', `(${OWN_REPORT_EVENTS.join(',')})`)
                         .gte('created_at', prevStartDate.toISOString())
                         .lte('created_at', prevEndDate.toISOString())
                         .order('created_at')

@@ -16,7 +16,7 @@ interface SpecialBannerPreviewProps {
 }
 
 /** Como si el cliente ya hubiera bajado: camisas descubiertas y quietas. */
-const REVEALED = { "--shift": 0, "--reveal": 1, "--swing": 0 } as React.CSSProperties;
+const REVEALED = { "--shift": 0, "--reveal": 1 } as React.CSSProperties;
 
 /** El mismo hero de la portada, con lo que se está editando. */
 export default function SpecialBannerPreview({ formData, products, previewOpen, onTogglePreview, previewMode, onChangePreviewMode }: SpecialBannerPreviewProps) {

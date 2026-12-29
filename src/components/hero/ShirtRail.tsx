@@ -2,67 +2,114 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import TeamLogo from '@/components/TeamLogo';
+import RowArrows from '@/components/ui/RowArrows';
+import { usePrefersReducedMotion } from '@/hooks/useOptimization';
+import { useRowScroll } from '@/hooks/useRowScroll';
+import { useSwingingShirts } from '@/hooks/useSwingingShirts';
 import type { LockerShirt } from '@/lib/hero/lockerRoom';
 
-const at = (index: number) => ({ '--i': index }) as CSSProperties;
+/** Todas miden lo mismo de alto; el ancho sale de la silueta de cada una. */
+const SHIRT_HEIGHT = 'h-[40cqw] max-h-[210px] wide:h-[clamp(200px,18cqw,260px)] wide:max-h-none';
+const DEFAULT_RATIO = 0.75;
 
-/** Una camisa en su gancho. Se descubre con --reveal y se mece con --swing (los escribe useHangingMotion). */
-function HangingShirt({ shirt, index, isPriority }: { shirt: LockerShirt; index: number; isPriority: boolean }) {
+interface HangingShirtProps {
+    shirt: LockerShirt;
+    index: number;
+    isPriority: boolean;
+    onPick: () => void;
+}
+
+/** Una camisa en su gancho. Se descubre con --reveal, gira con --turn y `data-swing` la mece. */
+function HangingShirt({ shirt, index, isPriority, onPick }: HangingShirtProps) {
     const [isMissing, setIsMissing] = useState(false);
+    const [ratio, setRatio] = useState(shirt.ratio ?? DEFAULT_RATIO);
     if (isMissing) return null;
 
     return (
         <li
-            style={at(index)}
-            className="w-[30cqw] shrink-0 snap-start [--own:clamp(0,calc(var(--reveal)*1.6-var(--i)*0.1),1)] wide:w-[calc((100%-6.25rem)/6)]"
+            style={{ '--i': Math.min(index, 6) } as CSSProperties}
+            className="shrink-0 [--own:clamp(0,calc(var(--reveal)*1.6-var(--i)*0.1),1)]"
         >
             <Link
                 href={shirt.href}
+                draggable={false}
+                onClick={onPick}
                 aria-label={`Ver ${shirt.team} ${shirt.model}`}
-                className="group block rounded-xl transition-opacity duration-300 [transform:translateY(calc((1-var(--own))*48px))] [@media(hover:hover)]:group-hover/rail:opacity-50 [@media(hover:hover)]:hover:!opacity-100"
+                className="group block transition-opacity duration-300 [transform:translateY(calc((1-var(--own))*48px))] [@media(hover:hover)]:group-hover/rail:opacity-50 [@media(hover:hover)]:hover:!opacity-100"
             >
-                <span className="block origin-top [transform:rotate(calc(var(--swing)*(1deg+var(--i)*0.14deg)))]">
-                    <span style={{ animationDelay: `${index * 80}ms` }} className="block origin-top motion-safe:animate-hang">
-                        <span style={{ animationDelay: `${index * -1100}ms` }} className="block origin-top motion-safe:animate-sway">
-                            <span className="block origin-top transition-transform duration-500 ease-out group-hover:scale-[1.07] motion-reduce:transition-none">
-                                {/* El gancho sigue más arriba del tubo para no despegarse cuando la camisa sube */}
-                                <svg viewBox="0 0 60 88" aria-hidden="true" className="mx-auto -mt-14 block h-[88px] w-[60px] fill-none stroke-neutral-300 [stroke-width:2]">
-                                    <path d="M30 0V74M30 74L6 88M30 74L54 88" strokeLinecap="round" />
-                                </svg>
-                                <span className="relative -mt-2 block aspect-[3/4]">
-                                    <Image
-                                        src={shirt.image}
-                                        alt=""
-                                        fill
-                                        unoptimized
-                                        priority={isPriority}
-                                        onError={() => setIsMissing(true)}
-                                        className="object-contain object-top"
-                                    />
-                                </span>
+                <span data-swing className="block origin-top">
+                    <span style={{ animationDelay: `${Math.min(index, 8) * 80}ms` }} className="block origin-top motion-safe:animate-hang">
+                        <span
+                            style={{ animationDelay: `${index * -1370}ms`, animationDuration: `${3.4 + (index % 4) * 0.55}s` }}
+                            className="block origin-top motion-safe:animate-sway"
+                        >
+                            {/* El gancho sigue más arriba del tubo para no despegarse cuando la camisa sube */}
+                            <svg viewBox="0 0 60 88" aria-hidden="true" className="mx-auto -mt-14 block h-[88px] w-[60px] fill-none stroke-neutral-300 [stroke-width:2]">
+                                <path d="M30 0V74M30 74L6 88M30 74L54 88" strokeLinecap="round" />
+                            </svg>
+                            <span
+                                style={{ aspectRatio: ratio }}
+                                className={`relative mx-auto -mt-2 block origin-top transition-transform duration-300 ease-out [transform:perspective(700px)_rotateY(calc(var(--turn,0)*1deg))] group-hover:[transform:perspective(700px)_rotateY(calc(var(--turn,0)*1deg))_scale(1.05)] group-active:[transform:scale(0.97)] motion-reduce:!transform-none ${SHIRT_HEIGHT}`}
+                            >
+                                <Image
+                                    src={shirt.image}
+                                    alt=""
+                                    fill
+                                    unoptimized
+                                    draggable={false}
+                                    priority={isPriority}
+                                    onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+                                        if (!shirt.ratio && naturalHeight) setRatio(naturalWidth / naturalHeight);
+                                    }}
+                                    onError={() => setIsMissing(true)}
+                                    className="object-contain object-top"
+                                />
                             </span>
                         </span>
                     </span>
                 </span>
-                <span className="mt-3 flex items-center justify-center gap-2 px-1 text-xs font-bold text-white [opacity:var(--own)] wide:text-sm">
-                    {shirt.logo && <TeamLogo src={shirt.logo} alt="" size={22} className="shrink-0" />}
-                    <span className="truncate">{shirt.team}</span>
+                {/* En su propia capa: la camisa pasa por detrás al crecer o mecerse */}
+                <span className="relative z-10 mx-auto mt-4 flex w-0 min-w-full flex-col items-center gap-1 text-center transition-transform duration-300 [opacity:var(--own)] [@media(hover:hover)]:group-hover:translate-y-1.5">
+                    {shirt.logo && <TeamLogo src={shirt.logo} alt="" size={24} />}
+                    <span className="line-clamp-1 w-full text-xs font-bold text-white wide:text-sm">{shirt.team}</span>
+                    <span className="line-clamp-1 w-full text-xs text-neutral-300">{shirt.model}</span>
                 </span>
             </Link>
         </li>
     );
 }
 
-/** El tubo del camerino con las camisas de la colección. */
-export default function ShirtRail({ shirts, isPriority }: { shirts: LockerShirt[]; isPriority: boolean }) {
+interface ShirtRailProps {
+    label: string;
+    shirts: LockerShirt[];
+    isPriority: boolean;
+    onPick: (shirt: LockerShirt) => void;
+}
+
+/** El tubo del camerino con las camisas de la colección. Se desliza con el dedo, arrastrando o con las flechas. */
+export default function ShirtRail({ label, shirts, isPriority, onPick }: ShirtRailProps) {
+    const listRef = useRef<HTMLUListElement>(null);
+    const { edges, move } = useRowScroll(listRef, shirts.length);
+    useSwingingShirts(listRef, !usePrefersReducedMotion());
+
     return (
-        <div>
+        <div className="relative">
             <div aria-hidden="true" className="h-[3px] bg-neutral-300" />
-            <ul className="group/rail mx-auto flex max-w-7xl snap-x scroll-px-4 gap-[3cqw] overflow-x-auto overflow-y-hidden px-4 pb-6 scrollbar-none wide:justify-center wide:gap-5 wide:px-6 wide:pb-9">
+            {/* En la línea de las colecciones, justo encima del tubo */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-full mx-auto hidden max-w-7xl justify-end px-6 pb-9 wide:flex">
+                <RowArrows label={`Camisas de ${label}`} edges={edges} onMove={move} className="pointer-events-auto" />
+            </div>
+            <ul
+                ref={listRef}
+                aria-label={`Camisas de ${label}`}
+                className={`group/rail flex gap-[4cqw] overflow-x-auto overflow-y-hidden px-4 pb-6 scrollbar-none [justify-content:safe_center] wide:gap-7 wide:px-[max(1.5rem,calc((100cqw-80rem)/2+1.5rem))] wide:pb-9 ${
+                    edges.start && edges.end ? '' : '[@media(hover:hover)]:cursor-grab [@media(hover:hover)]:active:cursor-grabbing'
+                }`}
+            >
                 {shirts.map((shirt, index) => (
-                    <HangingShirt key={shirt.id} shirt={shirt} index={index} isPriority={isPriority && index < 3} />
+                    <HangingShirt key={shirt.id} shirt={shirt} index={index} isPriority={isPriority && index < 3} onPick={() => onPick(shirt)} />
                 ))}
             </ul>
         </div>

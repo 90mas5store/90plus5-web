@@ -89,14 +89,19 @@ export async function cutOutStoragePath(path: string): Promise<Buffer | null> {
     return cutOutShirt(Buffer.from(await response.arrayBuffer()));
 }
 
-/** ¿Se puede mostrar sin fondo? La respuesta se guarda: cada foto se analiza una sola vez. */
-const canCutOut = unstable_cache(async (path: string) => (await cutOutStoragePath(path)) !== null, ['shirt-cutout-v1']);
+/** Ancho entre alto ya recortada, o null si no se puede mostrar sin fondo. Se guarda: cada foto se analiza una sola vez. */
+const readRatio = unstable_cache(async (path: string) => {
+    const image = await cutOutStoragePath(path);
+    if (!image) return null;
+    const { width, height } = await sharp(image).metadata();
+    return width && height ? Number((width / height).toFixed(3)) : null;
+}, ['shirt-cutout-v2']);
 
-export async function hasCutout(image: string): Promise<boolean> {
+export async function getCutoutRatio(image: string): Promise<number | null> {
     const ref = parseStoragePublicUrl(image);
-    if (!ref) return false;
-    return canCutOut(ref.path).catch((error) => {
+    if (!ref) return null;
+    return readRatio(ref.path).catch((error) => {
         console.error('[cutout]', ref.path, error);
-        return false;
+        return null;
     });
 }

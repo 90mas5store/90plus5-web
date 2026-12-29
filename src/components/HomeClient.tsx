@@ -1,7 +1,7 @@
 "use client";
 
 import type { Category, League, Product } from "@/lib/types";
-import type { MarqueeBarSettings } from "@/lib/marqueeSettings";
+import type { MarqueeBarSettings } from "@/lib/config/marquee";
 import type { HomeStylesSettings } from "@/lib/homeStylesSettings";
 import type { LockerRoomScene } from "@/lib/hero/lockerRoom";
 import { SEO } from "@/lib/config/site";
@@ -23,15 +23,17 @@ interface HomeClientProps {
     newArrivals: Product[];
     leagues: League[];
     categories: Category[];
-    marqueeSettings?: MarqueeBarSettings;
+    marqueeSettings: MarqueeBarSettings;
+    /** Día de Honduras al armar la página. */
+    day: string;
     stylesSettings?: HomeStylesSettings;
 }
 
-export default function HomeClient({ scenes, featured, bestSellers, newArrivals, leagues, categories, marqueeSettings, stylesSettings }: HomeClientProps) {
+export default function HomeClient({ scenes, featured, bestSellers, newArrivals, leagues, categories, marqueeSettings, day, stylesSettings }: HomeClientProps) {
     return (
         <div className="bg-[#07080a] text-white min-h-dvh relative overflow-hidden selection:bg-primary selection:text-white">
             <h1 className="sr-only">{SEO.homeH1}</h1>
-            <HomeTrustBar settings={marqueeSettings} />
+            <HomeTrustBar settings={marqueeSettings} day={day} />
             <HomeHero scenes={scenes} />
             <HomeLeagueNav ligas={leagues} categorias={categories} />
             <HomeProductGroup title="Selección 90+5" products={featured} href="/catalogo" linkText="Ver todas" />

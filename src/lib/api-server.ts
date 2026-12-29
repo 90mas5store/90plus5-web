@@ -4,8 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Product, Brand, Config, SupabaseRawProduct, SpecialBanner } from "./types";
 import { getLeagueLogoUrl } from "./leagueLogos";
 import { SITE_URL } from "./config/site";
-import { LOCKERS_PER_ROOM, bannerHref, toLockerScene, toLockerShirt, type LockerRoomScene } from "./hero/lockerRoom";
-import { hasCutout } from "./images/cutout.server";
+import { LOCKERS_PER_ROOM, bannerHref, toLockerScene, toLockerShirt, type LockerRoomScene, type LockerShirt } from "./hero/lockerRoom";
+import { getCutoutRatio } from "./images/cutout.server";
 import { pickVaried } from "./products/variety";
 import { entityMatches, resolveCatalogUrl } from "./seo/catalogRoutes";
 
@@ -390,16 +390,21 @@ async function getProductsByCatalogLink(link: string): Promise<Product[]> {
     return (data || []).map(adaptSupabaseProductToProduct);
 }
 
-/** Solo las camisas cuya foto se puede mostrar sin fondo, en su orden. */
-export async function keepHangable(products: Product[]): Promise<Product[]> {
-    const hangable: Product[] = [];
-    // Por tandas: casi siempre basta la primera
-    for (let i = 0; i < products.length && hangable.length < LOCKERS_PER_ROOM; i += LOCKERS_PER_ROOM) {
-        const batch = products.slice(i, i + LOCKERS_PER_ROOM);
-        const ready = await Promise.all(batch.map((product) => hasCutout(product.imagen)));
-        hangable.push(...batch.filter((_, index) => ready[index]));
+/** Fotos que se analizan a la vez: las ya vistas salen de la caché. */
+const CUTOUT_BATCH = 6;
+
+/** Las camisas que se pueden colgar en el hero (su foto se puede mostrar sin fondo), en su orden. */
+export async function hangShirts(products: Product[]): Promise<LockerShirt[]> {
+    const shirts: LockerShirt[] = [];
+    for (let i = 0; i < products.length && shirts.length < LOCKERS_PER_ROOM; i += CUTOUT_BATCH) {
+        const batch = products.slice(i, i + CUTOUT_BATCH);
+        const ratios = await Promise.all(batch.map((product) => getCutoutRatio(product.imagen)));
+        batch.forEach((product, index) => {
+            const ratio = ratios[index];
+            if (ratio) shirts.push(toLockerShirt(product, ratio));
+        });
     }
-    return hangable.slice(0, LOCKERS_PER_ROOM);
+    return shirts.slice(0, LOCKERS_PER_ROOM);
 }
 
 /** 👕 Colecciones del hero: las colecciones activas con sus camisas, o las del enlace si no eligieron ninguna. */
@@ -410,8 +415,8 @@ export async function getLockerScenesServer(featured: Product[]): Promise<Locker
             const chosen = banner.slug ? (await getSpecialBannerCollectionServer(banner.slug)).products : [];
             const linked = chosen.length > 0 ? [] : await getProductsByCatalogLink(bannerHref(banner)).catch(() => []);
             // Las elegidas a mano respetan su orden; las automáticas alternan equipos
-            const candidates = chosen.length > 0 ? chosen : pickVaried(linked.length > 0 ? linked : featured, LOCKERS_PER_ROOM * 3);
-            return toLockerScene(banner, (await keepHangable(candidates)).map(toLockerShirt));
+            const candidates = chosen.length > 0 ? chosen : pickVaried(linked.length > 0 ? linked : featured, LOCKERS_PER_ROOM * 2, 3);
+            return toLockerScene(banner, await hangShirts(candidates));
         })
     );
 }

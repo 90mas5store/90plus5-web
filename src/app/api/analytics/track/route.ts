@@ -3,20 +3,11 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { extractGeoFromRequest } from '@/lib/analytics/geo';
 import { isBotUserAgent, isDataCenterBotLocation } from '@/lib/analytics/exclusion';
+import { ANALYTICS_EVENT_TYPES } from '@/lib/analytics/types';
 import { z } from 'zod';
 
 const eventSchema = z.object({
-    event_type: z.enum([
-        'page_view',
-        'product_view',
-        'search',
-        'add_to_cart',
-        'whatsapp_click',
-        'matchday_view',
-        'matchday_click',
-        'checkout_start',
-        'purchase',
-    ]),
+    event_type: z.enum(ANALYTICS_EVENT_TYPES),
     path: z.string().max(500),
     referrer: z.string().max(1000).nullable().optional(),
     device: z.enum(['mobile', 'desktop', 'tablet']).optional(),
