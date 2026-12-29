@@ -61,6 +61,7 @@ export async function GET() {
                     )
                 `
                 )
+                .is('archived_at', null)
                 .order('created_at', { ascending: false })
                 .limit(1000),
             supabase

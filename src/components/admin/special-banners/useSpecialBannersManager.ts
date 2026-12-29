@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "react-hot-toast";
 import { clearProductCache } from "@/lib/api";
-import { logAdminAction } from "@/lib/logger";
+import { recordAdminActivityAction } from "@/app/admin/activity-actions";
+import { ADMIN_LOG } from "@/lib/config/adminLog";
 import { revalidateBannersAction } from "@/app/admin/actions";
 import { SelectedCollectionProduct } from "@/components/admin/SpecialBannerProductSelector";
 import { SpecialBanner, generateSlug } from "./types";
@@ -225,7 +226,7 @@ export function useSpecialBannersManager() {
                     .eq("id", selectedBannerId);
                 if (error) throw error;
                 toast.success("Banner actualizado correctamente");
-                logAdminAction("UPDATE_SPECIAL_BANNER", { id: selectedBannerId, title: payload.title });
+                void recordAdminActivityAction(ADMIN_LOG.bannerUpdated, { Banner: String(payload.title ?? "").slice(0, 300) });
             } else {
                 const { data: inserted, error } = await supabase
                     .from("special_banners")
@@ -237,7 +238,7 @@ export function useSpecialBannersManager() {
                 setSelectedBannerId(currentId);
                 setIsCreating(false);
                 toast.success("Banner y colección creados correctamente");
-                logAdminAction("CREATE_SPECIAL_BANNER", { title: payload.title });
+                void recordAdminActivityAction(ADMIN_LOG.bannerCreated, { Banner: String(payload.title ?? "").slice(0, 300) });
             }
 
             // Sincronizar productos en special_banner_products
@@ -292,10 +293,7 @@ export function useSpecialBannersManager() {
         try {
             await supabase.from("special_banners").delete().eq("id", id);
             toast.success("Eliminado");
-            logAdminAction("DELETE_SPECIAL_BANNER", {
-                id,
-                title: bannerToDelete?.title || "Unknown",
-            }, "warning");
+            void recordAdminActivityAction(ADMIN_LOG.bannerDeleted, { Banner: String(bannerToDelete?.title ?? id).slice(0, 300) });
             setBanners(prev => prev.filter(b => b.id !== id));
             if (selectedBannerId === id) {
                 setSelectedBannerId(null);

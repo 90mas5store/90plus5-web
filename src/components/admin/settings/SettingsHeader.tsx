@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Settings, LayoutTemplate, CreditCard } from 'lucide-react';
+import { SETTINGS_TABS } from './SettingsTabs';
 
 export default function SettingsHeader() {
     return (
@@ -17,11 +18,11 @@ export default function SettingsHeader() {
                             Sistema & Seguridad
                         </h1>
                         <span className="text-[10px] sm:text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-neutral-300">
-                            4 en 1
+                            {SETTINGS_TABS.length} en 1
                         </span>
                     </div>
                     <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-                        Administradores autorizados, auditoría en vivo, tasa de cambio USD y papelera de reciclaje.
+                        Administradores, verificación en dos pasos, registro de actividad, tasa de cambio USD y papelera.
                     </p>
                 </div>
             </div>

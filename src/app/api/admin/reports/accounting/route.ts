@@ -80,6 +80,7 @@ export async function GET(request: NextRequest) {
             let q = supabase
                 .from('orders')
                 .select(selectFields)
+                .is('archived_at', null)
                 .gte('created_at', startDate)
                 .lte('created_at', endIso);
 

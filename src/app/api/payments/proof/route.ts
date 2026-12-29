@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
         .from('orders')
         .select('id, status, total_amount, payments:payments!payments_order_id_fkey (id, status, amount, proof_url, created_at)')
         .eq('id', orderId)
+        .is('archived_at', null)
         .maybeSingle();
 
     if (orderError || !order) {

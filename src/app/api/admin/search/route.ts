@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { buildOrderSearchFilter, sanitizeSearchTerm } from '@/lib/orders/orderSearch';
 
 export interface AdminSearchOrderResult {
     id: string;
@@ -61,9 +62,10 @@ export async function GET(request: NextRequest) {
         }
 
         // Sanitizar término para evitar inyecciones en ilike de PostgREST
-        const sanitized = rawQuery.replace(/[%_(),."']/g, '').trim().slice(0, 60);
+        const sanitized = sanitizeSearchTerm(rawQuery);
+        const orderFilter = buildOrderSearchFilter(rawQuery);
 
-        if (!sanitized) {
+        if (!sanitized || !orderFilter) {
             return NextResponse.json({
                 orders: [],
                 products: [],
@@ -81,8 +83,9 @@ export async function GET(request: NextRequest) {
         // 2. Buscar pedidos por id, cliente, email o teléfono
         const ordersPromise = supabase
             .from('orders')
-            .select('id, customer_name, customer_phone, customer_email, customer_city, status, total_amount, created_at')
-            .or(`id.ilike.%${sanitized}%,customer_name.ilike.%${sanitized}%,customer_email.ilike.%${sanitized}%,customer_phone.ilike.%${sanitized}%`)
+            .select('id, customer_name, customer_phone, customer_email, customer_city:shipping_municipality, status, total_amount, created_at')
+            .is('archived_at', null)
+            .or(orderFilter)
             .order('created_at', { ascending: false })
             .limit(8);
 
@@ -90,6 +93,8 @@ export async function GET(request: NextRequest) {
             teamSearchPromise,
             ordersPromise,
         ]);
+
+        if (ordersRes.error) throw new Error(`No se pudieron buscar los pedidos: ${ordersRes.error.message}`);
 
         const matchedTeamIds = (teamsRes.data || []).map((t: { id: string }) => t.id);
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { ADMIN_LOG_LABELS, type AdminLogAction } from "@/lib/config/adminLog";
 import { Activity, Search, ShieldAlert, User, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Log {
@@ -14,6 +15,9 @@ interface Log {
 }
 
 const PAGE_SIZE = 20;
+
+const actionLabel = (action: string) => ADMIN_LOG_LABELS[action as AdminLogAction] ?? action.replaceAll('_', ' ');
+const detailText = (value: unknown) => (value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value));
 
 export default function ActivityLogsPage() {
     const [logs, setLogs] = useState<Log[]>([]);
@@ -54,7 +58,7 @@ export default function ActivityLogsPage() {
     // Filtrado en cliente (dentro de la página actual)
     const filteredLogs = logs.filter(log =>
         log.admin_email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.action.toLowerCase().includes(searchTerm.toLowerCase())
+        actionLabel(log.action).toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     const getActionColor = (action: string, severity?: string) => {
@@ -113,7 +117,7 @@ export default function ActivityLogsPage() {
                                     <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-2">
                                         <div className="flex items-center gap-3">
                                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase border ${getActionColor(log.action, log.severity)}`}>
-                                                {log.action.replace('_', ' ')}
+                                                {actionLabel(log.action)}
                                             </span>
                                             <span className="text-xs text-gray-500 flex items-center gap-1">
                                                 <Clock size={12} />
@@ -140,7 +144,7 @@ export default function ActivityLogsPage() {
                                                     Object.entries(log.details).map(([key, value]) => (
                                                         <div key={key} className="flex gap-2">
                                                             <span className="text-gray-500">{key}:</span>
-                                                            <span className="text-gray-300">{String(value)}</span>
+                                                            <span className="text-gray-300">{detailText(value)}</span>
                                                         </div>
                                                     ))
                                                 ) : (

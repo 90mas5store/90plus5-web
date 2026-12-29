@@ -25,10 +25,13 @@ const ID = '11111111-1111-4111-8111-111111111111';
 const LEGACY = `https://x.supabase.co/storage/v1/object/public/products/payment-proofs/${ID}/1.jpg`;
 const SIGNED = 'https://x.supabase.co/storage/v1/object/sign/payment-proofs/a?token=t';
 
-const selectReturning = (data: unknown) => ({
-    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data, error: null }) }) }),
-    update: mockUpdate,
-});
+const selectReturning = (data: unknown) => {
+    const row = { maybeSingle: async () => ({ data, error: null }) };
+    return {
+        select: () => ({ eq: () => ({ ...row, is: () => row }) }),
+        update: mockUpdate,
+    };
+};
 const view = (id = ID) => GET(new NextRequest('http://localhost/api'), { params: { id } });
 
 beforeEach(() => {

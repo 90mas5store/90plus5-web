@@ -35,6 +35,7 @@ export async function hasOrders(email: string): Promise<boolean> {
         .from('orders')
         .select('id')
         .ilike('customer_email', exactIgnoreCase(email))
+        .is('archived_at', null)
         .limit(1);
     if (error) throw new Error(error.message);
     return (data ?? []).length > 0;
@@ -53,6 +54,7 @@ export async function getCustomerOrders(email: string): Promise<CustomerOrder[]>
             )
         `)
         .ilike('customer_email', exactIgnoreCase(email))
+        .is('archived_at', null)
         .order('created_at', { ascending: false })
         .limit(50);
     if (error) throw new Error(error.message);

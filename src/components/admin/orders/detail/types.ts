@@ -72,6 +72,8 @@ export interface OrderDetailData {
     deposit_amount?: number;
     sales_channel?: string | null;
     fulfillment_type?: string | null;
+    archived_at?: string | null;
+    archived_by?: string | null;
     order_items: OrderDetailItem[];
     payments: OrderDetailPayment[];
 }

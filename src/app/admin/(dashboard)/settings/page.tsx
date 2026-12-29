@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 import SettingsHeader from '@/components/admin/settings/SettingsHeader';
 import SettingsTabs, { SETTINGS_TABS } from '@/components/admin/settings/SettingsTabs';
 import { SettingsTab } from '@/components/admin/settings/types';
+import TwoFactorSettings from '@/components/admin/security/TwoFactorSettings';
 
 import AdminUsersPage from '@/app/admin/(dashboard)/settings/admins/page';
 import ActivityLogsPage from '@/app/admin/(dashboard)/settings/activity/page';
@@ -37,12 +38,13 @@ function SettingsContent() {
             {/* Encabezado Homologado */}
             <SettingsHeader />
 
-            {/* Selector Segmentado Apple 4-en-1 */}
+            {/* Selector segmentado */}
             <SettingsTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
             {/* Vista Activa */}
             <div className="min-h-[450px]">
                 {activeTab === 'admins' && <AdminUsersPage />}
+                {activeTab === 'security' && <TwoFactorSettings />}
                 {activeTab === 'activity' && <ActivityLogsPage />}
                 {activeTab === 'tasa-cambio' && <AdminTasaCambioPage />}
                 {activeTab === 'trash' && <TrashPage />}

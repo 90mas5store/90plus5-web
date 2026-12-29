@@ -15,6 +15,8 @@ vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn, revalidateTa
 import * as actions from '@/app/admin/actions';
 import * as discounts from '@/app/admin/discount-actions';
 import * as quickSale from '@/app/admin/quick-sale-actions';
+import * as activity from '@/app/admin/activity-actions';
+import { POST as postInvite } from '@/app/api/admin/invite/route';
 import { getAdminUser } from '@/lib/auth/getAdminUser';
 import { GET as topBuyers } from '@/app/api/admin/reports/top-buyers/route';
 import { GET as bestSellers } from '@/app/api/admin/reports/best-sellers/route';
@@ -53,7 +55,9 @@ const serverActions: [string, () => Promise<unknown>][] = [
     ['setProductTrending', () => actions.setProductTrending(ID, 2)],
     ['revalidateBannersAction', () => actions.revalidateBannersAction()],
     ['syncFeaturedOrderAction', () => actions.syncFeaturedOrderAction({ isFeatured: false })],
-    ['deleteOrderAction', () => actions.deleteOrderAction(ID)],
+    ['setOrderArchivedAction', () => actions.setOrderArchivedAction(ID, true)],
+    ['deleteProductPermanentlyAction', () => actions.deleteProductPermanentlyAction(ID)],
+    ['recordAdminActivityAction', () => activity.recordAdminActivityAction('CREATE_SPECIAL_BANNER', {})],
     ['createDiscountCode', () => discounts.createDiscountCode(discount)],
     ['updateDiscountCode', () => discounts.updateDiscountCode(ID, {})],
     ['toggleDiscountCode', () => discounts.toggleDiscountCode(ID, true)],
@@ -126,10 +130,9 @@ describe('Autorización del admin: una sesión sin is_admin no basta', () => {
         expect(mockFrom).not.toHaveBeenCalled();
     });
 
-    // deleteProductPermanentlyAction exige super_admin consultando admin_whitelist
     it('toda action exportada está cubierta', () => {
-        const covered = new Set([...serverActions.map(([name]) => name), 'deleteProductPermanentlyAction']);
-        const exported = [actions, discounts, quickSale].flatMap((m) => Object.keys(m));
+        const covered = new Set(serverActions.map(([name]) => name));
+        const exported = [actions, discounts, quickSale, activity].flatMap((m) => Object.keys(m));
         expect(exported.filter((name) => !covered.has(name))).toEqual([]);
     });
 
@@ -137,6 +140,11 @@ describe('Autorización del admin: una sesión sin is_admin no basta', () => {
         expect((await run()).status).toBe(403);
         expect(mockCreateAdminClient).not.toHaveBeenCalled();
         expect(mockFrom).not.toHaveBeenCalled();
+    });
+
+    it('invitar administradores se rechaza sin is_admin', async () => {
+        expect((await postInvite(post())).status).toBe(401);
+        expect(mockCreateAdminClient).not.toHaveBeenCalled();
     });
 
     it('getAdminUser solo devuelve al usuario cuando is_admin es true', async () => {

@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
                 total_amount,
                 order_items (quantity)
             `)
+            .is('archived_at', null)
             .neq('status', 'Cancelled')
             .neq('status', 'cancelled')
             .order('created_at', { ascending: false })

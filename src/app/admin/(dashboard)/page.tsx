@@ -26,28 +26,34 @@ export default async function AdminDashboard() {
         supabase
             .from('orders')
             .select('id, total_amount, status')
+            .is('archived_at', null)
             .gte('created_at', startOfDay.toISOString())
             .neq('status', 'cancelled')
             .neq('status', 'Cancelled'),
         supabase
             .from('orders')
             .select('*', { count: 'exact', head: true })
+            .is('archived_at', null)
             .eq('status', 'pending_payment_50'),
         supabase
             .from('orders')
             .select('*', { count: 'exact', head: true })
+            .is('archived_at', null)
             .in('status', ['deposit_paid', 'payment_verified']),
         supabase
             .from('orders')
             .select('*', { count: 'exact', head: true })
+            .is('archived_at', null)
             .in('status', ['ready_for_delivery', 'pending_second_payment']),
         supabase
             .from('orders')
             .select('*', { count: 'exact', head: true })
+            .is('archived_at', null)
             .in('status', ['processing', 'in_transit', 'shipped_to_hn']),
         supabase
             .from('orders')
             .select('id, customer_name, customer_email, customer_phone, status, total_amount, created_at')
+            .is('archived_at', null)
             .order('created_at', { ascending: false })
             .limit(10),
     ]);

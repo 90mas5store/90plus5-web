@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { toast } from "react-hot-toast";
 import { RotateCcw, Trash2 } from "lucide-react";
 import Image from "next/image";
+import ArchivedOrderRow, { type ArchivedOrder } from "@/components/admin/orders/ArchivedOrderRow";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import { deleteProductPermanentlyAction } from "@/app/admin/actions";
 import { clearProductCache } from "@/lib/api";
@@ -24,9 +25,10 @@ interface DeletedItem {
     logo_url?: string;
 }
 
-type TrashTab = 'products' | 'categories' | 'leagues' | 'teams';
+type TrashTab = 'orders' | 'products' | 'categories' | 'leagues' | 'teams';
 
 const TABS: { id: TrashTab; label: string }[] = [
+    { id: 'orders', label: 'Pedidos' },
     { id: 'products', label: 'Productos' },
     { id: 'categories', label: 'Categorías' },
     { id: 'leagues', label: 'Ligas' },
@@ -35,6 +37,7 @@ const TABS: { id: TrashTab; label: string }[] = [
 
 export default function TrashPage() {
     const [activeTab, setActiveTab] = useState<TrashTab>('products');
+    const [orders, setOrders] = useState<ArchivedOrder[]>([]);
     const [products, setProducts] = useState<DeletedProduct[]>([]);
     const [categories, setCategories] = useState<DeletedItem[]>([]);
     const [leagues, setLeagues] = useState<DeletedItem[]>([]);
@@ -47,12 +50,15 @@ export default function TrashPage() {
     const fetchAll = useCallback(async () => {
         setLoading(true);
         try {
-            const [prodRes, catRes, lgRes, teamRes] = await Promise.all([
+            const [ordersRes, prodRes, catRes, lgRes, teamRes] = await Promise.all([
+                supabase.from("orders").select("id, customer_name, total_amount, archived_at, archived_by").not("archived_at", "is", null).order("archived_at", { ascending: false }),
                 supabase.from("products").select("id, name, image_url, deleted_at, teams(name)").not("deleted_at", "is", null).order("deleted_at", { ascending: false }),
                 supabase.from("categories").select("id, name, deleted_at").not("deleted_at", "is", null).order("deleted_at", { ascending: false }),
                 supabase.from("leagues").select("id, name, deleted_at, logo_url").not("deleted_at", "is", null).order("deleted_at", { ascending: false }),
                 supabase.from("teams").select("id, name, deleted_at, logo_url").not("deleted_at", "is", null).order("deleted_at", { ascending: false }),
             ]);
+            if (ordersRes.error) throw ordersRes.error;
+            setOrders(ordersRes.data || []);
             setProducts(prodRes.data || []);
             setCategories(catRes.data || []);
             setLeagues(lgRes.data || []);
@@ -103,6 +109,7 @@ export default function TrashPage() {
     const handleConfirmDelete = async () => {
         if (!deleteTarget) return;
         const { id, tab } = deleteTarget;
+        if (tab === 'orders') return; // Los pedidos se restauran, nunca se borran
         if (tab === 'products') await deleteProduct(id);
         else if (tab === 'categories') await deleteItem('categories', id, setCategories);
         else if (tab === 'leagues') await deleteItem('leagues', id, setLeagues);
@@ -110,8 +117,9 @@ export default function TrashPage() {
         setDeleteTarget(null);
     };
 
-    const totalCount = products.length + categories.length + leagues.length + teams.length;
+    const totalCount = orders.length + products.length + categories.length + leagues.length + teams.length;
     const tabCount: Record<TrashTab, number> = {
+        orders: orders.length,
         products: products.length,
         categories: categories.length,
         leagues: leagues.length,
@@ -125,7 +133,7 @@ export default function TrashPage() {
         <div className="space-y-4 md:space-y-6">
             <div>
                 <h1 className="text-xl md:text-3xl font-bold text-white mb-1 md:mb-2">Papelera de Reciclaje</h1>
-                <p className="text-gray-400 text-sm">Recupera o elimina definitivamente los registros borrados.</p>
+                <p className="text-gray-400 text-sm">Recuperá lo que se borró. Los pedidos archivados se pueden restaurar, pero nunca se eliminan.</p>
             </div>
 
             {loading ? (
@@ -159,6 +167,17 @@ export default function TrashPage() {
                             <p className="text-gray-400 font-medium">Esta sección está vacía</p>
                             <p className="text-xs text-gray-600">No hay elementos eliminados aquí.</p>
                         </div>
+                    ) : activeTab === 'orders' ? (
+                        <ul className="bg-neutral-900 border border-white/10 rounded-xl divide-y divide-white/5">
+                            {orders.map(order => (
+                                <ArchivedOrderRow
+                                    key={order.id}
+                                    order={order}
+                                    archivedLabel={formatDeletedAt(order.archived_at)}
+                                    onRestored={() => setOrders(prev => prev.filter(x => x.id !== order.id))}
+                                />
+                            ))}
+                        </ul>
                     ) : (
                         <div className="bg-neutral-900 border border-white/10 rounded-xl overflow-hidden">
                             <div className="overflow-x-auto">

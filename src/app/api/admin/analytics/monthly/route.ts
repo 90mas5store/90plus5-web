@@ -31,6 +31,7 @@ export async function GET() {
                 db
                     .from('orders')
                     .select('created_at, status, customer_email, customer_phone, discount_codes (code)')
+                    .is('archived_at', null)
                     .order('created_at')
                     .order('id')
                     .range(from, to)

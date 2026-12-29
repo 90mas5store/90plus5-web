@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { ADMIN_ROUTES } from '@/lib/config/routes';
 import {
     AnimatePresence,
     motion,
@@ -35,6 +36,7 @@ import {
     Activity,
     Settings,
     Lock,
+    ShieldCheck,
     Trash2,
     LogOut,
     Layers,
@@ -108,6 +110,7 @@ const SHORTCUT_ITEMS: SheetLinkItem[] = [
 
 const SYSTEM_PILLS: SheetLinkItem[] = [
     { label: 'Admins', href: '/admin/settings?tab=admins', icon: Lock },
+    { label: 'Mi seguridad', href: ADMIN_ROUTES.security, icon: ShieldCheck },
     { label: 'Actividad', href: '/admin/settings?tab=activity', icon: Activity },
     { label: 'Tasa USD', href: '/admin/settings?tab=tasa-cambio', icon: DollarSign },
     { label: 'Papelera', href: '/admin/settings?tab=trash', icon: Trash2 },

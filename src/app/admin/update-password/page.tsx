@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
+import { ADMIN_ROUTES } from "@/lib/config/routes";
 import { Lock, Eye, EyeOff, ShieldCheck, ShieldAlert } from "lucide-react";
 
 export default function UpdatePasswordPage() {
@@ -63,7 +64,7 @@ export default function UpdatePasswordPage() {
             if (error) throw error;
 
             toast.success("Contraseña establecida correctamente");
-            router.push("/admin/dashboard");
+            router.push(ADMIN_ROUTES.home);
         } catch (error: unknown) {
             toast.error((error as Error).message || "Error al actualizar contraseña");
         } finally {

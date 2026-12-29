@@ -40,7 +40,8 @@ export async function resolvePriorityTeamIds({ priorityTeamIds }: CatalogRanking
 async function countSales(db: AdminClient): Promise<Map<string, number>> {
     const { data, error } = await db
         .from('order_items')
-        .select('product_id, quantity, orders(status)')
+        .select('product_id, quantity, orders!inner(status, archived_at)')
+        .is('orders.archived_at', null)
         .not('product_id', 'is', null);
     if (error) throw error;
 

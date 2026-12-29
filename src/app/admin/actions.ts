@@ -8,6 +8,8 @@ import { checkRateLimit } from '@/lib/rateLimit'
 import { registerPaymentSchema, updateOrderItemPriceSchema, updateOrderShippingCostSchema } from '@/lib/validations'
 import { resolveDbPaymentType } from '@/lib/payments/paymentType'
 import { getVariantCost, VARIANT_COST_SELECT } from '@/lib/catalog/variantCost'
+import { writeAdminLog } from '@/lib/audit/writeAdminLog'
+import { ADMIN_LOG } from '@/lib/config/adminLog'
 
 // Estados válidos en el sistema (incluyendo legacy para compatibilidad)
 const ALLOWED_STATUSES = [
@@ -570,6 +572,7 @@ export async function updateOrderItemPriceAction(input: {
                 subtotal,
                 discount_amount,
                 total_amount,
+                deposit_amount,
                 order_items (
                     id,
                     quantity,
@@ -989,99 +992,59 @@ export async function syncFeaturedOrderAction(params: {
 }
 
 /**
- * Elimina permanentemente un pedido y todos sus registros relacionados.
- * ⚠️ Esta acción es irreversible.
- *
- * Elimina en orden para respetar FK constraints:
- * order_status_history → order_notes → payments → order_items → orders
- *
- * Nota: Si las FKs tienen ON DELETE CASCADE en Supabase, los DELETE
- * de tablas hijas son redundantes pero inofensivos — garantizan
- * compatibilidad sin importar la configuración de la BD.
+ * Archiva un pedido o lo devuelve a la lista. Nunca se borra: conserva pagos, notas e historial,
+ * pero deja de contar en listados, reportes, rastreo y pagos hasta que se restaure.
  */
-export async function deleteOrderAction(orderId: string) {
+export async function setOrderArchivedAction(orderId: string, archived: boolean) {
     try {
-        // 🔐 Exigir que la sesión sea de un administrador
         const user = await getAdminUser();
         if (!user) {
             return { success: false, error: 'No autorizado' }
         }
 
-        // 🛡️ Validar que el orderId es un UUID válido
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
         if (!uuidRegex.test(orderId)) {
             return { success: false, error: 'ID de pedido inválido' }
         }
 
-        // Cliente admin para bypasear RLS
+        const adminEmail = user.email ?? user.id
         const supabase = createAdminClient()
 
-        // Verificar que el pedido existe
-        const { data: order, error: fetchError } = await supabase
+        const update = supabase
             .from('orders')
-            .select('id, status')
+            .update(archived
+                ? { archived_at: new Date().toISOString(), archived_by: adminEmail }
+                : { archived_at: null, archived_by: null })
             .eq('id', orderId)
-            .single()
+        const { data: order, error } = await (archived ? update.is('archived_at', null) : update.not('archived_at', 'is', null))
+            .select('id, status, total_amount')
+            .maybeSingle()
 
-        if (fetchError || !order) {
-            return { success: false, error: 'Pedido no encontrado' }
+        if (error) {
+            return { success: false, error: 'No se pudo guardar el cambio: ' + error.message }
+        }
+        if (!order) {
+            return { success: false, error: archived ? 'El pedido no existe o ya estaba archivado' : 'El pedido no existe o no estaba archivado' }
         }
 
-        // 1. Eliminar historial de estados
-        const { error: historyError } = await supabase
-            .from('order_status_history')
-            .delete()
-            .eq('order_id', orderId)
-        if (historyError) console.warn('Error borrando historial:', historyError.message)
+        const { error: noteError } = await supabase.from('order_notes').insert({
+            order_id: orderId,
+            admin_email: adminEmail,
+            note: archived ? '📦 Pedido archivado' : '📦 Pedido restaurado',
+        })
+        if (noteError) console.error('No se pudo anotar el archivado:', noteError.message)
 
-        // 2. Eliminar notas internas
-        const { error: notesError } = await supabase
-            .from('order_notes')
-            .delete()
-            .eq('order_id', orderId)
-        if (notesError) console.warn('Error borrando notas:', notesError.message)
+        await writeAdminLog(adminEmail, archived ? ADMIN_LOG.orderArchived : ADMIN_LOG.orderRestored, {
+            Pedido: orderId.slice(0, 8).toUpperCase(),
+            Estado: getOrderStatusReadableLabel(order.status),
+            Total: `L ${(Number(order.total_amount) || 0).toLocaleString('es-HN')}`,
+        }).catch((logError) => console.error('Pedido archivado o restaurado sin registro:', logError))
 
-        // 3. Eliminar uso de códigos de descuento
-        const { error: discountError } = await supabase
-            .from('discount_code_usage')
-            .delete()
-            .eq('order_id', orderId)
-        if (discountError) console.warn('Error borrando discount_code_usage:', discountError.message)
-
-        // 4. Eliminar pagos
-        const { error: paymentsError } = await supabase
-            .from('payments')
-            .delete()
-            .eq('order_id', orderId)
-        if (paymentsError) console.warn('Error borrando pagos:', paymentsError.message)
-
-        // 5. Eliminar items del pedido
-        const { error: itemsError } = await supabase
-            .from('order_items')
-            .delete()
-            .eq('order_id', orderId)
-        if (itemsError) {
-            return { success: false, error: 'Error al eliminar items: ' + itemsError.message }
-        }
-
-        // 6. Eliminar el pedido
-        const { error: orderError } = await supabase
-            .from('orders')
-            .delete()
-            .eq('id', orderId)
-        if (orderError) {
-            return { success: false, error: 'Error al eliminar el pedido: ' + orderError.message }
-        }
-
-        revalidatePath('/admin/orders')
-        revalidatePath('/admin/contabilidad')
-        revalidatePath('/admin/analiticas')
-        revalidatePath('/admin')
-
+        revalidateOrderFinancialPaths(orderId)
         return { success: true }
     } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err)
-        console.error('Error en deleteOrderAction:', message)
+        console.error('Error en setOrderArchivedAction:', message)
         return { success: false, error: message }
     }
 }
@@ -1112,10 +1075,9 @@ export async function deleteProductPermanentlyAction(
             return { success: false, error: 'ID de producto inválido' }
         }
 
-        // 🔐 Validar sesión con cliente anon (cookies)
-        const authClient = await createClient()
-        const { data: { user }, error: authError } = await authClient.auth.getUser()
-        if (authError || !user) {
+        // 🔐 Exigir sesión de administrador (incluye el segundo paso, si lo tiene activo)
+        const user = await getAdminUser()
+        if (!user) {
             return { success: false, error: 'No autorizado' }
         }
 

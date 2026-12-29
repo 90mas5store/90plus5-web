@@ -14,3 +14,15 @@ export const INFO_ROUTES = {
     privacy: '/legal/privacidad',
     measurement: '/legal/privacidad#medicion',
 } as const;
+
+/** Páginas del panel a las que se llega desde correos, redirecciones y avisos. */
+export const ADMIN_ROUTES = {
+    home: '/admin',
+    login: '/admin/login',
+    /** Segundo paso del ingreso: el código de la app. */
+    verify: '/admin/verificar',
+    invitation: '/admin/invitacion',
+    updatePassword: '/admin/update-password',
+    security: '/admin/settings?tab=security',
+    activity: '/admin/settings?tab=activity',
+} as const;

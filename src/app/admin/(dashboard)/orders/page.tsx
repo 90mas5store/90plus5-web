@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { OperacionesHubClient } from '@/components/admin/operaciones/OperacionesHubClient';
 import { OrdersView } from '@/components/admin/operaciones/OrdersView';
+import { buildOrderSearchFilter } from '@/lib/orders/orderSearch';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,14 +24,13 @@ export default async function OrdersPage({
     let query = supabase
         .from('orders')
         .select('*', { count: 'exact' })
+        .is('archived_at', null)
         .order('created_at', { ascending: false })
         .range(from, to);
 
-    if (queryTerm) {
-        const sanitized = queryTerm.replace(/[%_,().]/g, '');
-        if (sanitized) {
-            query = query.or(`customer_name.ilike.%${sanitized}%,customer_email.ilike.%${sanitized}%,id.ilike.%${sanitized}%`);
-        }
+    const searchFilter = buildOrderSearchFilter(queryTerm);
+    if (searchFilter) {
+        query = query.or(searchFilter);
     }
     if (statusFilter) {
         query = query.eq('status', statusFilter);

@@ -75,7 +75,7 @@ export default function AdminUsersPage() {
 
             if (!response.ok) throw new Error(result.error);
 
-            toast.success(newPassword ? "Usuario creado y añadido" : "Invitación enviada correctamente");
+            toast.success(result.message);
             setNewEmail("");
             setNewPassword("");
             setNewRole("admin");

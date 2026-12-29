@@ -1,83 +1,63 @@
 import { Resend } from 'resend';
 import { headers } from 'next/headers';
 import { Webhook } from 'svix';
-import { SITE_CONFIG, CONTACT } from '@/lib/config/site';
+import { CONTACT, SITE_CONFIG } from '@/lib/config/site';
+import { renderInboundEmail, type InboundEmail } from '@/lib/communications/inboundEmail';
 
-const resend = new Resend(process.env.RESEND_API_KEY || 're_dummy_key');
+const RECEIVED_EVENT = 'email.received';
 
 export async function POST(req: Request) {
     const WEBHOOK_SECRET = process.env.RESEND_WEBHOOK_SECRET;
 
-    // 🛡️ A5 FIX: Fail closed — si no hay secret, denegar acceso inmediatamente
+    // Sin secreto no se puede comprobar quién llama: se rechaza
     if (!WEBHOOK_SECRET) {
         console.error('❌ RESEND_WEBHOOK_SECRET no está configurado. Rechazando webhook.');
         return new Response('Webhook secret not configured', { status: 401 });
     }
 
-    // Get the headers
     const headerPayload = headers();
-    const svix_id = headerPayload.get("svix-id");
-    const svix_timestamp = headerPayload.get("svix-timestamp");
-    const svix_signature = headerPayload.get("svix-signature");
-
-    // If there are no headers, error out
+    const svix_id = headerPayload.get('svix-id');
+    const svix_timestamp = headerPayload.get('svix-timestamp');
+    const svix_signature = headerPayload.get('svix-signature');
     if (!svix_id || !svix_timestamp || !svix_signature) {
-        return new Response('Error occured -- no svix headers', {
-            status: 400
-        });
+        return new Response('Missing svix headers', { status: 400 });
     }
 
-    // Get the raw body for verification
-    const body = await req.text();
-
-    // Create a new Svix instance with your secret.
-    const wh = new Webhook(WEBHOOK_SECRET);
-
-    let evt: Record<string, unknown>;
-
+    let evt: { type?: string; data?: Partial<InboundEmail> & { email_id?: string } };
     try {
-        // Verify the payload with the headers
-        evt = wh.verify(body, {
-            "svix-id": svix_id,
-            "svix-timestamp": svix_timestamp,
-            "svix-signature": svix_signature,
-        }) as Record<string, unknown>;
+        evt = new Webhook(WEBHOOK_SECRET).verify(await req.text(), {
+            'svix-id': svix_id,
+            'svix-timestamp': svix_timestamp,
+            'svix-signature': svix_signature,
+        }) as typeof evt;
     } catch (err) {
         console.error('Error verifying webhook:', err);
-        return new Response(`Error occured: ${err instanceof Error ? err.message : String(err)}`, {
-            status: 400
-        });
+        return new Response('Invalid signature', { status: 400 });
     }
 
-    // Handle the event
-    try {
-        // The payload structure depends on the event type.
-        // For Inbound Webhooks, 'evt' is directly the email object.
-        // For Event Webhooks, the data is inside 'evt.data'.
-        const emailData = (evt.data || evt) as Record<string, unknown>;
+    // El mismo webhook puede avisar de correos enviados: reenviarlos crearía un ciclo
+    if (evt.type !== RECEIVED_EVENT) return Response.json({ ok: true, ignored: true });
 
-        // Validate payload
-        if (!emailData.from || !emailData.subject) {
-            return Response.json({ error: 'Invalid payload' }, { status: 400 });
+    const email = evt.data;
+    if (!email?.from) return Response.json({ error: 'Invalid payload' }, { status: 400 });
+
+    try {
+        const resend = new Resend(process.env.RESEND_API_KEY);
+
+        // El aviso no trae el mensaje: hay que pedirlo aparte. Si no se puede, se reenvía igual, diciéndolo.
+        let content: Pick<InboundEmail, 'text' | 'html'> = {};
+        if (email.email_id) {
+            const { data, error } = await resend.emails.receiving.get(email.email_id);
+            if (error) console.error('No se pudo leer el correo recibido:', error.message);
+            else content = { text: data?.text, html: data?.html };
         }
 
-        await resend.emails.send({
-            from: `${SITE_CONFIG.name} <${CONTACT.email}>`,
+        const { error } = await resend.emails.send({
+            from: `Buzón de ${SITE_CONFIG.name} <${CONTACT.email}>`,
             to: CONTACT.alertEmail,
-            subject: `📦 Nuevo correo recibido: ${emailData.subject}`,
-            html: `
-        <div style="font-family: sans-serif; padding: 20px; color: #333;">
-            <h2 style="color: #000;">Nuevo Mensaje Recibido</h2>
-            <p><strong>De:</strong> ${emailData.from}</p>
-            <p><strong>Para:</strong> ${emailData.to}</p>
-            <p><strong>Asunto:</strong> ${emailData.subject}</p>
-            <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
-            <div style="background: #f9f9f9; padding: 15px; border-radius: 5px;">
-            ${emailData.html || '<pre>' + emailData.text + '</pre>'}
-            </div>
-        </div>
-        `,
+            ...renderInboundEmail({ ...email, ...content, from: email.from }),
         });
+        if (error) throw new Error(error.message);
 
         return Response.json({ ok: true });
     } catch (error) {
