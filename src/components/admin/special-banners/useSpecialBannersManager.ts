@@ -5,6 +5,8 @@ import { recordAdminActivityAction } from "@/app/admin/activity-actions";
 import { ADMIN_LOG } from "@/lib/config/adminLog";
 import { usePublishChanges } from "@/hooks/usePublishChanges";
 import { SelectedCollectionProduct } from "@/components/admin/SpecialBannerProductSelector";
+import { ZOOM } from "@/lib/images/focalPoint";
+import type { PreviewDevice } from "@/lib/config/previewDevices";
 import { SpecialBanner, generateSlug } from "./types";
 
 interface QueryRow {
@@ -15,7 +17,7 @@ interface QueryRow {
         name?: string;
         image_url?: string;
         team_id?: string;
-        teams?: { name: string } | { name: string }[];
+        teams?: { name: string; logo_url?: string | null } | { name: string; logo_url?: string | null }[];
         product_variants?: { price: number; active: boolean }[];
     };
 }
@@ -28,7 +30,7 @@ export function useSpecialBannersManager() {
     const [isCreating, setIsCreating] = useState(false);
     const [formData, setFormData] = useState<Partial<SpecialBanner>>({});
     const [previewOpen, setPreviewOpen] = useState(true);
-    const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
+    const [previewMode, setPreviewMode] = useState<PreviewDevice>("mobile");
     const [saving, setSaving] = useState(false);
 
     // Colección de prendas seleccionadas
@@ -75,7 +77,8 @@ export function useSpecialBannersManager() {
                         image_url,
                         team_id,
                         teams (
-                            name
+                            name,
+                            logo_url
                         ),
                         product_variants (
                             price,
@@ -103,6 +106,7 @@ export function useSpecialBannersManager() {
                     name: p?.name || "Producto",
                     image_url: p?.image_url || "",
                     team_name: team?.name,
+                    team_logo: team?.logo_url || undefined,
                     team_id: p?.team_id,
                     price: minPrice,
                 };
@@ -145,6 +149,8 @@ export function useSpecialBannersManager() {
             sort_order: (banners.length > 0 ? Math.max(...banners.map(b => b.sort_order)) : 0) + 10,
             image_position_desktop: "50% 50%",
             image_position_mobile: "50% 50%",
+            image_zoom_desktop: ZOOM.min,
+            image_zoom_mobile: ZOOM.min,
         });
     };
 

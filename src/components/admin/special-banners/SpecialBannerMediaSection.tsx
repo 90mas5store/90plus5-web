@@ -1,7 +1,6 @@
 import React from "react";
-import { Image as ImageIcon, Film, Sparkles, Monitor, Smartphone } from "lucide-react";
+import { Image as ImageIcon, Film } from "lucide-react";
 import MediaUpload from "@/components/admin/MediaUpload";
-import FocalPointPicker from "@/components/admin/FocalPointPicker";
 import { SpecialBanner } from "./types";
 
 interface SpecialBannerMediaSectionProps {
@@ -57,52 +56,7 @@ export default function SpecialBannerMediaSection({
                         </div>
                     </div>
                 </div>
-
-                {/* Selector Interactivo de Punto Focal / Centro de Imagen */}
-                {formData.background_image_url && (
-                    <div className="mt-5 p-5 rounded-2xl bg-black/40 border border-white/10 space-y-4">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-white/5">
-                            <div>
-                                <h4 className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2">
-                                    <Sparkles size={14} className="text-primary" /> Centro de la Imagen (Encuadre Focal)
-                                </h4>
-                                <p className="text-[11px] text-gray-400 mt-0.5">
-                                    Arrastra el punto rojo directamente sobre la parte más importante (jugadores, caras, trofeo) para que nunca salga cortada en ninguna pantalla.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <div className="flex items-center gap-2 mb-2">
-                                    <Monitor size={14} className="text-gray-400" />
-                                    <span className="text-xs font-bold text-gray-300 uppercase tracking-wider">Pantallas Grandes (Desktop)</span>
-                                </div>
-                                <FocalPointPicker
-                                    label="Encuadre Desktop"
-                                    imageUrl={formData.background_image_url}
-                                    value={formData.image_position_desktop || "50% 50%"}
-                                    onChange={(v) => onUpdateField("image_position_desktop", v)}
-                                    aspectRatio="16/5"
-                                />
-                            </div>
-
-                            <div>
-                                <div className="flex items-center gap-2 mb-2">
-                                    <Smartphone size={14} className="text-gray-400" />
-                                    <span className="text-xs font-bold text-gray-300 uppercase tracking-wider">Celulares (Mobile)</span>
-                                </div>
-                                <FocalPointPicker
-                                    label="Encuadre Mobile"
-                                    imageUrl={formData.background_image_url}
-                                    value={formData.image_position_mobile || "50% 50%"}
-                                    onChange={(v) => onUpdateField("image_position_mobile", v)}
-                                    aspectRatio="4/3"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                )}
+                <p className="mt-4 text-xs text-neutral-400">El encuadre y el acercamiento se acomodan abajo, en la vista previa.</p>
             </div>
 
             {/* Logo */}

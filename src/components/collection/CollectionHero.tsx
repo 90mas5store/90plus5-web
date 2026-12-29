@@ -2,18 +2,19 @@ import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import CollectionBackdrop from './CollectionBackdrop';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import { DEFAULT_FOCAL_POINT, zoomRatio } from '@/lib/images/focalPoint';
 import { CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes';
 import { capitalizeTitle } from '@/lib/text/titleCase';
 import type { SpecialBanner } from '@/lib/types';
-
-const DEFAULT_POSITION = { mobile: '50% 20%', desktop: '50% 50%' };
 
 /** Encabezado de una colección: dónde está el cliente y qué hay. Bajo, para que las prendas asomen sin bajar. */
 export default function CollectionHero({ banner, totalProducts }: { banner: SpecialBanner; totalProducts: number }) {
     const title = capitalizeTitle(banner.title);
     const position = {
-        '--position-mobile': banner.image_position_mobile || DEFAULT_POSITION.mobile,
-        '--position-desktop': banner.image_position_desktop || DEFAULT_POSITION.desktop,
+        '--position-mobile': banner.image_position_mobile || DEFAULT_FOCAL_POINT,
+        '--position-desktop': banner.image_position_desktop || DEFAULT_FOCAL_POINT,
+        '--zoom-mobile': zoomRatio(banner.image_zoom_mobile),
+        '--zoom-desktop': zoomRatio(banner.image_zoom_desktop),
     } as CSSProperties;
 
     return (

@@ -1,5 +1,6 @@
 import type { Product, SpecialBanner } from '@/lib/types';
 import { cutoutUrl } from '@/lib/images/cutout';
+import { DEFAULT_FOCAL_POINT, zoomRatio } from '@/lib/images/focalPoint';
 import { CATALOG_BASE_PATH, buildCatalogHref, resolveCatalogUrl } from '@/lib/seo/catalogRoutes';
 
 /** Camisas colgadas por colección, como máximo. La fila se desliza; el resto está en la página de la colección. */
@@ -29,11 +30,12 @@ export interface LockerRoomScene {
     wallVideo?: string;
     wallPositionMobile: string;
     wallPositionDesktop: string;
+    /** Acercamiento de la foto: 1 es la justa para llenar el espacio. */
+    wallZoomMobile: number;
+    wallZoomDesktop: number;
     logo?: string;
     shirts: LockerShirt[];
 }
-
-const CENTER = '50% 50%';
 
 export function toLockerShirt(product: Product, ratio?: number): LockerShirt {
     return {
@@ -67,8 +69,10 @@ export function toLockerScene(banner: Partial<SpecialBanner>, shirts: LockerShir
         href: bannerHref({ link_url: banner.link_url || '', slug: banner.slug }),
         wallImage: banner.background_image_url || undefined,
         wallVideo: banner.background_video_url || undefined,
-        wallPositionMobile: banner.image_position_mobile || CENTER,
-        wallPositionDesktop: banner.image_position_desktop || CENTER,
+        wallPositionMobile: banner.image_position_mobile || DEFAULT_FOCAL_POINT,
+        wallPositionDesktop: banner.image_position_desktop || DEFAULT_FOCAL_POINT,
+        wallZoomMobile: zoomRatio(banner.image_zoom_mobile),
+        wallZoomDesktop: zoomRatio(banner.image_zoom_desktop),
         logo: banner.logo_url || undefined,
         shirts: shirts.slice(0, LOCKERS_PER_ROOM),
     };

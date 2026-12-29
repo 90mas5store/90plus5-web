@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 
 /** Cuánto hay que bajar (en pantallas) para que las camisas queden descubiertas: un gesto corto. */
-const REVEAL_SCREENS = 0.32;
+export const REVEAL_SCREENS = 0.32;
 const FOLLOW = 0.16;
 
 /**

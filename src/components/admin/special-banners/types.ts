@@ -19,6 +19,9 @@ export interface SpecialBanner {
     product_count?: number;
     image_position_desktop?: string;
     image_position_mobile?: string;
+    /** Acercamiento de la foto, en porcentaje. */
+    image_zoom_desktop?: number;
+    image_zoom_mobile?: number;
 }
 
 export function generateSlug(text: string): string {

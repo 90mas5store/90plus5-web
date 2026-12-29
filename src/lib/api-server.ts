@@ -258,7 +258,7 @@ export async function getConfigServer(): Promise<Config> {
 export async function getSpecialBannersServer(): Promise<SpecialBanner[]> {
     const { data, error } = await supabase
         .from("special_banners")
-        .select("id, title, subtitle, link_url, background_image_url, background_video_url, logo_url, decoration_image_url, badge_primary_text, badge_secondary_text, badge_secondary_icon, button_text, slug, image_position_desktop, image_position_mobile")
+        .select("id, title, subtitle, link_url, background_image_url, background_video_url, logo_url, decoration_image_url, badge_primary_text, badge_secondary_text, badge_secondary_icon, button_text, slug, image_position_desktop, image_position_mobile, image_zoom_desktop, image_zoom_mobile")
         .eq("active", true)
         .order("sort_order", { ascending: true });
 
@@ -271,7 +271,7 @@ export async function getSpecialBannersServer(): Promise<SpecialBanner[]> {
 }
 
 const COLLECTION_BANNER_SELECT =
-    "id, title, subtitle, link_url, background_image_url, background_video_url, logo_url, decoration_image_url, badge_primary_text, badge_secondary_text, badge_secondary_icon, button_text, slug, active, image_position_desktop, image_position_mobile";
+    "id, title, subtitle, link_url, background_image_url, background_video_url, logo_url, decoration_image_url, badge_primary_text, badge_secondary_text, badge_secondary_icon, button_text, slug, active, image_position_desktop, image_position_mobile, image_zoom_desktop, image_zoom_mobile";
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface BannerCollection {
