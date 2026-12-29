@@ -127,7 +127,7 @@ export default function JerseySizeRecommenderContent({
             <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-200 text-xs">
               <Info className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
               <span>
-                <strong>Ojo con el corte:</strong> Esta camiseta es versión <strong>Jugador (Slim Fit)</strong>. Viene más pegada al cuerpo; calculamos la talla para que te quede cómoda.
+                <strong>Ojo con el corte:</strong> Esta camisa es versión <strong>Jugador (Slim Fit)</strong>. Viene más pegada al cuerpo; calculamos la talla para que te quede cómoda.
               </span>
             </div>
           ) : null}
@@ -347,8 +347,8 @@ export default function JerseySizeRecommenderContent({
         {audienceGender === "kid"
           ? "Tallas numéricas para niños con edad aproximada y medidas en centímetros:"
           : audienceGender === "woman"
-          ? "Medidas en centímetros para camisetas de mujer (corte entallado):"
-          : "Medidas aproximadas en centímetros para camisetas de hombre / unisex:"}
+          ? "Medidas en centímetros para camisas de mujer (corte entallado):"
+          : "Medidas aproximadas en centímetros para camisas de hombre / unisex:"}
       </p>
 
       <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/40">

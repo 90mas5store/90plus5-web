@@ -42,7 +42,7 @@ export default function QuickCrestBar({
                                     onSelectQuery(club.query);
                                 }}
                                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-primary/30 transition-all shrink-0 group active:scale-95 cursor-pointer"
-                                title={`Ver camisetas de ${club.name}`}
+                                title={`Ver camisas de ${club.name}`}
                             >
                                 <div className="w-5 h-5 flex items-center justify-center shrink-0">
                                     <TeamLogo src={club.logoUrl} alt={club.name} size={20} />

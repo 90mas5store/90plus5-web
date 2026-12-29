@@ -178,7 +178,7 @@ export default function ProductCustomizerOptions({
                     categoryName={productRaw.categories?.name || producto.liga}
                     categorySlug={productRaw.categories?.slug}
                     genderRaw={genderForConversion}
-                    brandName={brandForConversion || (isShoe ? 'Calzado' : 'Camisetas')}
+                    brandName={brandForConversion || (isShoe ? 'Calzado' : 'Camisas')}
                     versionName={versionSeleccionada?.label || 'Estándar'}
                     availableSizes={visibleTallas.map((t) => t.label)}
                     onSelectSize={(sizeLabel) => {

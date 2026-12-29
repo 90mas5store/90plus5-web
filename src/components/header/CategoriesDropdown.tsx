@@ -215,7 +215,7 @@ export default function CategoriesDropdown({
                                 title={currentCategory ? currentCategory.nombre : seasonSettings.title}
                                 text={
                                     currentCategory
-                                        ? `Explorá las camisetas y versiones de ${currentCategory.nombre}.`
+                                        ? `Explorá las camisas y versiones de ${currentCategory.nombre}.`
                                         : seasonSettings.subtitle
                                 }
                             >

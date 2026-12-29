@@ -53,7 +53,7 @@ export const COMMUNICATION_PRESETS: Record<TemplateKey, TemplatePreset> = {
             '',
             '**Estado actual:** [Describí aquí el avance real del lote, ej. ya fue despachado / se encuentra en tránsito hacia Honduras / llega esta semana].',
             '',
-            'En cuanto tu camisa esté lista para entrega en tienda o envío, te notificaremos de inmediato para coordinar con vos.',
+            'En cuanto tu camisa esté lista para entrega o envío, te notificaremos de inmediato para coordinar con vos.',
             '',
             'Gracias nuevamente por tu comprensión y apoyo.',
         ].join('\n'),

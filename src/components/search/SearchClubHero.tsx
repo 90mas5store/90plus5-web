@@ -38,7 +38,7 @@ export default function SearchClubHero({ matchedClub, onSelectClub }: SearchClub
                         <span className="block text-xs text-gray-400 mt-0.5">
                             {matchedClub.count
                                 ? `Explorar ${matchedClub.count} ${matchedClub.count === 1 ? 'modelo' : 'modelos'} de ${matchedClub.name}`
-                                : `Explorar todas las camisetas y ediciones de ${matchedClub.name}`}
+                                : `Explorar todas las camisas y ediciones de ${matchedClub.name}`}
                         </span>
                     </div>
                 </div>
