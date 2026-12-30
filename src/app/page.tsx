@@ -46,8 +46,9 @@ export default async function Home() {
     const scenes = await getLockerScenesServer(featured);
     if (scenes.length === 0) scenes.push(toLockerScene(FALLBACK_HERO, await hangShirts(pickVaried(featured, GROUP_SIZE))));
 
-    // Cada camisa sale en un solo grupo
-    const shown = new Set<string>();
+    // «Selección 90+5» sale tal como está en el admin: todas las destacadas, en su puesto.
+    // Las demás filas alternan equipos y no repiten lo que ya salió.
+    const shown = new Set(featured.map(({ id }) => id));
     const pick = (products: typeof featured) => {
         const picked = pickVaried(products, GROUP_SIZE, 2, shown);
         picked.forEach(({ id }) => shown.add(id));
@@ -57,7 +58,7 @@ export default async function Home() {
     return (
         <HomeClient
             scenes={scenes}
-            featured={pick(featured)}
+            featured={featured}
             bestSellers={pick(bestSellers)}
             newArrivals={pick(newArrivals)}
             leagues={config.ligas}
