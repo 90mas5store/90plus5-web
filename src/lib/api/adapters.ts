@@ -18,6 +18,10 @@ export interface CatalogParams {
     teamId?: string;
     brandId?: string;
     gender?: string;
+    /** Color de la tienda (clave de COLOR_FAMILIES) */
+    color?: string;
+    /** Tipo de equipación (clave de KIT_TYPES) */
+    kit?: string;
     sortBy?: SortOption;
     priceMin?: number;
     priceMax?: number;

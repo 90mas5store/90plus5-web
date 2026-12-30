@@ -1,17 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Product, Config, Category } from '@/lib/types';
 import { SearchExecutionMeta } from '@/lib/search/searchEngine';
 import { CatalogFilters } from '@/lib/catalog/filters';
+import { parsePriceRange } from '@/lib/catalog/priceRanges';
 import { ToastHook } from '@/types/checkout';
 import { PRODUCTS_PER_PAGE } from '@/constants/catalogo';
 import { ExtendedLeague } from './useCatalogMetadata';
-
-function extractSeasonYear(season: string): number {
-    const match = season.match(/^(\d{4})/);
-    return match ? parseInt(match[1], 10) : 0;
-}
+import { useReturnToList } from './useReturnToList';
 
 interface UseCatalogProductsProps {
     initialProducts?: Product[];
@@ -29,7 +26,6 @@ interface UseCatalogProductsProps {
     config: Config | null;
     categoriaParam: string | null;
     ligaParam: string | null;
-    versionParam?: string | null;
     toast: ToastHook;
 }
 
@@ -49,57 +45,35 @@ export function useCatalogProducts({
     config,
     categoriaParam,
     ligaParam,
-    versionParam,
     toast,
 }: UseCatalogProductsProps) {
-    const [productos, setProductos] = useState<Product[]>(initialProducts);
-    const [totalProducts, setTotalProducts] = useState(initialTotal);
-    const [searchMeta, setSearchMeta] = useState<SearchExecutionMeta | undefined>(initialSearchMeta);
-    const [firstPage, setFirstPage] = useState(initialPage);
-    const [page, setPage] = useState(initialPage);
-    // El servidor ya entregó la primera tanda: solo se vuelve a pedir si cambia algún filtro
-    const isServerRenderedRef = useRef(initialProducts.length > 0);
-    const [loading, setLoading] = useState(!initialProducts.length);
+    // Al volver con Atrás, el listado sigue como estaba; si no, empieza con lo que mandó el servidor
+    const { returnedList, takeReturnedList, rememberList } = useReturnToList();
+    const startProducts = returnedList?.products ?? initialProducts;
+    const startPage = returnedList?.firstPage ?? initialPage;
+    const startPageCount = Math.max(Math.ceil(startProducts.length / PRODUCTS_PER_PAGE), 1);
+
+    const [productos, setProductos] = useState<Product[]>(startProducts);
+    const [totalProducts, setTotalProducts] = useState(returnedList?.total ?? initialTotal);
+    const [searchMeta, setSearchMeta] = useState<SearchExecutionMeta | undefined>(
+        returnedList ? returnedList.searchMeta : initialSearchMeta
+    );
+    const [firstPage, setFirstPage] = useState(startPage);
+    const [page, setPage] = useState(startPage + startPageCount - 1);
+    // La primera tanda ya está: solo se vuelve a pedir si cambia algún filtro
+    const isServerRenderedRef = useRef(startProducts.length > 0);
+    const [loading, setLoading] = useState(!startProducts.length);
     const [loadingMore, setLoadingMore] = useState(false);
 
     const contentRef = useRef<HTMLDivElement>(null);
     const shouldScrollOnFilterRef = useRef(false);
-
-    const [knownSeasons, setKnownSeasons] = useState<string[]>([]);
-
-    useEffect(() => {
-        if (initialProducts && initialProducts.length > 0) {
-            const set = new Set<string>();
-            initialProducts.forEach((p) => {
-                if (p.season) set.add(p.season);
-            });
-            setKnownSeasons(Array.from(set));
-        }
-    }, [initialProducts]);
-
-    useEffect(() => {
-        if (productos.length > 0) {
-            setKnownSeasons((prev) => {
-                const set = new Set(prev);
-                productos.forEach((p) => {
-                    if (p.season) set.add(p.season);
-                });
-                return Array.from(set);
-            });
-        }
-    }, [productos]);
-
-    const availableSeasons = useMemo(() => {
-        const seasons = new Set<string>(knownSeasons);
-        productos.forEach((p) => {
-            if (p.season) seasons.add(p.season);
-        });
-        return Array.from(seasons).sort((a, b) => extractSeasonYear(b) - extractSeasonYear(a));
-    }, [knownSeasons, productos]);
+    // Solo cuenta el último pedido: una respuesta lenta no pisa a la de un filtro más reciente
+    const latestRequestRef = useRef(0);
 
     const fetchProducts = useCallback(
         async (pageNum: number, isAppend: boolean) => {
             if (!config && (categoriaParam || ligaParam)) return;
+            const request = ++latestRequestRef.current;
 
             if (config && categoriaParam && !selectedCategoryObj) {
                 setProductos([]);
@@ -109,16 +83,10 @@ export function useCatalogProducts({
             }
 
             try {
-                if (!isAppend) setLoading(true);
-                else setLoadingMore(true);
+                setLoading(!isAppend);
+                setLoadingMore(isAppend);
 
-                let priceMin: number | undefined;
-                let priceMax: number | undefined;
-                if (catalogFilters.priceRange) {
-                    const [min, max] = catalogFilters.priceRange.split('-').map(Number);
-                    priceMin = min;
-                    priceMax = max;
-                }
+                const price = catalogFilters.priceRange ? parsePriceRange(catalogFilters.priceRange) : null;
 
                 const { getCatalogPaginated } = await import('@/lib/api');
                 const { data, count, searchMeta: nextMeta } = await getCatalogPaginated({
@@ -129,16 +97,19 @@ export function useCatalogProducts({
                     leagueId: selectedLeagueObj?.id,
                     teamId: equipoSeleccionado ?? undefined,
                     brandId: marcaSeleccionada ?? undefined,
+                    color: catalogFilters.color ?? undefined,
+                    kit: catalogFilters.kit ?? undefined,
                     gender: catalogFilters.gender ?? undefined,
                     season: catalogFilters.season ?? undefined,
                     size: catalogFilters.size ?? undefined,
-                    version: versionParam ?? undefined,
+                    version: catalogFilters.version ?? undefined,
                     sortBy: catalogFilters.sortBy,
-                    priceMin,
-                    priceMax,
+                    priceMin: price?.min,
+                    priceMax: price?.max,
                     topSellerIds,
                     rankedIds,
                 });
+                if (request !== latestRequestRef.current) return;
 
                 if (isAppend) {
                     setProductos((prev) => [...prev, ...data]);
@@ -158,11 +129,14 @@ export function useCatalogProducts({
 
                 setTotalProducts(count);
             } catch (error) {
+                if (request !== latestRequestRef.current) return;
                 console.error('Error cargando productos paginados:', error);
                 toast.error('Error al cargar productos.');
             } finally {
-                setLoading(false);
-                setLoadingMore(false);
+                if (request === latestRequestRef.current) {
+                    setLoading(false);
+                    setLoadingMore(false);
+                }
             }
         },
         [
@@ -176,7 +150,6 @@ export function useCatalogProducts({
             config,
             categoriaParam,
             ligaParam,
-            versionParam,
             topSellerIds,
             rankedIds,
         ]
@@ -185,6 +158,18 @@ export function useCatalogProducts({
     useEffect(() => {
         if (isServerRenderedRef.current) {
             isServerRenderedRef.current = false;
+            return;
+        }
+        const returned = takeReturnedList();
+        if (returned) {
+            latestRequestRef.current++;
+            setProductos(returned.products);
+            setTotalProducts(returned.total);
+            setSearchMeta(returned.searchMeta);
+            setFirstPage(returned.firstPage);
+            setPage(returned.firstPage + Math.ceil(returned.products.length / PRODUCTS_PER_PAGE) - 1);
+            setLoading(false);
+            setLoadingMore(false);
             return;
         }
         setFirstPage(1);
@@ -198,10 +183,15 @@ export function useCatalogProducts({
         equipoSeleccionado,
         marcaSeleccionada,
         catalogFilters,
-        versionParam,
     ]);
 
+    useEffect(() => {
+        if (loading || !productos.length) return;
+        return rememberList({ firstPage, total: totalProducts, products: productos, searchMeta });
+    }, [loading, productos, firstPage, totalProducts, searchMeta, rememberList]);
+
     const handleLoadMore = () => {
+        if (loading) return;
         const nextPage = page + 1;
         setPage(nextPage);
         fetchProducts(nextPage, true);
@@ -217,7 +207,6 @@ export function useCatalogProducts({
         lastPage: page,
         contentRef,
         shouldScrollOnFilterRef,
-        availableSeasons,
         handleLoadMore,
         setProductos,
     };

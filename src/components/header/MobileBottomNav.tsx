@@ -1,10 +1,9 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Home, Grid3x3, Sparkles, Package, CircleHelp } from "lucide-react";
+import { Home, Grid3x3, Sparkles, Package, Search } from "lucide-react";
 import { m as motion } from "@/lib/motion";
 import { Category } from "@/lib/types";
-import { INFO_ROUTES } from "@/lib/config/routes";
 import { triggerHaptic } from "./haptics";
 
 interface MobileBottomNavProps {
@@ -14,6 +13,7 @@ interface MobileBottomNavProps {
     currentCategory: Category | undefined;
     categoryTrayOpen: boolean;
     onToggleCategoryTray: () => void;
+    onOpenSearch: () => void;
 }
 
 export default function MobileBottomNav({
@@ -23,6 +23,7 @@ export default function MobileBottomNav({
     currentCategory,
     categoryTrayOpen,
     onToggleCategoryTray,
+    onOpenSearch,
 }: MobileBottomNavProps) {
     if (isProductPage) return null;
 
@@ -32,7 +33,7 @@ export default function MobileBottomNav({
             style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
             aria-label="Navegación principal"
         >
-            <div className="relative flex items-center h-[58px] px-2 rounded-full bg-[#121319]/92 backdrop-blur-3xl border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] pointer-events-auto">
+            <div className="relative flex items-center h-[58px] px-2 rounded-full bg-[#121319]/95 backdrop-blur-3xl border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] pointer-events-auto">
                 {/* Specular hairline superior del dock */}
                 <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none" />
 
@@ -158,31 +159,19 @@ export default function MobileBottomNav({
                     </span>
                 </Link>
 
-                {/* Ayuda */}
-                <Link
-                    href={INFO_ROUTES.help}
-                    className="flex flex-col items-center justify-center flex-1 h-full gap-0.5 relative active:scale-90 transition-transform duration-100"
+                {/* Buscar */}
+                <button
+                    type="button"
+                    onClick={() => {
+                        triggerHaptic(12);
+                        onOpenSearch();
+                    }}
+                    aria-haspopup="dialog"
+                    className="flex flex-col items-center justify-center flex-1 h-full gap-0.5 relative active:scale-90 transition-transform duration-100 cursor-pointer"
                 >
-                    {isActive(INFO_ROUTES.help) && (
-                        <motion.div
-                            layoutId="mobileActiveTabPill"
-                            className="absolute inset-1 bg-white/[0.14] border border-white/20 rounded-full shadow-sm"
-                            transition={{ type: "spring", damping: 28, stiffness: 350 }}
-                        />
-                    )}
-                    <CircleHelp
-                        className={`w-5 h-5 relative z-10 transition-colors ${
-                            isActive(INFO_ROUTES.help) ? "text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]" : "text-white/50"
-                        }`}
-                    />
-                    <span
-                        className={`text-xs leading-tight tracking-tight relative z-10 transition-colors ${
-                            isActive(INFO_ROUTES.help) ? "font-bold text-white" : "font-medium text-white/50"
-                        }`}
-                    >
-                        Ayuda
-                    </span>
-                </Link>
+                    <Search className="w-5 h-5 text-white/50" />
+                    <span className="text-xs leading-tight tracking-tight font-medium text-white/50">Buscar</span>
+                </button>
             </div>
         </nav>
     );

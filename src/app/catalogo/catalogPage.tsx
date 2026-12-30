@@ -186,6 +186,8 @@ export async function CatalogPageView({ values, entity = null }: CatalogPageView
             leagueId,
             teamId: teamFilterValue,
             brandId: brandId || values.marca || undefined,
+            color: values.color || undefined,
+            kit: values.equipacion || undefined,
             gender: values.genero || undefined,
             season: values.temporada || undefined,
             size: values.talla || undefined,

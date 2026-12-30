@@ -7,6 +7,12 @@ const NO_LIMIT = 99999;
 
 const amount = (value: number) => `L ${formatPrice(value)}`;
 
+/** Límites de un rango de la URL. Lo que no sea un número no limita. */
+export function parsePriceRange(range: string): { min: number; max: number } {
+    const [min, max] = range.split('-').map(Number);
+    return { min: min || 0, max: max || Infinity };
+}
+
 /** Texto de un rango de la URL ("901-1000"), también para enlaces viejos que ya no se ofrecen. */
 export function priceRangeLabel(range: string): string {
     const [min, max] = range.split('-').map(Number);

@@ -1,3 +1,5 @@
+import { slugifyName } from '@/lib/seo/catalogRoutes';
+
 /**
  * Norma de nombres de las equipaciones: Local, Visita y Alternativa.
  * `aliases` son las otras formas en que la gente las busca.
@@ -11,6 +13,20 @@ const KITS = [
 /** Otras formas de buscar esta equipación, para que renombrar un producto no lo esconda en el buscador. */
 export function kitSearchAliases(name: string): string[] {
     return KITS.filter((kit) => kit.pattern.test(name) || kit.uses.test(name)).map((kit) => kit.aliases);
+}
+
+const SPECIAL_EDITION = { name: 'Edición especial', uses: /\bespecial\b/i };
+
+const kitKey = (name: string) => slugifyName(name) ?? name;
+
+/** Tipos de equipación por los que se puede filtrar. */
+export const KIT_TYPES = [...KITS, SPECIAL_EDITION].map(({ name }) => ({ value: kitKey(name), label: name }));
+
+/** A qué tipos pertenece un producto según su nombre (los tenis y gorras, a ninguno). */
+export function kitTypesOf(name?: string | null): string[] {
+    if (!name) return [];
+    const kits = KITS.filter((kit) => kit.pattern.test(name) || kit.uses.test(name)).map((kit) => kitKey(kit.name));
+    return SPECIAL_EDITION.uses.test(name) ? [...kits, kitKey(SPECIAL_EDITION.name)] : kits;
 }
 
 /** Nombre según la norma, o null si ya la cumple. No toca tenis ni cambia la dirección del producto. */

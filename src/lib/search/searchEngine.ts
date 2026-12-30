@@ -2,7 +2,7 @@ import { kitSearchAliases } from '@/lib/products/kitNames';
 import { Product, Category, League } from '@/lib/types';
 import { QuickClub } from '@/types/search';
 import { SearchablePlayer } from '@/lib/api';
-import { matchPlayers } from './playerMatch';
+import { matchPlayers, mergePlayersByName } from './playerMatch';
 import { SearchAliasRule, SearchSynonymRule } from './searchSettingsTypes';
 import {
     normalizeSearchText,
@@ -56,6 +56,8 @@ export interface CatalogSearchOutput {
     leagues: League[];
     players: SearchablePlayer[];
     matchedClub: QuickClub | null;
+    /** El cliente escribió el nombre (o apodo) de un club, no se dedujo de los resultados. */
+    clubIsNamed: boolean;
     meta: SearchExecutionMeta;
 }
 
@@ -226,7 +228,7 @@ export function buildSearchIndex(input: BuildSearchIndexInput): SearchIndex {
     const tokenDf = new Map<string, number>();
     const stemDf = new Map<string, number>();
     const vocabularyStems = new Map<string, string>();
-    const clubMap = new Map<string, { count: number; logoUrl?: string; aliasTexts: string[] }>();
+    const clubMap = new Map<string, { count: number; logoUrl?: string; aliasTexts: string[]; hasLeague: boolean }>();
 
     const indexedProducts: IndexedProduct[] = products.map((p) => {
         const teamNorm = normalizeSearchText(p.equipo);
@@ -244,20 +246,20 @@ export function buildSearchIndex(input: BuildSearchIndexInput): SearchIndex {
             }
         }
 
-        // Acumular clubes para Club Hero
-        if (p.equipo && p.equipo !== 'Sin equipo') {
-            const prev = clubMap.get(p.equipo) || { count: 0, logoUrl: p.logoEquipo, aliasTexts: [] };
-            clubMap.set(p.equipo, {
-                count: prev.count + 1,
-                logoUrl: p.logoEquipo || prev.logoUrl,
-                aliasTexts: prev.aliasTexts.length > 0 ? prev.aliasTexts : matchedAliasPhrases,
-            });
-        }
-
         const cat = p.category_id ? categoryById.get(p.category_id) : undefined;
         const leagueIds = Array.from(new Set([...(p.league_ids || []), ...(p.league_id ? [p.league_id] : [])]));
         const prodLeagues = leagueIds.map((id) => leagueById.get(id)).filter(Boolean) as League[];
         const prodPlayers = playersByProductId.get(p.id) || [];
+
+        if (p.equipo && p.equipo !== 'Sin equipo') {
+            const prev = clubMap.get(p.equipo);
+            clubMap.set(p.equipo, {
+                count: (prev?.count ?? 0) + 1,
+                logoUrl: p.logoEquipo || prev?.logoUrl,
+                aliasTexts: prev?.aliasTexts.length ? prev.aliasTexts : matchedAliasPhrases,
+                hasLeague: Boolean(prev?.hasLeague) || leagueIds.length > 0,
+            });
+        }
 
         const seasonYear = parseSeasonStartYear(p.season);
         const isVintageSeason = seasonYear !== null && seasonYear <= currentYear - 5;
@@ -380,6 +382,7 @@ export function buildSearchIndex(input: BuildSearchIndexInput): SearchIndex {
                 logoUrl: data.logoUrl,
                 query: name,
                 count: data.count,
+                hasLeague: data.hasLeague,
             };
             const nameTokens = tokenizeDocument(name);
             const aliasTokens = tokenizeDocument(data.aliasTexts.join(' '));
@@ -616,12 +619,19 @@ function resolveQueryTokens(
     return { tokens: result, correctedTerms };
 }
 
+/** Un número o un color sueltos no nombran nada: «formula 1» no es Ligue 1 ni «camisa azul» es Cruz Azul. */
+const isWeakWord = (token: string) => /^\d+$/.test(token) || isColorWord(token);
+
+/** Un apodo que es un color vale solo tal como se escribe: «los blancos» es un club, «camisa blanca» no. */
+const isNickname = (token: string, nicknames: string[]) => !isColorWord(token) || nicknames.includes(token);
+
 function matchTaxonomyList<T>(
     items: IndexedTaxonomy<T>[],
     tokens: string[],
     stems: string[],
     normalizedQuery: string,
-    limit: number
+    limit: number,
+    knownWords: Map<string, number>
 ): T[] {
     const scored: { item: T; score: number }[] = [];
 
@@ -630,16 +640,20 @@ function matchTaxonomyList<T>(
 
         let matched = 0;
         let qualitySum = 0;
+        let hasStrongWord = false;
+        const nameWords = entry.normalizedName.split(' ');
 
         for (let i = 0; i < tokens.length; i++) {
             const m = matchTokenAgainstField(tokens[i], stems[i], entry.tokens, entry.stems);
-            if (m) {
-                matched++;
-                qualitySum += m.quality;
-            }
+            // Lo que ya existe tal como se escribió no es un error: «america» no es «africa»
+            if (!m || (m.isFuzzy && knownWords.has(tokens[i]))) continue;
+            matched++;
+            qualitySum += m.quality;
+            if (!isWeakWord(tokens[i]) || (!nameWords.includes(tokens[i]) && entry.tokens.includes(tokens[i]))) hasStrongWord = true;
         }
 
         if (matched === 0) continue;
+        if (!hasStrongWord && matched < nameWords.length) continue;
 
         const queryCoverage = matched / tokens.length;
         const entityCoverage = matched / entry.tokens.length;
@@ -668,6 +682,22 @@ function matchTaxonomyList<T>(
 }
 
 /**
+ * Club cuyo nombre completo está en la consulta («argentina blanca»): manda sobre una liga o una descripción
+ * que lo mencionen. Si se nombran dos clubes («olimpia honduras») no se elige ninguno.
+ */
+function findNamedClub(index: SearchIndex, tokens: string[]): string | null {
+    const words = tokens.filter((token) => !isWeakWord(token));
+    const nameWords = (entry: IndexedTaxonomy<QuickClub>) => tokenizeDocument(entry.item.name);
+    const named = index.clubs
+        .filter((entry) => entry.item.hasLeague && nameWords(entry).every((word) => tokens.includes(word)) && nameWords(entry).some((word) => words.includes(word)))
+        .sort((a, b) => nameWords(b).length - nameWords(a).length)[0];
+    if (!named) return null;
+    const rest = words.filter((word) => !nameWords(named).includes(word));
+    const isElsewhere = [...index.clubs, ...index.leagues].some((entry) => rest.some((word) => entry.tokens.includes(word)));
+    return isElsewhere ? null : named.item.name;
+}
+
+/**
  * Ejecuta una búsqueda completa, tolerante a errores humanos y sin hardcoding sobre el índice.
  */
 export function searchCatalog(
@@ -693,6 +723,7 @@ export function searchCatalog(
             leagues: [],
             players: [],
             matchedClub: null,
+            clubIsNamed: false,
             meta: {
                 matchQuality: 'empty',
                 matchedTokens: [],
@@ -719,7 +750,10 @@ export function searchCatalog(
         normalizedFull.includes('top seller');
 
     // 2. Match de Jugadores (tolerante a typos + dorsal)
-    const matchedPlayers = matchPlayers(index.players, trimmed, playerLimit);
+    const allPlayers = matchPlayers(index.players, trimmed, index.players.length);
+    const shownPlayers = mergePlayersByName(allPlayers).slice(0, playerLimit);
+    const shownProductIds = new Set(shownPlayers.flatMap((player) => player.productIds));
+    const matchedPlayers = allPlayers.filter((player) => player.productIds.every((id) => shownProductIds.has(id)));
     const playerByProductId = new Map<string, SearchablePlayer>();
     for (const pl of matchedPlayers) {
         for (const pid of pl.productIds) {
@@ -730,8 +764,8 @@ export function searchCatalog(
     }
 
     // 3. Match de Categorías y Ligas
-    const matchedCategories = matchTaxonomyList(index.categories, tokens, stems, normalizedFull, categoryLimit);
-    const matchedLeagues = matchTaxonomyList(index.leagues, tokens, stems, normalizedFull, leagueLimit);
+    const matchedCategories = matchTaxonomyList(index.categories, tokens, stems, normalizedFull, categoryLimit, index.tokenDf);
+    const matchedLeagues = matchTaxonomyList(index.leagues, tokens, stems, normalizedFull, leagueLimit, index.tokenDf);
 
     // 4. Clasificar qué tokens de la consulta existen en el catálogo vs. palabras desconocidas/ruido (df === 0)
     const catalogTokenFlags = tokens.map((t) => tokenExistsInCatalog(t, index));
@@ -766,7 +800,7 @@ export function searchCatalog(
         fuzzyCorrections: SearchCorrectedTerm[];
     }
 
-    const candidates: InternalCandidate[] = [];
+    let candidates: InternalCandidate[] = [];
 
     for (const doc of index.products) {
         const matchedPlayer = playerByProductId.get(doc.product.id);
@@ -802,6 +836,18 @@ export function searchCatalog(
             }
         }
 
+        // Nombre a medio escribir que ninguna palabra suelta reconoce: "al na" y "aln" van camino a "Al Nassr"
+        const teamField = doc.fields.find((field) => field.name === 'team');
+        const teamName = (teamField?.normalizedText ?? '').replace(/ /g, '');
+        const typedName = normalizedFull.replace(/ /g, '');
+        const isStartOfName = typedName.length >= 3 && typedName !== teamName && teamName.startsWith(typedName);
+        const matchesAlone = !normalizedFull.includes(' ') && teamField && matchTokenAgainstField(tokens[0], stems[0], teamField.tokens, teamField.stems);
+        if (isStartOfName && !matchesAlone) {
+            for (const token of tokens) multiWordAliasMatchedTokens.add(token);
+            multiWordAliasBonus += FIELD_WEIGHTS.alias * 1.4;
+        }
+        const namesTeam = tokens.some((token) => !isWeakWord(token) && teamField?.tokens.includes(token));
+
         let totalScore = multiWordAliasBonus;
         const matchedTokens: string[] = [];
         const unmatchedTokens: string[] = [];
@@ -830,8 +876,10 @@ export function searchCatalog(
             let bestDetail: TokenMatchDetail | null = null;
 
             for (const field of doc.fields) {
+                if (field === teamField && isWeakWord(qt) && !namesTeam) continue;
+                if (field.name === 'alias' && !isNickname(qt, field.tokens)) continue;
                 const detail = matchTokenAgainstField(qt, qst, field.tokens, field.stems);
-                if (!detail) continue;
+                if (!detail || (detail.isFuzzy && index.tokenDf.has(qt))) continue;
 
                 const normIdf = maxPossibleIdf > 0 ? getIdf(qt, qst) / maxPossibleIdf : 1;
                 const score = field.weight * detail.quality * (0.55 + 0.45 * normIdf);
@@ -937,6 +985,10 @@ export function searchCatalog(
             fuzzyCorrections,
         });
     }
+
+    const namedClub = findNamedClub(index, tokens);
+    const ofNamedClub = candidates.filter((c) => c.indexed.product.equipo === namedClub);
+    if (ofNamedClub.length > 0) candidates = ofNamedClub;
 
     // 6. Clasificación en Niveles (Tier 1 Exacto -> Tier 2 Relajación Inteligente -> Tier 3 Vacío)
     const allUnmatchedAreUnknown = (c: InternalCandidate) =>
@@ -1059,7 +1111,7 @@ export function searchCatalog(
         const unmatchedQuery = unmatchedCatalogTokens.join(' ');
         const unmatchedStems = unmatchedCatalogTokens.map(stemSpanish);
 
-        const altCats = matchTaxonomyList(index.categories, unmatchedCatalogTokens, unmatchedStems, unmatchedQuery, 1);
+        const altCats = matchTaxonomyList(index.categories, unmatchedCatalogTokens, unmatchedStems, unmatchedQuery, 1, index.tokenDf);
         if (altCats.length > 0) {
             suggestedAlternative = {
                 label: `Ver colección ${altCats[0].nombre}`,
@@ -1067,7 +1119,7 @@ export function searchCatalog(
                 href: buildCatalogHref({ categoria: altCats[0].slug }),
             };
         } else {
-            const altLeagues = matchTaxonomyList(index.leagues, unmatchedCatalogTokens, unmatchedStems, unmatchedQuery, 1);
+            const altLeagues = matchTaxonomyList(index.leagues, unmatchedCatalogTokens, unmatchedStems, unmatchedQuery, 1, index.tokenDf);
             if (altLeagues.length > 0) {
                 suggestedAlternative = {
                     label: `Ver liga ${altLeagues[0].nombre}`,
@@ -1086,8 +1138,10 @@ export function searchCatalog(
 
     // 8. Detectar Club Hero (solo si realmente hay resultados para evitar contradicción con Sin Resultados)
     let matchedClub: QuickClub | null = null;
+    let clubIsNamed = false;
     if (selected.length > 0) {
-        const clubMatches = matchTaxonomyList(index.clubs, tokens, stems, normalizedFull, 3);
+        const clubMatches = matchTaxonomyList(index.clubs, tokens, stems, normalizedFull, 3, index.tokenDf);
+        clubIsNamed = clubMatches.length > 0;
         const leadingTeam = selected[0].indexed.product.equipo;
         if (clubMatches.length > 0) {
             // «madrid» sirve para dos clubes: se destaca el del primer resultado
@@ -1119,8 +1173,9 @@ export function searchCatalog(
         totalProducts,
         categories: matchedCategories,
         leagues: matchedLeagues,
-        players: matchedPlayers,
+        players: shownPlayers,
         matchedClub,
+        clubIsNamed,
         meta: {
             matchQuality: totalProducts > 0 || matchedCategories.length > 0 || matchedLeagues.length > 0 || matchedPlayers.length > 0
                 ? matchQuality === 'empty'

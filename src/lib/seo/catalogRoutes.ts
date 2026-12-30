@@ -31,7 +31,9 @@ export const CATALOG_ROUTE_PREFIX: Record<CatalogPrimaryKey, string> = {
 export const CATALOG_BASE_PATH = '/catalogo';
 
 /** Filtros secundarios, en el orden en que se escriben en la query string. */
-const SECONDARY_KEYS = ['query', 'temporada', 'genero', 'precio', 'talla', 'version', 'orden', 'pagina'] as const;
+const SECONDARY_KEYS = [
+    'query', 'color', 'equipacion', 'version', 'genero', 'precio', 'temporada', 'talla', 'orden', 'pagina',
+] as const;
 type SecondaryKey = (typeof SECONDARY_KEYS)[number];
 
 /** Valores que son el punto de partida: no se escriben en la URL. */
@@ -46,6 +48,8 @@ export const CATALOG_PARAM_ALIASES: Record<CatalogPrimaryKey | SecondaryKey, str
     liga: ['liga', 'league'],
     categoria: ['categoria', 'category'],
     query: ['query', 'q'],
+    color: ['color'],
+    equipacion: ['equipacion', 'kit'],
     temporada: ['temporada', 'season'],
     genero: ['genero', 'gender'],
     precio: ['precio', 'price'],

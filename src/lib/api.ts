@@ -35,3 +35,4 @@ export {
 } from './api/products';
 
 export { getCatalogPaginated } from './api/catalogPaginated';
+export { getFilterRows } from './api/filterRows';

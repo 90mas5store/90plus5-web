@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE =
     'a[href], iframe, button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -12,7 +12,12 @@ const openDialogs: symbol[] = [];
  * Comportamiento de un panel modal: enfoca el panel al abrir, encierra el Tab,
  * cierra con Escape, bloquea el scroll del fondo y devuelve el foco al cerrar.
  */
-export function useModalDialog<T extends HTMLElement>(isOpen: boolean, onClose: () => void) {
+export function useModalDialog<T extends HTMLElement>(
+    isOpen: boolean,
+    onClose: () => void,
+    /** Dónde empezar, si no es el panel mismo (un campo de texto abre el teclado del teléfono) */
+    initialFocusRef?: RefObject<HTMLElement | null>
+) {
     const dialogRef = useRef<T>(null);
     const onCloseRef = useRef(onClose);
 
@@ -28,7 +33,7 @@ export function useModalDialog<T extends HTMLElement>(isOpen: boolean, onClose: 
         const previouslyFocused = document.activeElement as HTMLElement | null;
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
-        dialogRef.current?.focus({ preventScroll: true });
+        (initialFocusRef?.current ?? dialogRef.current)?.focus({ preventScroll: true });
 
         const handleKeyDown = (event: KeyboardEvent) => {
             if (openDialogs[openDialogs.length - 1] !== self) return;
@@ -66,7 +71,7 @@ export function useModalDialog<T extends HTMLElement>(isOpen: boolean, onClose: 
             document.body.style.overflow = previousOverflow;
             previouslyFocused?.focus?.({ preventScroll: true });
         };
-    }, [isOpen]);
+    }, [isOpen, initialFocusRef]);
 
     return dialogRef;
 }

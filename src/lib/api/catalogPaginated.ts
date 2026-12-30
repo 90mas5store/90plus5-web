@@ -11,6 +11,10 @@ import { getOrBuildSearchIndex, paginatedCache, SearchablePlayer } from './cache
 import { getCatalog } from './products';
 import { getConfig, getLowestPrices, getSearchSettingsClient } from './config';
 import { getSearchablePlayers } from './players';
+import { getLeagueProductIds, queryCatalogContext } from './catalogContext';
+import { isSameSeason } from '../catalog/filterOptions';
+import { colorFamiliesOf } from '../catalog/productColor';
+import { kitTypesOf } from '../products/kitNames';
 import {
     resolveBrandSlugOrId,
     resolveProductIdsByGender,
@@ -100,6 +104,8 @@ export async function getCatalogPaginated(
         teamId,
         brandId,
         gender,
+        color,
+        kit,
         sortBy = 'relevance',
         priceMin,
         priceMax,
@@ -191,12 +197,13 @@ export async function getCatalogPaginated(
             );
         }
         if (season) {
-            const targetSeason = season.trim().toLowerCase().replace(/[\/\-_]/g, '');
-            matchedProducts = matchedProducts.filter((p) => {
-                if (!p.season) return false;
-                const itemSeason = String(p.season).trim().toLowerCase().replace(/[\/\-_]/g, '');
-                return itemSeason === targetSeason || String(p.season).trim() === season.trim();
-            });
+            matchedProducts = matchedProducts.filter((p) => isSameSeason(p.season, season));
+        }
+        if (color) {
+            matchedProducts = matchedProducts.filter((p) => colorFamiliesOf(p.color_name).includes(color));
+        }
+        if (kit) {
+            matchedProducts = matchedProducts.filter((p) => kitTypesOf(p.modelo).includes(kit));
         }
         if (priceMin !== undefined || priceMax !== undefined) {
             matchedProducts = matchedProducts.filter((p) => {
@@ -227,17 +234,7 @@ export async function getCatalogPaginated(
             version ? resolveProductIdsByVersion(version) : Promise.resolve(null),
             size ? resolveProductIdsBySizeLabel(size) : Promise.resolve(null),
             hasPriceFilter ? getLowestPrices(null, categoryId) : Promise.resolve(null),
-            leagueId
-                ? supabase
-                      .from('product_leagues')
-                      .select('product_id')
-                      .eq('league_id', leagueId)
-                      .then((r) =>
-                          (r.data || [])
-                              .map((pl: { product_id: string }) => pl.product_id)
-                              .filter(Boolean)
-                      )
-                : Promise.resolve([] as string[]),
+            getLeagueProductIds(leagueId),
         ]
     );
 
@@ -246,19 +243,11 @@ export async function getCatalogPaginated(
             ? 'id, name, slug, image_url, team_id, brand_id, season, gender, model_group, color_name, color_hex, teams ( name ), brands ( name ), product_leagues ( league_id )'
             : 'id, name, slug, image_url, team_id, brand_id, season, gender, teams ( name ), brands ( name ), product_leagues ( league_id )';
 
-        let q = supabase.from('products').select(selectStr).eq('active', true).is('deleted_at', null);
-        if (categoryId) q = q.eq('category_id', categoryId);
-        if (resolvedTeamIds.length === 1) q = q.eq('team_id', resolvedTeamIds[0]);
-        else if (resolvedTeamIds.length > 1) q = q.in('team_id', resolvedTeamIds);
-        if (resolvedBrandId) q = q.eq('brand_id', resolvedBrandId);
-        if (leagueId) {
-            if (leagueProductIds.length > 0) {
-                q = q.or(`league_id.eq.${leagueId},id.in.(${leagueProductIds.join(',')})`);
-            } else {
-                q = q.eq('league_id', leagueId);
-            }
-        }
-        return q;
+        return queryCatalogContext(
+            selectStr,
+            { categoryId, leagueId, teamIds: resolvedTeamIds, brandId: resolvedBrandId },
+            leagueProductIds
+        );
     };
 
     let supportsModelGroupCols = true;
@@ -310,12 +299,13 @@ export async function getCatalogPaginated(
         filteredMetadata = filteredMetadata.filter((item) => versionFilterIds.has(item.id));
     }
     if (season) {
-        const targetSeason = season.trim().toLowerCase().replace(/[\/\-_]/g, '');
-        filteredMetadata = filteredMetadata.filter((item) => {
-            if (!item.season) return false;
-            const itemSeason = String(item.season).trim().toLowerCase().replace(/[\/\-_]/g, '');
-            return itemSeason === targetSeason || String(item.season).trim() === season.trim();
-        });
+        filteredMetadata = filteredMetadata.filter((item) => isSameSeason(item.season, season));
+    }
+    if (color) {
+        filteredMetadata = filteredMetadata.filter((item) => colorFamiliesOf(item.color_name).includes(color));
+    }
+    if (kit) {
+        filteredMetadata = filteredMetadata.filter((item) => kitTypesOf(item.name).includes(kit));
     }
 
     // Antes de paginar: filtrar después solo revisaría la página que se está viendo

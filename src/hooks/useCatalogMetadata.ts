@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Config, Brand } from '@/lib/types';
 import type { CatalogTeam } from '@/lib/api/config';
 import { catalogFacetsKey, loadCatalogFacets, type CatalogFacets } from '@/lib/catalog/facets';
-import { GENDER_CATEGORY_SLUGS, FALLBACK_PLACEHOLDER_IMAGE } from '@/constants/catalogo';
+import { FALLBACK_PLACEHOLDER_IMAGE } from '@/constants/catalogo';
 
 export interface ExtendedLeague {
     nombre: string;
@@ -146,12 +146,6 @@ export function useCatalogMetadata({
     const categoryBrands = currentFacets?.brands ?? EMPTY_BRANDS;
     const priceRanges = currentFacets?.priceRanges ?? EMPTY_PRICE_RANGES;
 
-    const showGenderFilter = useMemo(() => {
-        if (!categoriaSeleccionada) return true;
-        const slug = categoriaSeleccionada.toLowerCase();
-        return GENDER_CATEGORY_SLUGS.some((gc) => slug.includes(gc));
-    }, [categoriaSeleccionada]);
-
     return {
         config,
         ligas,
@@ -164,6 +158,5 @@ export function useCatalogMetadata({
         priceRanges,
         selectedCategoryObj,
         selectedLeagueObj,
-        showGenderFilter,
     };
 }

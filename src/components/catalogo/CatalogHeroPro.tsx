@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Image from "next/image";
-import { Sparkles, Trophy, Footprints, ShieldCheck, Truck, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { getLeagueLogoUrl } from "@/lib/leagueLogos";
 import { SEO } from "@/lib/config/site";
 import { buttonClass } from "@/lib/ui/button";
@@ -10,6 +10,8 @@ import { useOrderPolicy } from '@/context/OrderPolicyContext';
 import { buildValueProposition } from '@/lib/config/orderPolicy';
 
 interface CatalogHeroProProps {
+    /** Lo que el cliente escribió en el buscador */
+    query?: string | null;
     categorySlug?: string | null;
     leagueSlug?: string | null;
     categoryName?: string;
@@ -24,6 +26,7 @@ interface CatalogHeroProProps {
 }
 
 export default function CatalogHeroPro({
+    query,
     categorySlug,
     leagueSlug,
     categoryName,
@@ -36,7 +39,7 @@ export default function CatalogHeroPro({
     onClearFilter,
 }: CatalogHeroProProps) {
     const valueProposition = buildValueProposition(useOrderPolicy());
-    const isFiltered = Boolean(teamName || leagueName || brandName || categorySlug);
+    const isFiltered = Boolean(query || teamName || leagueName || brandName || categorySlug);
     const isShoeCategory = Boolean(
         isShoeTeam ||
             (categorySlug && /tenis|calzado|zapato|sneaker/i.test(categorySlug)) ||
@@ -45,28 +48,29 @@ export default function CatalogHeroPro({
 
     // Determinar título dinámico limpio
     const heroTitle = useMemo(() => {
+        if (query) return `Resultados para “${query}”`;
         // Títulos con la consulta que la gente busca ("camisas de X"), salvo calzado
         if (teamName) return isShoeCategory ? teamName : `${SEO.jerseyPlural} de ${teamName}`;
         if (leagueName) return isShoeCategory ? leagueName : `${SEO.jerseyPlural} de ${leagueName}`;
         if (brandName) return `Colección ${brandName}`;
         if (categoryName) return categoryName;
         return "Catálogo";
-    }, [teamName, leagueName, brandName, categoryName, isShoeCategory]);
+    }, [query, teamName, leagueName, brandName, categoryName, isShoeCategory]);
 
     const activeLogo = useMemo(() => {
-        if (leagueName || leagueSlug) {
+        if (!query && (leagueName || leagueSlug)) {
             return getLeagueLogoUrl(leagueSlug, leagueName, leagueLogo);
         }
         return null;
-    }, [leagueName, leagueSlug, leagueLogo]);
+    }, [query, leagueName, leagueSlug, leagueLogo]);
 
     return (
         <header className="relative w-full overflow-hidden border-b border-white/[0.08] bg-[#07080a]">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 relative z-10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-6 relative z-10">
                 {isFiltered ? (
                     /* VISTA CON FILTRO ACTIVO (Compacta, limpia, sin botones duplicados) */
                     <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-3.5 sm:gap-4">
+                        <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
                             {/* Logo del Equipo / Liga */}
                             {activeLogo && (
                                 <div className="relative w-11 h-11 sm:w-13 sm:h-13 shrink-0 rounded-xl bg-white/[0.06] border border-white/10 p-2 flex items-center justify-center shadow-md backdrop-blur-md">
@@ -81,8 +85,8 @@ export default function CatalogHeroPro({
                                 </div>
                             )}
 
-                            <div>
-                                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight">
+                            <div className="min-w-0">
+                                <h1 className="break-words text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight">
                                     {heroTitle}
                                 </h1>
                             </div>
@@ -91,45 +95,24 @@ export default function CatalogHeroPro({
                         {/* Enlace único contextual */}
                         {(onClearLeague || onClearFilter) && (
                             <button
-                                onClick={leagueName && onClearLeague ? onClearLeague : onClearFilter}
+                                onClick={!query && leagueName && onClearLeague ? onClearLeague : onClearFilter}
                                 className={buttonClass('secondary', 'sm', 'shrink-0')}
                             >
                                 <ArrowLeft className="w-3.5 h-3.5" />
-                                <span className="hidden sm:inline">
-                                    {leagueName ? "Ver todas las ligas" : "Ver todo el catálogo"}
-                                </span>
-                                <span className="sm:hidden">Todo</span>
+                                Ver todo
                             </button>
                         )}
                     </div>
                 ) : (
                     /* VISTA PRINCIPAL (Catálogo Completo) */
-                    <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
-                        <div className="max-w-2xl">
-                            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
-                                {SEO.catalogH1}
-                            </h1>
+                    <div className="max-w-2xl">
+                        <h1 className="text-xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
+                            {SEO.catalogH1}
+                        </h1>
 
-                            <p className="mt-1.5 text-xs sm:text-sm text-neutral-300 font-medium max-w-xl">
-                                {valueProposition}
-                            </p>
-                        </div>
-
-                        {/* Especificaciones de confianza limpias (Sin cajas ni píldoras, pura tipografía Apple) */}
-                        <div className="flex flex-row lg:flex-col flex-wrap gap-x-5 gap-y-2 text-xs text-white/70 py-1">
-                            <div className="flex items-center gap-2">
-                                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                                <span className="font-bold text-white">Dos versiones <span className="font-normal text-white/60">· Jugador y Aficionado</span></span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                                <span className="font-bold text-white">Dorsal & Parches <span className="font-normal text-white/60">· Nombre y número</span></span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Truck className="w-4 h-4 text-blue-400 shrink-0" />
-                                <span className="font-bold text-white">Envíos a todo Honduras <span className="font-normal text-white/60">· 18 departamentos</span></span>
-                            </div>
-                        </div>
+                        <p className="mt-1.5 text-xs sm:text-sm text-neutral-300 font-medium max-w-xl">
+                            {valueProposition}
+                        </p>
                     </div>
                 )}
             </div>

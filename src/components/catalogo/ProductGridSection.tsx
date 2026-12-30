@@ -29,7 +29,8 @@ interface ProductGridSectionProps {
     searchMeta?: SearchExecutionMeta;
     isShoeCategory?: boolean;
     productDetails: ProductDetailsSettings;
-    onPersonalizar: (item?: Product) => void;
+    /** Quita los filtros, o abre el catálogo completo si no hay ninguno */
+    hasFilters: boolean;
     onClearFilters: () => void;
     onLoadMore: () => void;
     /** Lugar del primer producto mostrado dentro del listado completo */
@@ -49,7 +50,7 @@ export default function ProductGridSection({
     searchMeta,
     isShoeCategory = false,
     productDetails,
-    onPersonalizar,
+    hasFilters,
     onClearFilters,
     onLoadMore,
     firstPosition,
@@ -69,7 +70,7 @@ export default function ProductGridSection({
     const lastPosition = firstPosition + productos.length - 1;
 
     return (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-6 sm:mt-8 mb-10">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-4 sm:mt-8 mb-10">
             {/* Banner contextual de coincidencia parcial o corrección ortográfica */}
             {!loading && isPartialMatch && (
                 <div className="mb-6 p-4 rounded-2xl bg-amber-500/[0.06] border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -132,6 +133,7 @@ export default function ProductGridSection({
                 <CatalogEmptyState
                     queryParam={queryParam}
                     isShoeCategory={isShoeCategory}
+                    hasFilters={hasFilters}
                     onClearFilters={onClearFilters}
                 />
             ) : (
@@ -145,7 +147,12 @@ export default function ProductGridSection({
                             </Link>
                         </div>
                     )}
-                    <div className="grid grid-flow-dense grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+                    <div
+                        aria-busy={loading}
+                        className={`grid grid-flow-dense grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6 transition-opacity duration-150 ${
+                            loading ? "opacity-40 pointer-events-none" : ""
+                        }`}
+                    >
                         {productos.map((item, index) => {
                             const position = index + 1;
 
@@ -155,7 +162,6 @@ export default function ProductGridSection({
                                         <ProductCard
                                             item={item}
                                             priority={index < 4}
-                                            onPress={onPersonalizar}
                                             topSeller={topSellerIds.includes(item.id)}
                                             liveMatch={liveMatches[item.team_id] ?? null}
                                         />

@@ -131,7 +131,7 @@ export default function SizeRecommenderModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 16 }}
           transition={{ type: "spring", damping: 30, stiffness: 350 }}
-          className="relative w-full max-w-2xl lg:max-w-3xl overflow-hidden rounded-[2rem] bg-[#0c0d12]/98 backdrop-blur-2xl border border-white/15 text-white shadow-[0_25px_80px_rgba(0,0,0,0.9)] flex flex-col max-h-[92vh] z-10 outline-none"
+          className="relative w-full max-w-2xl lg:max-w-3xl overflow-hidden rounded-[2rem] bg-[#0c0d12]/95 backdrop-blur-2xl border border-white/15 text-white shadow-[0_25px_80px_rgba(0,0,0,0.9)] flex flex-col max-h-[92vh] z-10 outline-none"
         >
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none z-30" />
 

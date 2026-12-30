@@ -3,7 +3,9 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { SlidersHorizontal, ChevronDown } from "lucide-react";
-import { CatalogFilters, SortOption } from "@/lib/catalog/filters";
+import { activeFilterKeys, type CatalogFilters, type SortOption } from "@/lib/catalog/filters";
+import { useFilterRows } from "@/hooks/useFilterRows";
+import type { FilterRowsContext } from "@/lib/api/filterRows";
 
 // Se descarga la primera vez que se abre
 const CatalogFilterModal = dynamic(() => import("./CatalogFilterModal"), { ssr: false });
@@ -12,8 +14,10 @@ interface CatalogControlBarProps {
     filters: CatalogFilters;
     onFiltersChange: (filters: CatalogFilters) => void;
     totalProducts: number;
-    showGender?: boolean;
-    availableSeasons?: string[];
+    /** Se están buscando los modelos del filtro u orden recién elegido */
+    loading: boolean;
+    /** Lo que se está viendo, antes de filtrar */
+    context: FilterRowsContext;
     priceRanges?: string[];
 }
 
@@ -21,15 +25,16 @@ export default function CatalogControlBar({
     filters,
     onFiltersChange,
     totalProducts,
-    showGender = true,
-    availableSeasons = [],
+    loading,
+    context,
     priceRanges = [],
 }: CatalogControlBarProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [wasOpened, setWasOpened] = useState(false);
+    const rows = useFilterRows(context, wasOpened);
 
     // Contar cuántos filtros activos hay (sin contar sort)
-    const activeFiltersCount = [filters.gender, filters.priceRange, filters.season, filters.size].filter(Boolean).length;
+    const activeFiltersCount = activeFilterKeys(filters).length;
 
     return (
         <>
@@ -38,11 +43,17 @@ export default function CatalogControlBar({
                     
                     {/* Contador de prendas o pares limpio */}
                     <div className="flex items-center gap-2">
-                        <span className="text-xs sm:text-sm font-bold text-white tracking-tight">
-                            {totalProducts}{" "}
-                            <span className="font-normal text-white/70">
-                                {totalProducts === 1 ? "modelo por encargo" : "modelos por encargo"}
-                            </span>
+                        <span aria-live="polite" className="text-xs sm:text-sm font-bold text-white tracking-tight">
+                            {loading ? (
+                                "Buscando…"
+                            ) : (
+                                <>
+                                    {totalProducts}{" "}
+                                    <span className="font-normal text-white/70">
+                                        {totalProducts === 1 ? "modelo por encargo" : "modelos por encargo"}
+                                    </span>
+                                </>
+                            )}
                         </span>
                     </div>
 
@@ -68,6 +79,7 @@ export default function CatalogControlBar({
 
                         {/* Botón Filtros */}
                         <button
+                            onPointerDown={() => setWasOpened(true)}
                             onClick={() => {
                                 setWasOpened(true);
                                 setIsModalOpen(true);
@@ -99,8 +111,7 @@ export default function CatalogControlBar({
                     onClose={() => setIsModalOpen(false)}
                     filters={filters}
                     onFiltersChange={onFiltersChange}
-                    showGender={showGender}
-                    availableSeasons={availableSeasons}
+                    rows={rows}
                     priceRanges={priceRanges}
                     totalProducts={totalProducts}
                 />
