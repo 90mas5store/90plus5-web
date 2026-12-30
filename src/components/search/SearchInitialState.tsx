@@ -1,112 +1,89 @@
-import React from 'react';
-import { Clock, TrendingUp, X, ArrowRight } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Clock, X } from 'lucide-react';
+import TeamLogo from '@/components/TeamLogo';
+import SearchLink from '@/components/search/SearchLink';
+import type { SearchSession } from '@/hooks/useSearchSession';
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 
-interface SearchInitialStateProps {
-    recentSearches: string[];
-    trendingSuggestions: string[];
-    onSelectTerm: (term: string) => void;
-    onClearRecent: () => void;
-    onRemoveRecent?: (term: string) => void;
+const MAX_RECENT_SHOWN = 4;
+const CHIP =
+    'inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/[0.06] px-3.5 text-sm text-neutral-200 transition-colors hover:bg-white/[0.12] hover:text-white';
+
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+    return (
+        <section aria-label={title} className="px-4 py-3">
+            <div className="flex min-h-11 items-center justify-between">
+                <h2 className="text-sm font-semibold text-neutral-400">{title}</h2>
+                {action}
+            </div>
+            {children}
+        </section>
+    );
 }
 
-export default function SearchInitialState({
-    recentSearches,
-    trendingSuggestions,
-    onSelectTerm,
-    onClearRecent,
-    onRemoveRecent,
-}: SearchInitialStateProps) {
-    const hasRecent = recentSearches.length > 0;
-    const hasTrending = trendingSuggestions.length > 0;
-
-    if (!hasRecent && !hasTrending) return null;
+/** Antes de escribir: lo último que buscó, los equipos con más modelos y los accesos que el dueño elige en el admin. */
+export default function SearchInitialState({ search }: { search: SearchSession }) {
+    const { recentSearches, topClubs, quickChips, open, write, removeSearch, clearSearches } = search;
 
     return (
-        <div className="py-2" onMouseDown={(e) => e.stopPropagation()}>
-            {/* Búsquedas recientes */}
-            {hasRecent && (
-                <div className="px-3 pt-2 pb-1">
-                    <div className="flex items-center justify-between px-2 mb-2">
-                        <span className="text-xs font-bold uppercase tracking-[0.2em] text-gray-400 flex items-center gap-1.5">
-                            <Clock className="w-3 h-3 text-primary" />
-                            Búsquedas Recientes
-                        </span>
-                        <button
-                            type="button"
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                onClearRecent();
-                            }}
-                            className="text-xs text-gray-400 hover:text-red-400 transition-colors uppercase tracking-wider cursor-pointer"
-                        >
-                            Borrar historial
+        <div className="divide-y divide-white/[0.06]">
+            {recentSearches.length > 0 && (
+                <Section
+                    title="Tus últimas búsquedas"
+                    action={
+                        <button type="button" onClick={clearSearches} className="min-h-11 cursor-pointer px-2 text-sm text-neutral-400 transition-colors hover:text-white">
+                            Borrar
                         </button>
-                    </div>
-                    <div className="space-y-0.5">
-                        {recentSearches.map((term) => (
-                            <div
-                                key={term}
-                                className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-white/5 group transition-colors cursor-pointer"
-                                onMouseDown={(e) => e.stopPropagation()}
-                                onClick={() => onSelectTerm(term)}
-                            >
-                                <div className="flex items-center gap-3 min-w-0 flex-1">
-                                    <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0 group-hover:text-primary transition-colors" />
-                                    <span className="text-sm text-gray-300 group-hover:text-white transition-colors truncate">
-                                        {term}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    {onRemoveRecent && (
-                                        <button
-                                            type="button"
-                                            title={`Eliminar "${term}"`}
-                                            aria-label={`Eliminar "${term}" de recientes`}
-                                            onMouseDown={(e) => e.stopPropagation()}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                onRemoveRecent(term);
-                                            }}
-                                            className="p-1 text-gray-400 hover:text-gray-300 rounded hover:bg-white/10 transition-colors cursor-pointer"
-                                        >
-                                            <X className="w-3.5 h-3.5" />
-                                        </button>
-                                    )}
-                                    <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
-                                </div>
-                            </div>
+                    }
+                >
+                    <ul>
+                        {recentSearches.slice(0, MAX_RECENT_SHOWN).map((term) => (
+                            <li key={term} className="flex items-center">
+                                <button
+                                    type="button"
+                                    onClick={() => write(term)}
+                                    className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-left text-sm text-neutral-200 transition-colors hover:text-white"
+                                >
+                                    <Clock className="h-4 w-4 shrink-0 text-neutral-500" />
+                                    <span className="truncate">{term}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-label={`Quitar "${term}" de tus búsquedas`}
+                                    onClick={() => removeSearch(term)}
+                                    className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-neutral-500 transition-colors hover:text-white"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </li>
                         ))}
-                    </div>
-                </div>
+                    </ul>
+                </Section>
             )}
 
-            {/* Populares Dinámicos */}
-            {hasTrending && (
-                <div className="px-3 pt-3 pb-2">
-                    <span className="px-2 text-xs font-bold uppercase tracking-[0.2em] text-gray-400 flex items-center gap-1.5">
-                        <TrendingUp className="w-3 h-3 text-amber-400" />
-                        Equipos con más modelos
-                    </span>
-                    <div className="mt-2 flex flex-wrap gap-1.5 px-1">
-                        {trendingSuggestions.map((term) => (
-                            <button
-                                key={term}
-                                type="button"
-                                onMouseDown={(e) => e.stopPropagation()}
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    onSelectTerm(term);
-                                }}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300 hover:text-white hover:bg-white/10 hover:border-primary/40 transition-all cursor-pointer group"
-                            >
-                                <span>{term}</span>
-                            </button>
+            {topClubs.length > 0 && (
+                <Section title="Equipos con más modelos">
+                    <div className="flex flex-wrap gap-2">
+                        {topClubs.map((club) => (
+                            <SearchLink key={club.name} href={buildCatalogHref({ query: club.query })} onOpen={open} className={CHIP}>
+                                <TeamLogo src={club.logoUrl} alt="" size={20} className="h-5 w-5 shrink-0 object-contain" />
+                                {club.name}
+                            </SearchLink>
                         ))}
                     </div>
-                </div>
+                </Section>
+            )}
+
+            {quickChips.length > 0 && (
+                <Section title="Accesos rápidos">
+                    <div className="flex flex-wrap gap-2">
+                        {quickChips.map((chip) => (
+                            <SearchLink key={chip.id || chip.label} href={chip.href || buildCatalogHref({ query: chip.query })} onOpen={open} className={CHIP}>
+                                {chip.label}
+                            </SearchLink>
+                        ))}
+                    </div>
+                </Section>
             )}
         </div>
     );

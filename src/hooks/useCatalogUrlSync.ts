@@ -2,8 +2,11 @@
 
 import { useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { SortOption, CatalogFilters } from '@/lib/catalog/filters';
+import { filtersFromUrl, filtersToUrl, type CatalogFilters } from '@/lib/catalog/filters';
 import { buildCatalogHref, resolveCatalogUrl, CATALOG_BASE_PATH } from '@/lib/seo/catalogRoutes';
+
+/** Cambiar uno de estos abre otra página: Atrás vuelve a la anterior. Los filtros reescriben la misma. */
+const PAGE_KEYS = ['categoria', 'liga', 'equipo', 'marca'] as const;
 
 /**
  * Lee y escribe el estado del catálogo en la URL. Entiende tanto las rutas limpias
@@ -24,12 +27,7 @@ export function useCatalogUrlSync() {
     const ligaParam = values.liga || null;
     const equipoParam = values.equipo || null;
     const marcaParam = values.marca || null;
-    const temporadaParam = values.temporada || null;
-    const generoParam = values.genero || null;
-    const precioParam = values.precio || null;
-    const tallaParam = values.talla || null;
-    const versionParam = values.version || null;
-    const ordenParam = (values.orden || null) as SortOption | null;
+    const urlFilters = useMemo(() => filtersFromUrl(values), [values]);
 
     const syncUrlWithFilters = useCallback((
         currentValues: {
@@ -45,15 +43,11 @@ export function useCatalogUrlSync() {
             liga?: string | null;
             equipo?: string | null;
             marca?: string | null;
-            temporada?: string | null;
-            genero?: string | null;
-            precio?: string | null;
-            talla?: string | null;
-            orden?: string | null;
+            filters?: CatalogFilters;
             query?: string | null;
         }
     ) => {
-        const pick = <K extends keyof NonNullable<typeof overrides>>(key: K, fallback: string | null | undefined) =>
+        const pick = <K extends Exclude<keyof NonNullable<typeof overrides>, 'filters'>>(key: K, fallback: string | null) =>
             overrides && key in overrides ? overrides[key] : fallback;
 
         const href = buildCatalogHref({
@@ -61,24 +55,20 @@ export function useCatalogUrlSync() {
             liga: pick('liga', currentValues.liga),
             equipo: pick('equipo', currentValues.equipo),
             marca: pick('marca', currentValues.marca),
-            temporada: pick('temporada', currentValues.filters.season),
-            genero: pick('genero', currentValues.filters.gender),
-            precio: pick('precio', currentValues.filters.priceRange),
-            talla: pick('talla', currentValues.filters.size ?? null),
-            orden: pick('orden', currentValues.filters.sortBy),
+            ...filtersToUrl(overrides?.filters ?? currentValues.filters),
             query: pick('query', currentValues.query),
-            version: versionParam,
         });
 
         const currentQs = searchParams.toString();
         const currentHref = currentQs ? `${pathname}?${currentQs}` : pathname;
         if (href !== currentHref) {
-            router.replace(href, { scroll: false });
+            const opensPage = PAGE_KEYS.some((key) => overrides && key in overrides);
+            router[opensPage ? 'push' : 'replace'](href, { scroll: false });
         }
-    }, [router, searchParams, pathname, versionParam]);
+    }, [router, searchParams, pathname]);
 
-    const clearAllFilters = useCallback(() => {
-        router.replace(CATALOG_BASE_PATH, { scroll: false });
+    const openFullCatalog = useCallback(() => {
+        router.push(CATALOG_BASE_PATH, { scroll: false });
     }, [router]);
 
     return {
@@ -89,13 +79,8 @@ export function useCatalogUrlSync() {
         ligaParam,
         equipoParam,
         marcaParam,
-        temporadaParam,
-        generoParam,
-        precioParam,
-        tallaParam,
-        versionParam,
-        ordenParam,
+        urlFilters,
         syncUrlWithFilters,
-        clearAllFilters,
+        openFullCatalog,
     };
 }

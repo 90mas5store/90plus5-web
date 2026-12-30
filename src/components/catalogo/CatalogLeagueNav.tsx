@@ -135,7 +135,7 @@ export default function CatalogLeagueNav({
 
     return (
         <section aria-label="Navegación de Competiciones" className="border-b border-white/[0.08] bg-[#07080a] select-none">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 sm:py-4">
                 
                 {/* 🌟 OPCIÓN A: APPLE STORE ICON RAIL (CERO PÍLDORAS, LOGOS FLOTANTES LIMPIOS) */}
                 <div className="relative group/leagues">
@@ -176,7 +176,7 @@ export default function CatalogLeagueNav({
                     {/* Riel horizontal con items sin bordes de cápsula */}
                     <div
                         ref={leaguesScrollRef}
-                        className="flex items-start gap-4 sm:gap-7 overflow-x-auto scrollbar-none py-3.5 px-3 pr-12 overscroll-x-contain"
+                        className="flex items-start gap-4 sm:gap-7 overflow-x-auto scrollbar-none py-2 sm:py-3.5 px-3 pr-12 overscroll-x-contain"
                     >
                         {/* Opción 'Todas' */}
                         <Link
@@ -268,7 +268,7 @@ export default function CatalogLeagueNav({
                             animate={{ opacity: 1, height: "auto" }}
                             exit={{ opacity: 0, height: 0 }}
                             transition={{ duration: 0.22, ease: "easeOut" }}
-                            className="pt-4 overflow-hidden border-t border-white/[0.06] mt-3 relative group/teams"
+                            className="pt-1 sm:pt-4 overflow-hidden border-t border-white/[0.06] mt-1 sm:mt-3 relative group/teams"
                         >
                             {/* Flecha Scroll Clubes Izquierda */}
                             {canScrollTeamsLeft && (

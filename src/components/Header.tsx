@@ -7,7 +7,8 @@ import { ShoppingCart, Home, Sparkles, Package, CircleHelp } from "lucide-react"
 import { m as motion } from "@/lib/motion";
 import { useCart } from "../context/CartContext";
 import { useCategories } from "../hooks/useCategories";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { flushSync } from "react-dom";
 import { usePrefersReducedMotion } from "../hooks/useOptimization";
 import SearchTrigger from "@/components/search/SearchTrigger";
 import LinkItem from "./header/LinkItem";
@@ -15,6 +16,7 @@ import CategoriesDropdown from "./header/CategoriesDropdown";
 import MobileBottomNav from "./header/MobileBottomNav";
 import MobileCategoryTray from "./header/MobileCategoryTray";
 import CheckoutHeader from "./header/CheckoutHeader";
+import { HEADER_ICON_BUTTON } from "./header/styles";
 import { INFO_ROUTES } from "@/lib/config/routes";
 import { isCheckoutPage } from "@/lib/navigation/purchaseFlow";
 
@@ -36,12 +38,22 @@ export default function Header() {
 
     // Al cambiar de página se cierran buscador y bandeja (ajuste de estado durante el render,
     // patrón recomendado por React en vez de un efecto)
-    const [lastPathname, setLastPathname] = useState(pathname);
-    if (pathname !== lastPathname) {
-        setLastPathname(pathname);
+    const location = `${pathname}?${searchParams}`;
+    const [lastLocation, setLastLocation] = useState(location);
+    if (location !== lastLocation) {
+        setLastLocation(location);
         setIsSearchOpen(false);
         setCategoryTrayOpen(false);
     }
+
+    // flushSync: el iPhone solo muestra el teclado si el campo se enfoca durante el mismo toque
+    const openSearch = useCallback(() => {
+        flushSync(() => {
+            setCategoryTrayOpen(false);
+            setIsSearchOpen(true);
+        });
+    }, [setCategoryTrayOpen, setIsSearchOpen]);
+    const closeSearch = useCallback(() => setIsSearchOpen(false), []);
 
     const totalQuantity = items.reduce((acc, item) => acc + (item.cantidad || 1), 0);
 
@@ -157,11 +169,12 @@ export default function Header() {
 
                         {/* ACCIONES: BUSCADOR SPOTLIGHT + BOTÓN CARRITO */}
                         <div className="flex items-center gap-2">
-                            <SearchTrigger
-                                variant="responsive"
-                                isOpen={isSearchOpen}
-                                onOpenChange={setIsSearchOpen}
-                            />
+                            <SearchTrigger isOpen={isSearchOpen} onOpen={openSearch} onClose={closeSearch} showOnMobile={!!isProductPage} />
+
+                            {/* En PC la ayuda está en el menú; en el teléfono, aquí */}
+                            <Link href={INFO_ROUTES.help} aria-label="Ayuda" className={`${HEADER_ICON_BUTTON} md:hidden`}>
+                                <CircleHelp className="w-[18px] h-[18px]" />
+                            </Link>
 
                             {/* Botón Carrito */}
                             <motion.button
@@ -169,7 +182,7 @@ export default function Header() {
                                 whileTap={{ scale: 0.92 }}
                                 onClick={openCart}
                                 aria-label="Carrito de compras"
-                                className="relative w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 backdrop-blur-md flex items-center justify-center text-white/90 hover:text-white transition-all shadow-sm cursor-pointer"
+                                className={HEADER_ICON_BUTTON}
                             >
                                 <ShoppingCart className="w-4 h-4" />
                                 {totalQuantity > 0 && (
@@ -199,6 +212,7 @@ export default function Header() {
                 currentCategory={currentCategory}
                 categoryTrayOpen={categoryTrayOpen}
                 onToggleCategoryTray={() => setCategoryTrayOpen(prev => !prev)}
+                onOpenSearch={openSearch}
             />
 
             {/* ═══════════════════════════════════════

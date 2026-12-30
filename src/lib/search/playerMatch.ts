@@ -97,6 +97,31 @@ export function matchPlayers<T extends PlayerLike>(players: T[], query: string, 
         .map((s) => s.player);
 }
 
+const nameKey = (name: string) => normalizeSearchText(name).replace(/[^a-z0-9]+/g, ' ').trim();
+
+/**
+ * Un jugador está cargado una vez por equipo (club y selección): aquí queda uno solo con todas sus camisas.
+ * Si lleva dorsales distintos no se muestra ninguno.
+ */
+export function mergePlayersByName<T extends PlayerLike>(players: T[]): T[] {
+    const byName = new Map<string, T>();
+    for (const player of players) {
+        const key = nameKey(player.name);
+        const same = byName.get(key);
+        byName.set(
+            key,
+            same
+                ? {
+                      ...same,
+                      number: same.number === player.number ? same.number : '',
+                      productIds: [...new Set([...same.productIds, ...player.productIds])],
+                  }
+                : player
+        );
+    }
+    return [...byName.values()];
+}
+
 /** Link al producto con el jugador preseleccionado en el personalizador. */
 export function buildPlayerProductHref(productSlugOrId: string, playerNumber: string): string {
     const base = `/producto/${productSlugOrId}`;

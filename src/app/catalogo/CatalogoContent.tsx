@@ -8,8 +8,11 @@ import { SearchExecutionMeta } from '@/lib/search/searchEngine';
 import { createClient } from '@/lib/supabase/client';
 
 import {
-    CatalogFilters,
     DEFAULT_FILTERS,
+    activeFilterKeys,
+    filtersKey,
+    withoutFilters,
+    type CatalogFilters,
 } from '@/lib/catalog/filters';
 import CatalogHeroPro from '@/components/catalogo/CatalogHeroPro';
 import CatalogLeagueNav from '@/components/catalogo/CatalogLeagueNav';
@@ -17,6 +20,7 @@ import CatalogControlBar from '@/components/catalogo/CatalogControlBar';
 import ActiveFilterChips from '@/components/catalogo/ActiveFilterChips';
 import ShoeSizeFilterChips from '@/components/catalogo/ShoeSizeFilterChips';
 import ProductGridSection from '@/components/catalogo/ProductGridSection';
+import CatalogBenefits from '@/components/catalogo/CatalogBenefits';
 import CatalogSeoIntro from '@/components/catalogo/CatalogSeoIntro';
 import type { CatalogSeoContent } from '@/lib/catalog/catalogEntities';
 import type { ProductDetailsSettings } from '@/lib/config/productDetails';
@@ -76,14 +80,9 @@ export default function CatalogoContent({
         ligaParam,
         equipoParam,
         marcaParam,
-        temporadaParam,
-        generoParam,
-        precioParam,
-        tallaParam,
-        versionParam,
-        ordenParam,
+        urlFilters,
         syncUrlWithFilters,
-        clearAllFilters,
+        openFullCatalog,
     } = useCatalogUrlSync();
     const pathname = usePathname();
 
@@ -103,7 +102,6 @@ export default function CatalogoContent({
         priceRanges,
         selectedCategoryObj,
         selectedLeagueObj,
-        showGenderFilter,
     } = useCatalogMetadata({
         initialConfig,
         initialFacets,
@@ -122,13 +120,18 @@ export default function CatalogoContent({
     }
     // Nombre de equipo traído de Supabase cuando solo tenemos el UUID (asociado a ese id)
     const [remoteTeam, setRemoteTeam] = useState<{ id: string; name: string; slug: string | null } | null>(null);
-    const [catalogFilters, setCatalogFilters] = useState<CatalogFilters>({
-        gender: generoParam || null,
-        priceRange: precioParam || null,
-        season: temporadaParam || null,
-        size: tallaParam || null,
-        sortBy: ordenParam || 'relevance',
-    });
+    const [catalogFilters, setCatalogFilters] = useState<CatalogFilters>(urlFilters);
+    // La URL también cambia desde afuera (menú, portada): esos filtros mandan. Los que escribimos
+    // aquí llegan a la URL con retraso y se reconocen para no deshacer un toque más reciente
+    const urlFiltersKey = filtersKey(urlFilters);
+    const [lastUrlFiltersKey, setLastUrlFiltersKey] = useState(urlFiltersKey);
+    const [writtenKeys, setWrittenKeys] = useState<string[]>([]);
+    if (urlFiltersKey !== lastUrlFiltersKey) {
+        setLastUrlFiltersKey(urlFiltersKey);
+        const written = writtenKeys.indexOf(urlFiltersKey);
+        setWrittenKeys(writtenKeys.slice(written + 1));
+        if (written < 0 && filtersKey(catalogFilters) !== urlFiltersKey) setCatalogFilters(urlFilters);
+    }
 
     // 3️⃣ Productos, Paginación y Fetching
     const {
@@ -141,7 +144,6 @@ export default function CatalogoContent({
         lastPage,
         contentRef,
         shouldScrollOnFilterRef,
-        availableSeasons,
         handleLoadMore,
     } = useCatalogProducts({
         initialProducts,
@@ -159,7 +161,6 @@ export default function CatalogoContent({
         config,
         categoriaParam,
         ligaParam,
-        versionParam,
         toast,
     });
 
@@ -283,6 +284,13 @@ export default function CatalogoContent({
         ]
     );
 
+    const updateFilters = useCallback((filters: CatalogFilters) => {
+        setCatalogFilters(filters);
+        setWrittenKeys((keys) => [...keys, filtersKey(filters)]);
+        shouldScrollOnFilterRef.current = false;
+        handleSync({ filters });
+    }, [handleSync, shouldScrollOnFilterRef]);
+
     const handleSelectLeague = useCallback((leagueName: string) => {
         const nuevaLiga = ligaSeleccionada === leagueName ? null : leagueName;
         setLigaSeleccionada(nuevaLiga);
@@ -295,17 +303,24 @@ export default function CatalogoContent({
             shouldScrollOnFilterRef.current = false;
         }
         const lObj = ligas.find((l) => normalizeText(l.nombre) === normalizeText(nuevaLiga));
-        handleSync({ liga: lObj?.slug || nuevaLiga || null, equipo: null, marca: null });
-    }, [ligaSeleccionada, setLigaSeleccionada, shouldScrollOnFilterRef, ligas, handleSync]);
+        // Con la categoría de la liga se abre directo su página, sin pasar por una redirección
+        const leagueCategory = config?.categorias.find((c) => c.id === lObj?.category_id)?.slug;
+        handleSync({
+            liga: lObj?.slug || nuevaLiga || null,
+            equipo: null,
+            marca: null,
+            ...(leagueCategory && { categoria: leagueCategory }),
+        });
+    }, [ligaSeleccionada, setLigaSeleccionada, shouldScrollOnFilterRef, ligas, config, handleSync]);
 
-    const handleClearAll = useCallback(() => {
+    const handleOpenAll = useCallback(() => {
         setCategoriaSeleccionada(null);
         setLigaSeleccionada(null);
         setEquipoSeleccionado(null);
         setMarcaSeleccionada(null);
         setCatalogFilters(DEFAULT_FILTERS);
-        clearAllFilters();
-    }, [setCategoriaSeleccionada, setLigaSeleccionada, clearAllFilters]);
+        openFullCatalog();
+    }, [setCategoriaSeleccionada, setLigaSeleccionada, openFullCatalog]);
 
     const handleSelectTeam = useCallback(
         (id: string | null) => {
@@ -361,6 +376,9 @@ export default function CatalogoContent({
         return /tenis|calzado|zapato|sneaker/i.test(`${slug} ${name}`);
     }, [selectedCategoryObj, categoriaSeleccionada]);
 
+    const hasFilters = activeFilterKeys(catalogFilters).length > 0;
+    const isFullCatalog = !queryParam && !categoriaSeleccionada && !ligaSeleccionada && !equipoSeleccionado && !marcaSeleccionada;
+
     return (
         <div
             className="min-h-dvh bg-[#07080a] text-white pb-24 relative overflow-hidden selection:bg-primary selection:text-white"
@@ -378,6 +396,7 @@ export default function CatalogoContent({
             {/* El único H1 de la página lo pone CatalogHeroPro (visible, según el filtro activo) */}
             {/* 1. HERO CONTEXTUAL COMPACTO (Estilo Apple / Nike Pro) */}
             <CatalogHeroPro
+                query={queryParam}
                 categorySlug={categoriaSeleccionada}
                 leagueSlug={ligaParam}
                 categoryName={selectedCategoryObj?.nombre}
@@ -386,7 +405,7 @@ export default function CatalogoContent({
                 isShoeTeam={Boolean(routeTeam?.isShoe && equipoSeleccionado === routeTeam.slug)}
                 brandName={activeBrandName}
                 leagueLogo={selectedLeagueObj?.imagen}
-                onClearFilter={handleClearAll}
+                onClearFilter={handleOpenAll}
                 onClearLeague={handleClearLeague}
             />
 
@@ -417,20 +436,16 @@ export default function CatalogoContent({
             {/* 3. BARRA DE CONTROL INTELIGENTE (Filtros rápidos, Orden y Drawer) */}
             <CatalogControlBar
                 filters={catalogFilters}
-                onFiltersChange={(newFilters) => {
-                    setCatalogFilters(newFilters);
-                    shouldScrollOnFilterRef.current = false;
-                    handleSync({
-                        temporada: newFilters.season,
-                        genero: newFilters.gender,
-                        precio: newFilters.priceRange,
-                        talla: newFilters.size ?? null,
-                        orden: newFilters.sortBy,
-                    });
-                }}
+                onFiltersChange={updateFilters}
                 totalProducts={totalProducts}
-                showGender={showGenderFilter}
-                availableSeasons={availableSeasons}
+                loading={loading}
+                context={{
+                    query: queryParam ?? undefined,
+                    categoryId: selectedCategoryObj?.id,
+                    leagueId: selectedLeagueObj?.id ?? undefined,
+                    teamId: equipoSeleccionado ?? undefined,
+                    brandId: marcaSeleccionada ?? undefined,
+                }}
                 priceRanges={priceRanges}
             />
 
@@ -439,70 +454,12 @@ export default function CatalogoContent({
                 <ShoeSizeFilterChips
                     selectedSize={catalogFilters.size}
                     genderFilter={catalogFilters.gender}
-                    onSelectSize={(newSize) => {
-                        const nextFilters = { ...catalogFilters, size: newSize };
-                        setCatalogFilters(nextFilters);
-                        shouldScrollOnFilterRef.current = false;
-                        handleSync({ talla: newSize });
-                    }}
+                    onSelectSize={(size) => updateFilters({ ...catalogFilters, size })}
                 />
             )}
 
             {/* 4. BARRA DE FILTROS ACTIVOS (1-CLIC PARA ELIMINAR) */}
-            <ActiveFilterChips
-                queryParam={queryParam}
-                categoryName={selectedCategoryObj?.nombre}
-                leagueName={selectedLeagueObj?.nombre || ligaSeleccionada}
-                teamName={activeTeamName}
-                brandName={activeBrandName}
-                filters={catalogFilters}
-                onRemoveQuery={() => {
-                    const current = resolveCatalogUrl(pathname || CATALOG_BASE_PATH, new URLSearchParams(searchParams.toString()));
-                    router.replace(buildCatalogHref({ ...current, query: null, pagina: null }), { scroll: false });
-                }}
-                onRemoveCategory={() => {
-                    setCategoriaSeleccionada(null);
-                    handleSync({ categoria: null });
-                }}
-                onRemoveLeague={() => {
-                    setLigaSeleccionada(null);
-                    handleSync({ liga: null });
-                }}
-                onRemoveTeam={() => {
-                    setEquipoSeleccionado(null);
-                    handleSync({ equipo: null });
-                }}
-                onRemoveBrand={() => {
-                    setMarcaSeleccionada(null);
-                    handleSync({ marca: null });
-                }}
-                onRemoveSeason={() => {
-                    const newF = { ...catalogFilters, season: null };
-                    setCatalogFilters(newF);
-                    handleSync({ temporada: null });
-                }}
-                onRemoveGender={() => {
-                    const newF = { ...catalogFilters, gender: null };
-                    setCatalogFilters(newF);
-                    handleSync({ genero: null });
-                }}
-                onRemovePrice={() => {
-                    const newF = { ...catalogFilters, priceRange: null };
-                    setCatalogFilters(newF);
-                    handleSync({ precio: null });
-                }}
-                onRemoveSize={() => {
-                    const newF = { ...catalogFilters, size: null };
-                    setCatalogFilters(newF);
-                    handleSync({ talla: null });
-                }}
-                onRemoveSort={() => {
-                    const newF = { ...catalogFilters, sortBy: 'relevance' as const };
-                    setCatalogFilters(newF);
-                    handleSync({ orden: 'relevance' });
-                }}
-                onClearAll={handleClearAll}
-            />
+            <ActiveFilterChips filters={catalogFilters} onFiltersChange={updateFilters} />
 
             {/* 5. GRID DE PRODUCTOS CON TARJETAS BENTO IN-FEED Y SKELETONS SHIMMER */}
             <h2 className="sr-only">Productos disponibles</h2>
@@ -517,19 +474,15 @@ export default function CatalogoContent({
                 searchMeta={searchMeta}
                 isShoeCategory={isShoeCategory}
                 productDetails={productDetails}
-                onPersonalizar={(item) =>
-                    toast.loading(
-                        item?.allows_customization === false
-                            ? 'Abriendo producto...'
-                            : 'Abriendo personalización...'
-                    )
-                }
-                onClearFilters={handleClearAll}
+                hasFilters={hasFilters}
+                onClearFilters={hasFilters ? () => updateFilters(withoutFilters(catalogFilters)) : handleOpenAll}
                 onLoadMore={handleLoadMore}
                 firstPosition={(firstPage - 1) * PRODUCTS_PER_PAGE + 1}
                 previousHref={firstPage > 1 ? pageHref(firstPage - 1) : null}
                 nextHref={pageHref(lastPage + 1)}
             />
+
+            {isFullCatalog && <CatalogBenefits />}
 
             {alertSignup}
 

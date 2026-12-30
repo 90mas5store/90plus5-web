@@ -369,4 +369,77 @@ describe('Unified Algorithmic Search Engine (Propuesta B)', () => {
             });
         });
     });
+
+    describe('Lo que escriben los clientes', () => {
+        const team = (id: string, equipo: string, extra: Partial<Product> = {}): Product => ({
+            id, equipo, team_id: id, modelo: 'Local', slug: id, precio: 900, imagen: '', category_id: 'cat-futbol', ...extra,
+        });
+        const taxonomy = (id: string, nombre: string): League => ({ id, nombre, slug: nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-'), imagen: '' });
+        const own = buildSearchIndex({
+            products: [
+                team('madrid', 'Real Madrid', { color_name: 'Rosa' }),
+                team('nike-dama', 'Nike'),
+                team('nike-hombre', '', { brand_name: 'Nike' }),
+                team('nassr', 'Al Nassr'),
+                team('america', 'América'),
+                team('argentina', 'Argentina', { color_name: 'Celeste', league_id: 'afc' }),
+                team('miami', 'Inter Miami'),
+                team('cruz', 'Cruz Azul', { color_name: 'Blanco' }),
+                team('chelsea', 'Chelsea', { color_name: 'Azul' }),
+                team('river', 'River Plate', { color_name: 'Blanco', league_id: 'lpf' }),
+                team('f1', 'Aston Martin', { category_id: 'cat-f1' }),
+            ],
+            categories,
+            leagues: [taxonomy('afc', 'AFC (Africa)'), taxonomy('ligue', 'Ligue 1'), taxonomy('lpf', 'LPF Argentina')],
+            players: [
+                { id: 'a', name: 'MESSI', number: '10', productIds: ['argentina'] },
+                { id: 'b', name: 'Messi.', number: '10', productIds: ['miami'] },
+            ],
+            aliases: [{ id: 'rm', targetTeam: 'Real Madrid', aliases: ['blancos'], active: true }],
+        });
+        const found = (query: string) => searchCatalog(own, query).products.map(({ product }) => product.id);
+
+        it.each([
+            ['madir', 'madrid'],
+            ['al na', 'nassr'],
+            ['aln', 'nassr'],
+        ])('«%s» encuentra al equipo', (query, id) => expect(found(query)).toEqual([id]));
+
+        it('no confunde palabras que ya existen: «america» no es la liga de África', () => {
+            expect(searchCatalog(own, 'america').leagues).toEqual([]);
+        });
+
+        it('un número suelto no trae otra liga: «formula 1» no es Ligue 1', () => {
+            const { categories: pages, leagues: others } = searchCatalog(own, 'formula 1');
+            expect(pages.map(({ id }) => id)).toEqual(['cat-f1']);
+            expect(others).toEqual([]);
+        });
+
+        it('«camisa azul» busca el color, no a Cruz Azul', () => {
+            expect(found('camisa azul')).toEqual(['chelsea']);
+            expect(found('cruz azul')).toEqual(['cruz']);
+        });
+
+        it('un apodo que es un color no se cuela al buscar ese color', () => {
+            expect(found('camisa blanca').sort()).toEqual(['cruz', 'river']);
+            expect(found('los blancos')).toContain('madrid');
+        });
+
+        it('una marca cargada como equipo no esconde lo demás de esa marca', () => {
+            expect(found('nike').sort()).toEqual(['nike-dama', 'nike-hombre']);
+        });
+
+        it('el equipo nombrado manda sobre la liga que se llama parecido', () => {
+            const { products: list, meta, clubIsNamed } = searchCatalog(own, 'argentina blanca');
+            expect(list.map(({ product }) => product.id)).toEqual(['argentina']);
+            expect(meta.matchQuality).toBe('partial');
+            expect(clubIsNamed).toBe(true);
+        });
+
+        it('el mismo jugador en dos equipos sale una vez, con todas sus camisas', () => {
+            const { players: list } = searchCatalog(own, 'messi');
+            expect(list).toHaveLength(1);
+            expect(list[0].productIds).toEqual(['argentina', 'miami']);
+        });
+    });
 });

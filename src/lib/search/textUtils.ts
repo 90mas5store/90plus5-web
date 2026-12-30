@@ -193,6 +193,19 @@ export function damerauLevenshtein(a: string, b: string, maxDist = 2): number {
     return prev[lenB];
 }
 
+/** Las mismas letras en otro orden y a lo sumo con una de menos: "madir" es "madrid". */
+function isScrambled(typed: string, word: string): boolean {
+    const missing = word.length - typed.length;
+    if (typed.length < 5 || typed[0] !== word[0] || missing < 0 || missing > 1 || typed === word) return false;
+    const rest = [...word];
+    for (const letter of typed) {
+        const at = rest.indexOf(letter);
+        if (at === -1) return false;
+        rest.splice(at, 1);
+    }
+    return damerauLevenshtein(typed, word, 2) <= 2;
+}
+
 /**
  * Errores entre lo escrito y una palabra del catálogo, o null si no parece un error de escritura.
  * Con cuatro letras, cambiar una casi siempre da otra palabra ("niño" → "Nico"): ahí solo se aceptan
@@ -200,6 +213,7 @@ export function damerauLevenshtein(a: string, b: string, maxDist = 2): number {
  */
 export function typoDistance(typed: string, word: string, maxDist = maxTyposForLength(typed.length)): number | null {
     if (maxDist === 0 || word.length < 4) return null;
+    if (isScrambled(typed, word)) return 1;
     const dist = damerauLevenshtein(typed, word, maxDist);
     if (dist > maxDist) return null;
     const isSubstitution = typed.length === word.length && [...typed].sort().join('') !== [...word].sort().join('');

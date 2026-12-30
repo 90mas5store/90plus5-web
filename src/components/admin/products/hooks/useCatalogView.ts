@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useBrowserLayoutEffect } from '@/hooks/useBrowserLayoutEffect';
 import { ADMIN_SCROLL_ID } from '@/lib/config/adminLayout';
 import { DEFAULT_VIEW, readSavedCatalog, saveCatalog, type CatalogView } from '@/lib/products/editor/catalogView';
-
-const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const SAVE_DELAY = 200;
 

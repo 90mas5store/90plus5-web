@@ -12,6 +12,8 @@ import {
     QuickSearchChipConfig,
     SearchSettingsConfig,
 } from '@/lib/search/searchSettingsTypes';
+import { normalizeSearchText } from '@/lib/search/textUtils';
+import { hasPriceRange } from '@/lib/products/price';
 import { buildCatalogHref, leagueHref } from '@/lib/seo/catalogRoutes';
 
 // Caché a nivel de módulo para que los resultados sigan instantáneos entre montajes de SearchBar
@@ -31,6 +33,8 @@ export function resetSearchCatalogMemoryCache() {
     globalFetchPromise = null;
 }
 
+const MAX_TOP_CLUBS = 10;
+
 const EMPTY_META: SearchExecutionMeta = {
     matchQuality: 'empty',
     matchedTokens: [],
@@ -40,6 +44,14 @@ const EMPTY_META: SearchExecutionMeta = {
     suggestedAlternative: null,
     anchorTerm: null,
 };
+
+/** Lo que distingue a una camisa de otra del mismo equipo. El color se omite si el modelo ya lo dice. */
+function productDetail(product: Product, player?: SearchablePlayer): string {
+    const model = normalizeSearchText(product.modelo);
+    const color = product.color_name && !model.includes(normalizeSearchText(product.color_name)) ? product.color_name : null;
+    const dorsal = player && `Dorsal #${player.number} ${player.name}`;
+    return [product.modelo, color, dorsal].filter(Boolean).join(' · ');
+}
 
 /** El acceso a los datos se descarga al abrir el buscador, no con cada página. */
 async function fetchSearchData() {
@@ -137,22 +149,10 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
         [searchSettings.quickChips]
     );
 
-    const trendingSuggestions = useMemo(() => {
-        if (catalog.length === 0) return [];
-        const teamCounts = new Map<string, number>();
-        catalog.forEach((p) => {
-            if (p.equipo) {
-                teamCounts.set(p.equipo, (teamCounts.get(p.equipo) || 0) + 1);
-            }
-        });
-        return Array.from(teamCounts.entries())
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 6)
-            .map(([name]) => name);
-    }, [catalog]);
-
-    const allClubs = useMemo((): QuickClub[] => searchIndex.clubs.map((c) => c.item), [searchIndex]);
-    const topClubs = useMemo(() => allClubs.slice(0, 10), [allClubs]);
+    const topClubs = useMemo(
+        (): QuickClub[] => searchIndex.clubs.map((c) => c.item).filter((club) => club.hasLeague).slice(0, MAX_TOP_CLUBS),
+        [searchIndex]
+    );
 
     // Ejecutar motor de búsqueda unificado en tiempo real (<2ms)
     const searchExecution = useMemo(() => {
@@ -161,6 +161,7 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
                 results: [] as SearchResult[],
                 totalProductMatches: 0,
                 matchedClub: null as QuickClub | null,
+                clubIsNamed: false,
                 searchMeta: EMPTY_META,
             };
         }
@@ -178,28 +179,16 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
 
         // 0. Jugadores coincidentes
         output.players.forEach((player) => {
-            let representativeTeam = '';
-            let representativeLogo: string | undefined;
-            for (const pid of player.productIds) {
-                const prod = catalogById.get(pid);
-                if (prod?.equipo) {
-                    representativeTeam = prod.equipo;
-                    representativeLogo = prod.logoEquipo;
-                    break;
-                }
-            }
+            const teams = new Set(player.productIds.map((id) => catalogById.get(id)?.equipo).filter(Boolean));
 
             items.push({
                 type: 'player',
                 id: `player-${player.id}`,
                 title: player.name,
-                subtitle: player.number ? `#${player.number} · ${representativeTeam || 'Dorsal'}` : representativeTeam,
-                playerName: player.name,
+                subtitle: [...teams].join(', '),
                 playerNumber: player.number,
-                teamName: representativeTeam,
-                teamLogo: representativeLogo,
                 productCount: player.productIds.length,
-                href: `/catalogo?query=${encodeURIComponent(player.name)}`,
+                href: buildCatalogHref({ query: player.name }),
             });
         });
 
@@ -256,17 +245,14 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
                 ? buildPlayerProductHref(p.slug || p.id, matchedPlayer.number)
                 : `/producto/${p.slug || p.id}`;
 
-            const subtitle = matchedPlayer
-                ? `${p.modelo} · Dorsal #${matchedPlayer.number} ${matchedPlayer.name}`
-                : p.modelo;
-
             items.push({
                 type: 'product',
                 id: p.id,
-                title: p.equipo,
-                subtitle,
+                title: p.equipo || p.brand_name || p.modelo,
+                subtitle: productDetail(p, matchedPlayer),
                 image: p.imagen,
                 price: p.precio,
+                hasPriceRange: hasPriceRange(p),
                 href,
                 isLive,
                 isUpcoming,
@@ -280,6 +266,7 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
             results: items,
             totalProductMatches: output.totalProducts,
             matchedClub: output.matchedClub,
+            clubIsNamed: output.clubIsNamed,
             searchMeta: output.meta,
         };
     }, [value, enableLiveResults, searchIndex, catalog, categories, liveMatches]);
@@ -291,11 +278,10 @@ export function useSearchCatalog(value: string, enableLiveResults: boolean = tru
         results: searchExecution.results,
         totalProductMatches: searchExecution.totalProductMatches,
         matchedClub: searchExecution.matchedClub,
+        clubIsNamed: searchExecution.clubIsNamed,
         searchMeta: searchExecution.searchMeta,
         quickChips,
-        trendingSuggestions,
         topClubs,
-        allClubs,
         isLoaded,
         isLoading,
         loadCatalogData,

@@ -7,12 +7,14 @@ import { buttonClass } from "@/lib/ui/button";
 interface CatalogEmptyStateProps {
     queryParam?: string | null;
     isShoeCategory?: boolean;
+    hasFilters: boolean;
     onClearFilters: () => void;
 }
 
 export default function CatalogEmptyState({
     queryParam,
     isShoeCategory = false,
+    hasFilters,
     onClearFilters,
 }: CatalogEmptyStateProps) {
     const cleanQuery = queryParam?.trim() || "";
@@ -69,7 +71,7 @@ export default function CatalogEmptyState({
                     className={buttonClass('secondary', 'md', 'w-full sm:w-auto')}
                 >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>{cleanQuery ? "Ver todo el catálogo" : "Limpiar filtros"}</span>
+                    <span>{hasFilters ? "Limpiar filtros" : "Ver todo el catálogo"}</span>
                 </button>
 
                 <a

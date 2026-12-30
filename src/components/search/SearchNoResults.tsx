@@ -1,32 +1,21 @@
-import React, { useEffect } from 'react';
 import { Shirt, MessageCircle } from 'lucide-react';
 import { QuickClub } from '@/types/search';
-import { trackSearchAnalytics } from '@/hooks/useRecentSearches';
+import SearchLink from '@/components/search/SearchLink';
 import { BUSINESS_LOGIC } from '@/lib/constants';
+import { buildCatalogHref } from '@/lib/seo/catalogRoutes';
 import { buttonClass } from '@/lib/ui/button';
 
 interface SearchNoResultsProps {
-    value: string;
+    query: string;
     topClubs: QuickClub[];
-    onSelectTerm: (term: string) => void;
+    onOpen: (href: string) => void;
 }
 
 export default function SearchNoResults({
-    value,
+    query: cleanQuery,
     topClubs,
-    onSelectTerm,
+    onOpen,
 }: SearchNoResultsProps) {
-    // Registrar automáticamente búsquedas en vivo que no arrojan resultados tras una pausa de escritura (1.2s)
-    useEffect(() => {
-        const clean = value.trim();
-        if (clean.length < 3) return;
-        const timer = setTimeout(() => {
-            trackSearchAnalytics(clean, 0, { exactMatch: false });
-        }, 1200);
-        return () => clearTimeout(timer);
-    }, [value]);
-
-    const cleanQuery = value.trim();
     const whatsappMsg = encodeURIComponent(
         `¡Hola 90+5 Store! Busqué "${cleanQuery}" en la tienda online y no lo encontré. ¿Me podrían confirmar si lo pueden traer bajo pedido?`
     );
@@ -43,7 +32,7 @@ export default function SearchNoResults({
     };
 
     return (
-        <div className="px-5 py-7 text-center space-y-4" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="px-5 py-7 text-center space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-gray-400">
                 <Shirt className="w-6 h-6 text-gray-400" />
             </div>
@@ -63,9 +52,8 @@ export default function SearchNoResults({
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onMouseDown={(e) => e.stopPropagation()}
                     onClick={handleWhatsAppClick}
-                    className={buttonClass('primary', 'sm')}
+                    className={buttonClass('primary', 'md')}
                 >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>Pedir &quot;{cleanQuery}&quot; por WhatsApp</span>
@@ -75,24 +63,17 @@ export default function SearchNoResults({
             {/* Sugerencias de clubes populares */}
             {topClubs.length > 0 && (
                 <div className="pt-3 border-t border-white/5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-400 block mb-2">
-                        O explorá clubes disponibles:
-                    </span>
+                    <p className="mb-2 text-sm text-neutral-400">O mirá lo que hay de estos equipos</p>
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
                         {topClubs.slice(0, 5).map((club) => (
-                            <button
+                            <SearchLink
                                 key={club.name}
-                                type="button"
-                                onMouseDown={(e) => e.stopPropagation()}
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    onSelectTerm(club.query);
-                                }}
-                                className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-300 hover:text-white transition-all cursor-pointer"
+                                href={buildCatalogHref({ query: club.query })}
+                                onOpen={onOpen}
+                                className="inline-flex min-h-11 items-center rounded-xl bg-white/[0.06] px-3.5 text-sm text-neutral-200 transition-colors hover:bg-white/[0.12] hover:text-white"
                             >
                                 {club.name}
-                            </button>
+                            </SearchLink>
                         ))}
                     </div>
                 </div>

@@ -97,7 +97,7 @@ export default function ProductCard({
                         {modelo && (
                             <>
                                 <span className="sr-only"> · </span>
-                                <span className="mt-0.5 block truncate text-xs text-neutral-300 sm:text-sm">{modelo}</span>
+                                <span className="mt-0.5 line-clamp-2 text-xs text-neutral-300 sm:text-sm">{modelo}</span>
                             </>
                         )}
                     </h3>
