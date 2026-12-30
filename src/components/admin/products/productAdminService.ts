@@ -4,6 +4,7 @@ import { deleteProductPermanentlyAction } from '@/app/admin/actions';
 import { saveProductAction } from '@/app/admin/product-actions';
 import { getVariantCost, VARIANT_COST_SELECT, type WithVariantCost } from '@/lib/catalog/variantCost';
 import { buildSaveInput, type ProductDraft } from '@/lib/products/editor/productDraft';
+import type { FeaturedProduct } from '@/lib/products/editor/featuredAlerts';
 import type { PricedVersion } from '@/lib/products/editor/typicalPrice';
 import { getTeamBrandsMap } from '@/lib/teamBrandSettings';
 import {
@@ -15,13 +16,6 @@ import {
     AdminPatch,
     DraftImage,
 } from '@/types/adminProduct';
-
-export interface FeaturedProduct {
-    id: string;
-    name: string;
-    sort_order: number | null;
-    teams?: { name: string } | { name: string }[] | null;
-}
 
 export interface ProductCatalogData {
     teams: CatalogItem[];
@@ -98,7 +92,7 @@ export async function fetchProductCatalogs(supabase: SupabaseClient): Promise<Pr
                 .is('products.deleted_at', null),
             supabase
                 .from('products')
-                .select('id, name, sort_order, teams(name)')
+                .select('id, name, sort_order, active, team_id, brand_id, season, model_group, teams(name)')
                 .eq('featured', true)
                 .is('deleted_at', null)
                 .order('sort_order', { ascending: true }),
