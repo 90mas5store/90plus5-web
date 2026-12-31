@@ -1,4 +1,4 @@
-import { withSentryConfig } from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
@@ -9,33 +9,6 @@ const legacySlugs = require("./src/lib/config/legacySlugs.json");
 // Bundle analyzer (activate with: ANALYZE=true npm run build)
 const withBundleAnalyzer = require("@next/bundle-analyzer")({
   enabled: process.env.ANALYZE === "true",
-});
-
-// PWA
-const defaultCache = require("next-pwa/cache");
-const withPWA = require("next-pwa")({
-  dest: "public",
-  disable: process.env.NODE_ENV === "development",
-  register: true,
-  skipWaiting: true,
-  cleanupOutdatedCaches: true,
-  buildExcludes: [/app-build-manifest\.json$/, /middleware-manifest\.json$/, /\.map$/],
-  publicExcludes: ['!images/**/*', '!~partytown/**/*', '!robots.txt', '!sitemap*.xml', '!noprecache/**/*'],
-  runtimeCaching: [
-    // Admin, API y Supabase: nunca cachear, siempre red directa
-    // Nota: urlPattern se testa contra la URL completa (https://...), no solo el pathname
-    {
-      urlPattern: ({ url }) =>
-        url.pathname.startsWith("/admin") || url.pathname.startsWith("/api"),
-      handler: "NetworkOnly",
-    },
-    {
-      urlPattern: /^https:\/\/[a-z0-9]+\.supabase\.co\/.*/i,
-      handler: "NetworkOnly",
-    },
-    // Resto: estrategia por defecto de next-pwa
-    ...defaultCache,
-  ],
 });
 
 /** Direcciones viejas del panel → la pestaña donde quedó cada pantalla. */
@@ -298,7 +271,6 @@ const nextConfig = {
    * 🔬 Características experimentales para mejor rendimiento
    */
   experimental: {
-    optimizeCss: true, // Re-enabled con configuración mejorada
     optimizePackageImports: [
       'framer-motion',
       'lucide-react',
@@ -306,18 +278,13 @@ const nextConfig = {
       'clsx',
       'tailwind-merge',
     ], // Optimizar imports grandes
-    serverComponentsExternalPackages: ['@sentry/nextjs', '@sentry/node', '@opentelemetry/api'],
   },
 
-  /**
-   * 📊 Configuración de webpack para optimizaciones adicionales
-   */
-  webpack: (config) => {
-    return config;
-  },
+  // Se cargan tal cual en el servidor, sin empaquetar
+  serverExternalPackages: ['@sentry/nextjs', '@sentry/node', '@opentelemetry/api'],
 };
 
-export default withSentryConfig(withBundleAnalyzer(withPWA(nextConfig)), {
+export default withSentryConfig(withBundleAnalyzer(nextConfig), {
   // Subir source maps solo en CI/CD para no exponer código en dev
   silent: true,
   org: process.env.SENTRY_ORG,

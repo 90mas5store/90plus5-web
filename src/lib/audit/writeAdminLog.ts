@@ -2,9 +2,9 @@ import { headers } from 'next/headers';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { AdminLogAction } from '@/lib/config/adminLog';
 
-function currentIp(): string | null {
+async function currentIp(): Promise<string | null> {
     try {
-        const list = headers();
+        const list = await headers();
         return list.get('x-forwarded-for')?.split(',')[0].trim() || list.get('x-real-ip');
     } catch {
         return null; // Fuera de una petición (pruebas, tareas programadas)
@@ -15,7 +15,7 @@ function currentIp(): string | null {
 export async function writeAdminLog(adminEmail: string, action: AdminLogAction, details: Record<string, unknown>): Promise<void> {
     const { error } = await createAdminClient()
         .from('admin_logs')
-        .insert({ admin_email: adminEmail, action, details, ip_address: currentIp() });
+        .insert({ admin_email: adminEmail, action, details, ip_address: await currentIp() });
     if (error) throw new Error(`No se pudo guardar el registro de actividad: ${error.message}`);
 }
 

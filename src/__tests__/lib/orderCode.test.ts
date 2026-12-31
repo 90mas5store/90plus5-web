@@ -27,7 +27,7 @@ describe('parseOrderCode', () => {
 
 describe('/pagar/[orderId]', () => {
     it.each(['a1b2', 'a1b2c3d'])('no consulta pedidos con el código parcial "%s"', async (orderId) => {
-        const html = renderToStaticMarkup(await PagarPedidoPage({ params: { orderId } }));
+        const html = renderToStaticMarkup(await PagarPedidoPage({ params: Promise.resolve({ orderId }) }));
         expect(html).toContain('Enlace de pedido inválido');
         expect(createAdminClient).not.toHaveBeenCalled();
     });

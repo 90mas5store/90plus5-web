@@ -7,12 +7,13 @@ import { parsePaymentProofRef, PAYMENT_PROOF_LINK_SECONDS } from '@/lib/payments
 export const dynamic = 'force-dynamic';
 
 /** Redirige al comprobante con un enlace temporal. Solo administradores. */
-export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     if (!(await getAdminUser())) {
         return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
     }
 
-    if (!z.string().uuid().safeParse(params.id).success) {
+    const { id } = await params;
+    if (!z.string().uuid().safeParse(id).success) {
         return NextResponse.json({ error: 'Pago inválido' }, { status: 400 });
     }
 
@@ -20,7 +21,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     const { data: payment, error } = await supabase
         .from('payments')
         .select('proof_url')
-        .eq('id', params.id)
+        .eq('id', id)
         .maybeSingle();
 
     if (error) {

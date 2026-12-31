@@ -18,10 +18,11 @@ const dayOf = (raw?: string) => (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : 
 export default async function OrdersPage({
     searchParams,
 }: {
-    searchParams?: { q?: string; page?: string; status?: string; startDate?: string; endDate?: string; tab?: string };
+    searchParams: Promise<{ q?: string; page?: string; status?: string; startDate?: string; endDate?: string; tab?: string }>;
 }) {
+    const filters = await searchParams;
     const supabase = await createClient();
-    const tab = parseOperacionesTab(searchParams?.tab);
+    const tab = parseOperacionesTab(filters.tab);
 
     if (tab === 'camisas') {
         const { shirts, error } = await getPendingShirts(supabase);
@@ -30,11 +31,11 @@ export default async function OrdersPage({
     // VIP y Analíticas cargan sus propios datos
     if (tab !== 'orders') return <OperacionesHubClient content={null} />;
 
-    const queryTerm = (searchParams?.q || '').slice(0, 100);
-    const statusFilter = searchParams?.status || '';
-    const startDate = dayOf(searchParams?.startDate);
-    const endDate = dayOf(searchParams?.endDate);
-    const currentPage = Math.max(1, parseInt(searchParams?.page || '1', 10) || 1);
+    const queryTerm = (filters.q || '').slice(0, 100);
+    const statusFilter = filters.status || '';
+    const startDate = dayOf(filters.startDate);
+    const endDate = dayOf(filters.endDate);
+    const currentPage = Math.max(1, parseInt(filters.page || '1', 10) || 1);
     const from = (currentPage - 1) * PAGE_SIZE;
     const to = from + PAGE_SIZE - 1;
 

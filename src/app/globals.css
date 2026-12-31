@@ -79,7 +79,7 @@ img {
 .scrollbar-hide::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar,
 .scrollbar-none::-webkit-scrollbar,
-*::-webkit-scrollbar[data-no-scroll] {
+[data-no-scroll]::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;

@@ -11,9 +11,10 @@ export const dynamic = 'force-dynamic';
 export default async function CheckoutDonePage({
     searchParams,
 }: {
-    searchParams?: { orderId?: string; metodo?: string; status?: string };
+    searchParams: Promise<{ orderId?: string; metodo?: string; status?: string }>;
 }) {
-    const code = typeof searchParams?.orderId === 'string' ? parseOrderCode(searchParams.orderId) : null;
+    const query = await searchParams;
+    const code = typeof query.orderId === 'string' ? parseOrderCode(query.orderId) : null;
     const orderId = code && (await findOrderId(code));
     if (!orderId) redirect(INFO_ROUTES.orders);
 
@@ -21,7 +22,7 @@ export default async function CheckoutDonePage({
         <OrderConfirmation
             orderNumber={orderId.slice(0, 8).toUpperCase()}
             orderId={orderId}
-            returnedPaid={searchParams?.metodo === 'tarjeta' && searchParams.status === 'success'}
+            returnedPaid={query.metodo === 'tarjeta' && query.status === 'success'}
             bankAccounts={await fetchBankAccounts()}
         />
     );

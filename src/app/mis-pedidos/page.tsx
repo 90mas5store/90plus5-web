@@ -15,8 +15,9 @@ export const metadata: Metadata = {
     robots: { index: false, follow: false },
 };
 
-export default async function MisPedidosPage({ searchParams }: { searchParams?: { vencido?: string } }) {
-    const email = getOrdersSessionEmail();
+export default async function MisPedidosPage({ searchParams }: { searchParams: Promise<{ vencido?: string }> }) {
+    const email = await getOrdersSessionEmail();
+    const { vencido } = await searchParams;
 
     if (email) {
         const orders = await getCustomerOrders(email);
@@ -30,7 +31,7 @@ export default async function MisPedidosPage({ searchParams }: { searchParams?: 
 
     return (
         <InfoPage title="Mis pedidos" intro="Escribí el correo con el que compraste y te enviamos un enlace para entrar. No necesitás contraseña.">
-            {searchParams?.vencido && (
+            {vencido && (
                 <p role="alert" className="mt-5 text-sm font-semibold text-amber-300">Ese enlace ya venció. Pedí uno nuevo.</p>
             )}
             <div className="mt-6 max-w-xl"><OrderAccessForm linkMinutes={ORDERS_LINK_MINUTES} /></div>

@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import sharp, { type OutputInfo, type Sharp } from 'sharp';
 import { CUTOUT_MAX_SIDE, CUTOUT_NOT_PLAIN_STATUS, NANO_BANANA, type CutoutSource } from '@/lib/config/productPhoto';
 import { EMPTY_ALPHA } from './photoFrame';
 import { cutPlainBackground } from './plainBackground';
@@ -111,7 +111,7 @@ async function isAligned(photo: Buffer, cutout: Buffer, side: number): Promise<b
 
 export interface CutoutResult { image: Buffer; source: CutoutSource }
 
-const toWebp = (rgba: sharp.Sharp) => rgba.webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+const toWebp = (rgba: Sharp) => rgba.webp({ quality: 92, alphaQuality: 100 }).toBuffer();
 
 /**
  * Quita el fondo y devuelve la prenda en WebP con transparencia, con las mismas medidas de la foto.
@@ -126,7 +126,7 @@ export async function removePhotoBackground(
     input: Buffer,
     { signal, freeOnly = false }: { signal?: AbortSignal; freeOnly?: boolean } = {}
 ): Promise<CutoutResult> {
-    let photo: { data: Buffer; info: sharp.OutputInfo };
+    let photo: { data: Buffer; info: OutputInfo };
     try {
         photo = await sharp(input).rotate().flatten({ background: '#ffffff' }).toColourspace('srgb')
             .resize({ width: CUTOUT_MAX_SIDE, height: CUTOUT_MAX_SIDE, fit: 'inside', withoutEnlargement: true })

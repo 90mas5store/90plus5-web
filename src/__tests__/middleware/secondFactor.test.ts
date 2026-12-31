@@ -15,11 +15,11 @@ vi.mock('@supabase/supabase-js', () => ({
     createClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ single: mockWhitelist }) }) }) }),
 }));
 
-import { middleware } from '@/middleware';
+import { proxy } from '@/proxy';
 
 const token = (aal: string) => `x.${btoa(JSON.stringify({ aal }))}.x`;
 const visit = async (path: string) => {
-    const res = await middleware(new NextRequest(`http://localhost:3000${path}`));
+    const res = await proxy(new NextRequest(`http://localhost:3000${path}`));
     return res.headers.get('location')?.replace('http://localhost:3000', '') ?? 'pasa';
 };
 const session = (aal: string, status?: string) => {

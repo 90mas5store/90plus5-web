@@ -23,10 +23,8 @@ import { getActiveNetworks } from "@/lib/config/socialLinks";
 import { SocialSettingsProvider } from "@/context/SocialSettingsContext";
 import { OrderPolicyProvider } from "@/context/OrderPolicyContext";
 import { buildMetadata } from "@/lib/seo/buildMetadata";
-import dynamic from "next/dynamic";
-
-const CartDrawer = dynamic(() => import("../components/cart/CartDrawer"), { ssr: false });
-const CookieConsent = dynamic(() => import("@/components/CookieConsent"), { ssr: false });
+import LazyCartDrawer from "@/components/cart/LazyCartDrawer";
+import LazyCookieConsent from "@/components/LazyCookieConsent";
 
 // 🧠 Fuente local Satoshi
 const satoshi = localFont({
@@ -101,7 +99,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     const valueProposition = buildValueProposition(policy);
 
     return (
-        <html lang="es" className={`dark ${satoshi.variable} ${satoshi.className}`}>
+        <html lang="es" data-scroll-behavior="smooth" className={`dark ${satoshi.variable} ${satoshi.className}`}>
             <head>
 
                 {/* Preconnect optimizado — crossOrigin para fetch API + imágenes desde mismo origen */}
@@ -243,7 +241,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                         <MotionProvider>
                             <ClientLayout footer={footer}>
                                 <HeaderWrapper />
-                                <CartDrawer />
+                                <LazyCartDrawer />
                                 <main id="contenido" tabIndex={-1} className="outline-none pt-0 min-h-dvh pb-[calc(4rem_+_env(safe-area-inset-bottom))] md:pb-0">{children}</main>
                             </ClientLayout>
                         </MotionProvider>
@@ -281,7 +279,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Suspense fallback={null}>
                     <AnalyticsExclusionHandler />
                 </Suspense>
-                <CookieConsent />
+                <LazyCookieConsent />
                 <Suspense fallback={null}>
                     <AnalyticsTracker />
                 </Suspense>

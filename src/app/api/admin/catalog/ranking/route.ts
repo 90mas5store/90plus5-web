@@ -77,7 +77,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'No se pudo guardar el orden del catálogo' }, { status: 500 });
     }
 
-    revalidateTag(CATALOG_RANKING_TAG);
+    // expire: 0 → la próxima visita ya calcula el orden nuevo
+    revalidateTag(CATALOG_RANKING_TAG, { expire: 0 });
     await refreshStore();
     return NextResponse.json({ success: true });
 }

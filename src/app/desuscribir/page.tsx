@@ -7,17 +7,18 @@ export const metadata: Metadata = {
     robots: { index: false, follow: false },
 };
 
-export default function DesuscribirPage({
+export default async function DesuscribirPage({
     searchParams,
 }: {
-    searchParams?: { email?: string; token?: string; c?: string };
+    searchParams: Promise<{ email?: string; token?: string; c?: string }>;
 }) {
+    const { email, token, c } = await searchParams;
     return (
         <main className="min-h-[80vh] bg-[#07080a] text-white flex items-center justify-center px-4 py-16">
             <UnsubscribeClient
-                email={searchParams?.email || ''}
-                token={searchParams?.token || ''}
-                campaignId={searchParams?.c || ''}
+                email={email || ''}
+                token={token || ''}
+                campaignId={c || ''}
             />
         </main>
     );

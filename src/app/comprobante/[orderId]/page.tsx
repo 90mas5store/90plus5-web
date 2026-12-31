@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation';
 
-export default function ComprobanteRedirectPage({
+export default async function ComprobanteRedirectPage({
     params,
 }: {
-    params: { orderId: string };
+    params: Promise<{ orderId: string }>;
 }) {
-    redirect(`/pagar/${encodeURIComponent(params.orderId)}`);
+    const { orderId } = await params;
+    redirect(`/pagar/${encodeURIComponent(orderId)}`);
 }
