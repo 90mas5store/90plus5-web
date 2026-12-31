@@ -27,7 +27,7 @@ export function useGalleryPhotos(images: DraftImage[], setImages: (change: (imag
         for (const [index, file] of valid.entries()) {
             setProgress(`Subiendo ${index + 1} de ${valid.length}…`);
             try {
-                const url = await uploadToStorage(createClient(), file, { bucket: BUCKET });
+                const url = await uploadToStorage(createClient(), file, { bucket: BUCKET, compress: true });
                 setImages((prev) => [...prev, { tempId: url, image_url: url, original_url: url, sort_order: prev.length }]);
             } catch (error) {
                 console.error(`Error al subir ${file.name}:`, error);
@@ -53,7 +53,7 @@ export function useGalleryPhotos(images: DraftImage[], setImages: (change: (imag
         if (!retouching) return;
         const original = retouching.original_url || retouching.image_url;
         try {
-            const url = await uploadToStorage(createClient(), blobToFile(blob, 'recorte-galeria.png'), { bucket: BUCKET });
+            const url = await uploadToStorage(createClient(), blobToFile(blob, 'recorte-galeria.png'), { bucket: BUCKET, compress: true });
             await savePhotoOriginal(url, { original, placement }).catch((error) => console.error('No se pudo recordar la foto original:', error));
             setImages((prev) =>
                 prev.map((image) =>

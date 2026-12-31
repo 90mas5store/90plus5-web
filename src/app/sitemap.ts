@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { publicSupabase } from '@/lib/supabase/public'
 import { INFO_ROUTES } from '@/lib/config/routes'
 import { SITE_URL } from '@/lib/config/site'
+import { shareImageUrl } from '@/lib/images/shareImage'
 import {
     catalogPathFor,
     entityUrlValue,
@@ -57,7 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                     changeFrequency: 'daily',
                     priority: product.featured ? 0.95 : 0.9,
                     ...(product.image_url ? {
-                        images: [product.image_url],
+                        images: [shareImageUrl(product.image_url)],
                     } : {}),
                 };
             });

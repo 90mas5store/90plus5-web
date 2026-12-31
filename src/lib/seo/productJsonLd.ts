@@ -1,4 +1,5 @@
 import { SITE_URL, SITE_CONFIG } from '@/lib/config/site';
+import { shareImageUrl } from '@/lib/images/shareImage';
 import { buildProductDescription, buildProductSeoName } from '@/lib/seo/productCopy';
 import type { OrderPolicy } from '@/lib/config/orderPolicy';
 
@@ -57,7 +58,7 @@ export function buildProductJsonLd(product: JsonLdProductInput, slug: string, po
             .sort((a, b) => a.sort_order - b.sort_order)
             .map((img) => img.image_url)
             .filter((url) => url !== product.image_url),
-    ];
+    ].map(shareImageUrl);
 
     // Base común de cada oferta. Venta bajo pedido → PreOrder (no InStock).
     const baseOffer = {

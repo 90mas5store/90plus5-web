@@ -4,7 +4,11 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import GallerySlide from '@/components/product/GallerySlide';
 import ProductImage from '@/components/ProductImage';
+import { getOptimizedImageUrl } from '@/lib/images/variants';
 import { CustomizerProduct } from '@/types/productCustomizer';
+
+/** La lupa amplía la foto: usa la versión más grande. */
+const LENS_WIDTH = 1600;
 
 interface ProductGalleryViewerProps {
     galleryImages: string[];
@@ -129,8 +133,8 @@ export default function ProductGalleryViewer({
                     ref={lensRef}
                     className="absolute w-44 h-44 md:w-52 md:h-52 rounded-full pointer-events-none border border-white/50 shadow-[0_12px_36px_rgba(0,0,0,0.65)] bg-no-repeat opacity-0 transition-opacity duration-150 z-20 will-change-transform"
                     style={{
-                        // La foto original solo hace falta con la lupa abierta
-                        backgroundImage: activeImage && isHoveringImage ? `url("${activeImage}")` : undefined,
+                        // La versión grande solo hace falta con la lupa abierta
+                        backgroundImage: activeImage && isHoveringImage ? `url("${getOptimizedImageUrl(activeImage, LENS_WIDTH)}")` : undefined,
                     }}
                 />
 

@@ -3,7 +3,9 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import {
     VARIANT_WIDTHS,
     VARIANT_QUALITY,
+    MASTER_QUALITY,
     isVariantEligible,
+    masterPathFor,
     variantPathFor,
 } from './variants';
 
@@ -62,6 +64,73 @@ export interface GenerateVariantsResult {
     variantBytes?: number;
 }
 
+/** Sube las versiones WebP (una por ancho) de una foto ya descargada. Devuelve cuánto pesan en total. */
+async function storeVariants(bucket: string, path: string, original: Buffer, originalType: string): Promise<number> {
+    const supabase = createAdminClient();
+    // Formatos modernos que todo navegador actual muestra: si ya pesan menos, se reutilizan
+    const originalIsModern = /^image\/(webp|avif)$/.test(originalType);
+    let variantBytes = 0;
+
+    for (const width of VARIANT_WIDTHS) {
+        const webp = await sharp(original, { failOn: 'none' })
+            .rotate() // respeta la orientación EXIF de fotos de celular
+            .resize({ width, withoutEnlargement: true })
+            .webp({ quality: VARIANT_QUALITY, effort: 4 })
+            .toBuffer();
+
+        // Nunca servir algo más pesado que el original: si el WebP pesa más,
+        // se guarda el original (con su tipo real) en la ruta de la versión.
+        const useOriginal = originalIsModern && original.length <= webp.length;
+        const body = useOriginal ? original : webp;
+
+        const { error } = await supabase.storage
+            .from(bucket)
+            .upload(variantPathFor(path, width), body, {
+                contentType: useOriginal ? originalType : 'image/webp',
+                cacheControl: VARIANT_CACHE_CONTROL,
+                upsert: true,
+            });
+        if (error) throw new Error(error.message);
+        variantBytes += body.length;
+    }
+    return variantBytes;
+}
+
+/**
+ * Pasa a WebP un PNG en espera: guarda la foto final con sus versiones y borra el PNG.
+ * Devuelve la ruta final. Solo borra dentro de la carpeta de espera.
+ */
+export async function compressInboxPhoto(bucket: string, path: string): Promise<string> {
+    const finalPath = masterPathFor(bucket, path);
+    if (!finalPath) throw new Error('La foto no está en espera');
+
+    const storage = createAdminClient().storage.from(bucket);
+    const { data: blob, error: downloadError } = await storage.download(path);
+    if (downloadError || !blob) {
+        // Un reintento después de una respuesta perdida: ya había quedado lista
+        const { data: isReady } = await storage.exists(finalPath);
+        if (isReady) return finalPath;
+        throw new Error(downloadError?.message || 'no se pudo descargar');
+    }
+
+    const png = Buffer.from(await blob.arrayBuffer());
+    const master = await sharp(png, { failOn: 'none' })
+        .rotate()
+        .webp({ quality: MASTER_QUALITY, alphaQuality: 100, effort: 4 })
+        .toBuffer();
+    const { error: uploadError } = await storage.upload(finalPath, master, {
+        contentType: 'image/webp',
+        cacheControl: VARIANT_CACHE_CONTROL,
+        upsert: true,
+    });
+    if (uploadError) throw new Error(uploadError.message);
+    await storeVariants(bucket, finalPath, png, 'image/png');
+
+    const { error: removeError } = await storage.remove([path]);
+    if (removeError) console.error('[imágenes] No se borró el PNG en espera', path, removeError.message);
+    return finalPath;
+}
+
 /**
  * Descarga un original de Storage y sube sus versiones WebP (una por ancho).
  * Es idempotente: re-ejecutarlo sobrescribe las mismas rutas.
@@ -79,34 +148,7 @@ export async function generateVariantsForObject(bucket: string, path: string): P
 
     try {
         const original = Buffer.from(await blob.arrayBuffer());
-        const originalType = blob.type || 'application/octet-stream';
-        // Formatos modernos que todo navegador actual muestra: si ya pesan menos, se reutilizan
-        const originalIsModern = /^image\/(webp|avif)$/.test(originalType);
-        let variantBytes = 0;
-
-        for (const width of VARIANT_WIDTHS) {
-            const webp = await sharp(original, { failOn: 'none' })
-                .rotate() // respeta la orientación EXIF de fotos de celular
-                .resize({ width, withoutEnlargement: true })
-                .webp({ quality: VARIANT_QUALITY, effort: 4 })
-                .toBuffer();
-
-            // Nunca servir algo más pesado que el original: si el WebP pesa más,
-            // se guarda el original (con su tipo real) en la ruta de la versión.
-            const useOriginal = originalIsModern && original.length <= webp.length;
-            const body = useOriginal ? original : webp;
-
-            const { error: uploadError } = await supabase.storage
-                .from(bucket)
-                .upload(variantPathFor(path, width), body, {
-                    contentType: useOriginal ? originalType : 'image/webp',
-                    cacheControl: VARIANT_CACHE_CONTROL,
-                    upsert: true,
-                });
-            if (uploadError) throw new Error(uploadError.message);
-            variantBytes += body.length;
-        }
-
+        const variantBytes = await storeVariants(bucket, path, original, blob.type || 'application/octet-stream');
         return { path, status: 'generated', originalBytes: original.length, variantBytes };
     } catch (err) {
         return { path, status: 'error', reason: err instanceof Error ? err.message : 'error desconocido' };

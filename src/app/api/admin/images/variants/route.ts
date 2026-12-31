@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdminApi } from '@/lib/auth/requireAdminApi';
-import { generateVariantsForObject } from '@/lib/images/generateVariants';
-import { parseStoragePublicUrl } from '@/lib/images/variants';
+import { compressInboxPhoto, generateVariantsForObject } from '@/lib/images/generateVariants';
+import { masterPathFor, parseStoragePublicUrl, storagePublicUrl } from '@/lib/images/variants';
 
 export const dynamic = 'force-dynamic';
 // sharp necesita Node (no Edge) y algo de tiempo para fotos grandes
@@ -16,7 +16,8 @@ const bodySchema = z.object({
 
 /**
  * Genera las versiones WebP de una imagen recién subida desde el admin.
- * POST { url } → { status, path }
+ * Si es un PNG en espera, primero lo pasa a WebP y responde con la dirección final.
+ * POST { url } → { status, path, url? }
  */
 export async function POST(request: NextRequest) {
     const unauthorized = await requireAdminApi();
@@ -30,6 +31,16 @@ export async function POST(request: NextRequest) {
     const ref = parseStoragePublicUrl(parsed.data.url);
     if (!ref) {
         return NextResponse.json({ error: 'La URL no es de Supabase Storage' }, { status: 400 });
+    }
+
+    if (masterPathFor(ref.bucket, ref.path)) {
+        try {
+            const path = await compressInboxPhoto(ref.bucket, ref.path);
+            return NextResponse.json({ status: 'generated', path, url: storagePublicUrl({ ...ref, path }) });
+        } catch (error) {
+            console.error('[admin/images/variants] No se pasó a WebP:', ref.path, error);
+            return NextResponse.json({ error: 'No se pudo preparar la foto' }, { status: 500 });
+        }
     }
 
     const result = await generateVariantsForObject(ref.bucket, ref.path);

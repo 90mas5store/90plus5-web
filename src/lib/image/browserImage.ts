@@ -1,3 +1,5 @@
+import { recentPhoto, rememberPhoto } from '@/lib/images/recentPhotos';
+
 /**
  * Carga un HTMLImageElement desde File, Blob o URL de forma segura frente a CORS.
  */
@@ -36,10 +38,16 @@ export async function loadImageCorsSafe(
     if (typeof imageSource === 'string') {
         if (/^https?:\/\//i.test(imageSource)) {
             try {
-                const res = await fetch(imageSource, { mode: 'cors' });
-                if (res.ok) {
-                    const fetchedBlob = await res.blob();
-                    objectUrl = URL.createObjectURL(fetchedBlob);
+                let photo = recentPhoto(imageSource);
+                if (!photo) {
+                    const res = await fetch(imageSource, { mode: 'cors' });
+                    if (res.ok) {
+                        photo = await res.blob();
+                        rememberPhoto(imageSource, photo);
+                    }
+                }
+                if (photo) {
+                    objectUrl = URL.createObjectURL(photo);
                     const img = await loadFromSrc(objectUrl, false);
                     return { img, cleanup };
                 }
