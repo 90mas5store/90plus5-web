@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Loader2, Paintbrush, Upload, Wand2 } from 'lucide-react';
 import { ADD_BUTTON, HINT, TEXT_BUTTON } from '@/components/admin/ui/styles';
 import { PHOTO_ACCEPT } from '@/lib/images/photoUploadRules';
+import { ADMIN_PREVIEW_WIDTH, getOptimizedImageUrl } from '@/lib/images/variants';
 import ImageTouchUpModal from './image-editor/ImageTouchUpModal';
 import { CHECKERBOARD } from './image-editor/checkerboard';
 import { usePhotoUpload } from './usePhotoUpload';
@@ -64,7 +65,7 @@ export default function ImageUpload({ value = '', onChange, uniformSize = false 
             >
                 {value ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={value} alt="" className="h-full w-full object-contain p-2" />
+                    <img src={getOptimizedImageUrl(value, ADMIN_PREVIEW_WIDTH)} alt="" className="h-full w-full object-contain p-2" />
                 ) : (
                     <Upload aria-hidden className="h-6 w-6" />
                 )}

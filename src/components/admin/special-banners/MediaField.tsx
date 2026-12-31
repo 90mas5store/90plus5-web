@@ -6,6 +6,7 @@ import { useDropzone } from 'react-dropzone';
 import toast from 'react-hot-toast';
 import { ADD_BUTTON, HINT, LABEL, TEXT_BUTTON } from '@/components/admin/ui/styles';
 import { uploadToStorage } from '@/lib/images/uploadToStorage';
+import { ADMIN_PREVIEW_WIDTH, getOptimizedImageUrl } from '@/lib/images/variants';
 import { createClient } from '@/lib/supabase/client';
 
 interface MediaFieldProps {
@@ -33,7 +34,7 @@ export default function MediaField({ label, hint, type, value, onChange, contain
             if (!file) return;
             setIsUploading(true);
             try {
-                onChange(await uploadToStorage(supabase, file, { folder: 'banners' }));
+                onChange(await uploadToStorage(supabase, file, { folder: 'banners', compress: true }));
             } catch (error) {
                 toast.error(error instanceof Error ? error.message : 'No se pudo subir el archivo');
             } finally {
@@ -61,7 +62,7 @@ export default function MediaField({ label, hint, type, value, onChange, contain
                         <video src={value} className={`h-full w-full ${fit}`} autoPlay loop muted playsInline />
                     ) : (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={value} alt="" className={`h-full w-full ${fit}`} />
+                        <img src={getOptimizedImageUrl(value, ADMIN_PREVIEW_WIDTH)} alt="" className={`h-full w-full ${fit}`} />
                     )}
                 </div>
                 <div className="flex flex-col items-start">

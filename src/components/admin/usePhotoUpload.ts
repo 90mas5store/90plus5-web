@@ -44,7 +44,7 @@ export function usePhotoUpload(value: string, onChange: (url: string) => void, k
         if (problem) return toast.error(problem);
         setBusy('uploading');
         try {
-            const url = await uploadToStorage(supabase, file, { bucket: BUCKET });
+            const url = await uploadToStorage(supabase, file, { bucket: BUCKET, compress: true });
             change(url, { url, placement: null });
         } catch (error) {
             console.error('[foto] No se subió', error);
@@ -70,7 +70,7 @@ export function usePhotoUpload(value: string, onChange: (url: string) => void, k
 
     const saveCutout = async (blob: Blob, placement: Rect) => {
         const from = original?.url || value;
-        const url = await uploadToStorage(supabase, blobToFile(blob, 'recorte.png'), { bucket: BUCKET });
+        const url = await uploadToStorage(supabase, blobToFile(blob, 'recorte.png'), { bucket: BUCKET, compress: true });
         if (keepOriginal) {
             await savePhotoOriginal(url, { original: from, placement }).catch((error) => console.error('[foto] No se recordó la original', error));
         }

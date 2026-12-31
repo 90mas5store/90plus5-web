@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isVariantEligible } from './variants';
+import { rememberPhoto } from './recentPhotos';
+import { INBOX_FOLDER, isVariantEligible } from './variants';
 
 const CONTENT_TYPE_BY_EXT: Record<string, string> = {
     jpg: 'image/jpeg',
@@ -19,6 +20,8 @@ export interface UploadToStorageOptions {
     bucket?: string;
     /** Carpeta dentro del bucket (sin barra final), p. ej. "banners" o "logos" */
     folder?: string;
+    /** Fotos: si es PNG, el servidor la guarda en WebP (Safari no sabe crearlo). */
+    compress?: boolean;
 }
 
 /**
@@ -29,12 +32,14 @@ export interface UploadToStorageOptions {
 export async function uploadToStorage(
     supabase: SupabaseClient,
     file: File,
-    { bucket = 'products', folder }: UploadToStorageOptions = {}
+    { bucket = 'products', folder, compress = false }: UploadToStorageOptions = {}
 ): Promise<string> {
     const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
     const contentType = file.type || CONTENT_TYPE_BY_EXT[ext] || 'application/octet-stream';
     const name = `${Date.now()}-${Math.random().toString(36).substring(2)}.${ext}`;
-    const path = folder ? `${folder}/${name}` : name;
+    const finalPath = folder ? `${folder}/${name}` : name;
+    const isWaiting = compress && ext === 'png' && isVariantEligible(bucket, finalPath);
+    const path = isWaiting ? `${INBOX_FOLDER}/${finalPath}` : finalPath;
 
     const { error: uploadError } = await supabase.storage
         .from(bucket)
@@ -43,15 +48,14 @@ export async function uploadToStorage(
 
     const { data } = supabase.storage.from(bucket).getPublicUrl(path);
 
-    if (isVariantEligible(bucket, path)) {
-        await requestImageVariants(data.publicUrl);
-    }
-
-    return data.publicUrl;
+    if (!isWaiting && !isVariantEligible(bucket, path)) return data.publicUrl;
+    const url = await requestImageVariants(data.publicUrl);
+    rememberPhoto(url, file);
+    return url;
 }
 
-/** Pide al servidor las versiones optimizadas (un reintento ante fallos transitorios). */
-export async function requestImageVariants(publicUrl: string): Promise<void> {
+/** Pide al servidor las versiones optimizadas (un reintento ante fallos transitorios). Devuelve la dirección final. */
+export async function requestImageVariants(publicUrl: string): Promise<string> {
     let lastError = 'No se pudieron generar las versiones optimizadas de la imagen';
     for (let attempt = 0; attempt < 2; attempt++) {
         const res = await fetch('/api/admin/images/variants', {
@@ -63,8 +67,8 @@ export async function requestImageVariants(publicUrl: string): Promise<void> {
             lastError = NO_CONNECTION;
             continue;
         }
-        if (res.ok) return;
         const body = await res.json().catch(() => null);
+        if (res.ok) return body?.url || publicUrl;
         lastError = body?.error || lastError;
     }
     throw new Error(lastError);

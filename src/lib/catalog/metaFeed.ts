@@ -1,6 +1,7 @@
 import { publicSupabase } from '@/lib/supabase/public';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SITE_URL, SITE_CONFIG } from '@/lib/config/site';
+import { shareImageUrl } from '@/lib/images/shareImage';
 import { isShoeProduct } from '@/lib/utils/shoeSizes';
 
 function escapeXml(unsafe: string): string {
@@ -149,8 +150,8 @@ export async function generateMetaProductFeed(): Promise<string> {
       <g:title><![CDATA[${cleanCdata(title)}]]></g:title>
       <g:description><![CDATA[${cleanCdata(description)}]]></g:description>
       <g:link>${escapeXml(productUrl)}</g:link>
-      <g:image_link>${escapeXml(mainImage)}</g:image_link>
-      ${additionalImages.map((imgUrl: string) => `<g:additional_image_link>${escapeXml(imgUrl)}</g:additional_image_link>`).join('\n      ')}
+      <g:image_link>${escapeXml(shareImageUrl(mainImage))}</g:image_link>
+      ${additionalImages.map((imgUrl: string) => `<g:additional_image_link>${escapeXml(shareImageUrl(imgUrl))}</g:additional_image_link>`).join('\n      ')}
       <g:identifier_exists>no</g:identifier_exists>${colorTag}
       <g:condition>new</g:condition>
       <g:availability>in stock</g:availability>

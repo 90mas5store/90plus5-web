@@ -241,7 +241,6 @@ export function useProductGallery(product: CustomizerProduct) {
         );
         const natW = activeImgEl?.naturalWidth || rect.width;
         const natH = activeImgEl?.naturalHeight || rect.height;
-        const resolvedSrc = activeImgEl?.currentSrc || activeImage;
 
         const { width: renderedW, height: renderedH, offsetX, offsetY } = fitInside({ width: natW, height: natH }, rect);
 
@@ -251,10 +250,6 @@ export function useProductGallery(product: CustomizerProduct) {
 
         window.requestAnimationFrame(() => {
             if (lensRef.current) {
-                if (resolvedSrc && lensRef.current.dataset.bgSrc !== resolvedSrc) {
-                    lensRef.current.style.backgroundImage = `url("${resolvedSrc}")`;
-                    lensRef.current.dataset.bgSrc = resolvedSrc;
-                }
                 lensRef.current.style.left = `${x - lensWidth / 2}px`;
                 lensRef.current.style.top = `${y - lensHeight / 2}px`;
                 lensRef.current.style.backgroundSize = `${renderedW * ZOOM}px ${renderedH * ZOOM}px`;

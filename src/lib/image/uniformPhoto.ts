@@ -1,5 +1,6 @@
 import { CUTOUT_MAX_SIDE, PHOTO_FRAME } from '@/lib/config/productPhoto';
 import { ALREADY_CUT_SHARE, findGarment, frameGarment, type Rect } from '@/lib/images/photoFrame';
+import { getOptimizedImageUrl } from '@/lib/images/variants';
 import { canvasToBlob, drawToCanvas, loadImageCorsSafe } from './browserImage';
 import { framePhoto } from './framePhoto';
 import { removeImageBackground } from './removeBackground';
@@ -39,6 +40,13 @@ export const compressPhoto = async (photo: Blob) => toWebp(await load(photo));
  * Devuelve null si ya estaba así. Lanza NotPlainError si su fondo no se puede quitar gratis.
  */
 export async function makeUniformPhoto(url: string, signal: AbortSignal): Promise<UniformPhoto | null> {
+    // La versión liviana conserva el tamaño del lienzo: basta para saber si ya está lista, sin bajar la original
+    const light = getOptimizedImageUrl(url, PHOTO_FRAME.width);
+    const preview = light === url ? null : await load(light).catch(() => null);
+    const lightGarment = preview && cutGarment(preview);
+    if (preview && lightGarment && isUniform(preview, lightGarment)) return null;
+    signal.throwIfAborted();
+
     let canvas = await load(url, CUTOUT_MAX_SIDE);
     signal.throwIfAborted();
     const garment = cutGarment(canvas);

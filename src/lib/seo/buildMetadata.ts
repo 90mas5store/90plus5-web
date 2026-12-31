@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_URL, SITE_CONFIG, SOCIAL_LINKS, SEO } from "@/lib/config/site";
+import { shareImageUrl } from "@/lib/images/shareImage";
 
 export interface SeoImage {
     url: string;
@@ -42,7 +43,7 @@ function normalizeImages(images: BuildMetadataInput["images"], fallbackAlt: stri
         .filter((img): img is SeoImage | string => Boolean(img))
         .map((img) => (typeof img === "string" ? { url: img } : img))
         .filter((img) => Boolean(img.url))
-        .map((img) => ({ ...img, url: absoluteUrl(img.url), alt: img.alt || fallbackAlt }));
+        .map((img) => ({ ...img, url: absoluteUrl(shareImageUrl(img.url)), alt: img.alt || fallbackAlt }));
 
     if (list.length > 0) return list;
 
