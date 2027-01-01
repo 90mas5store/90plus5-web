@@ -3,6 +3,7 @@ import { NO_BANK_ACCOUNTS_MESSAGE } from "@/lib/config/paymentCopy";
 import { fetchBankAccounts } from "@/lib/config/banks.server";
 import { getWhatsappLink } from "@/lib/whatsapp";
 import { EMAIL_LOGO_URL, EMAIL_SITE_URL, SITE_CONFIG, CONTACT } from "@/lib/config/site";
+import { shareImageUrl } from '@/lib/images/shareImage';
 
 // 🛡️ C4 FIX: Escapar HTML para prevenir XSS en emails
 function escapeHtml(str: string | number | undefined | null): string {
@@ -96,7 +97,7 @@ export const sendOrderConfirmationEmail = async ({
         // Fix: Normalizar URL de imagen para que sea absoluta si es relativa
         const rawImageUrl = item.image?.startsWith('/')
           ? `${EMAIL_SITE_URL}${item.image}`
-          : item.image;
+          : item.image && shareImageUrl(item.image);
         // 🛡️ Sanitizar URL de imagen
         const imageUrl = sanitizeUrl(rawImageUrl);
 

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Image as ImageIcon, Loader2, Plus, Star, Trash2,
 import ImageUpload from '@/components/admin/ImageUpload';
 import ImageTouchUpModal from '@/components/admin/image-editor/ImageTouchUpModal';
 import { PHOTO_ACCEPT } from '@/lib/images/photoUploadRules';
+import { ADMIN_PREVIEW_WIDTH, getOptimizedImageUrl } from '@/lib/images/variants';
 import type { ProductForm } from '../useProductForm';
 import FormSection from '@/components/admin/ui/FormSection';
 import Sheet from '@/components/admin/ui/Sheet';
@@ -68,7 +69,7 @@ export default function PhotosSection({ form }: { form: ProductForm }) {
                                 className={`${TILE} w-full active:scale-[0.97] transition-transform`}
                             >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={image.image_url} alt="" loading="lazy" className="h-full w-full object-contain" />
+                                <img src={getOptimizedImageUrl(image.image_url, ADMIN_PREVIEW_WIDTH)} alt="" loading="lazy" className="h-full w-full object-contain" />
                             </button>
                         </li>
                     ))}
@@ -101,7 +102,7 @@ export default function PhotosSection({ form }: { form: ProductForm }) {
                 <Sheet title={`Foto ${index + 1} de ${productImages.length}`} onClose={() => setOpenId(null)}>
                     <div className="min-h-0 overflow-y-auto overscroll-contain px-5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={open.image_url} alt="" className="mx-auto h-40 object-contain" />
+                        <img src={getOptimizedImageUrl(open.image_url, ADMIN_PREVIEW_WIDTH)} alt="" className="mx-auto h-40 object-contain" />
                         <ul className="mt-2 divide-y divide-white/[0.06]">
                             {action(Wand2, 'Quitar fondo o retocar', () => void gallery.retouch(open))}
                             {action(formData.image_url ? Star : ImageIcon, 'Poner como principal', makeMain)}

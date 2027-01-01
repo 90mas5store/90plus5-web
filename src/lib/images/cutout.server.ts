@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import sharp from 'sharp';
-import { VARIANT_BUCKETS, getOptimizedImageUrl, isVariantEligible, parseStoragePublicUrl } from './variants';
+import { fetchCatalogPhoto } from './catalogPhoto.server';
+import { parseStoragePublicUrl } from './variants';
 
 const SIZE = { width: 720, height: 900 };
 /** Basta la versión liviana: la camisa se muestra a menos de 250 px. */
@@ -78,15 +79,8 @@ export async function cutOutShirt(photo: Buffer): Promise<Buffer | null> {
 
 /** Descarga y recorta una foto del catálogo. Solo lee del almacenamiento de la tienda. */
 export async function cutOutStoragePath(path: string): Promise<Buffer | null> {
-    const [bucket] = VARIANT_BUCKETS;
-    if (path.includes('..') || !isVariantEligible(bucket, path)) return null;
-    const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
-    // Guardable: con "no-store", Next no deja usarla al armar la portada
-    const read = (source: string) => fetch(source, { cache: 'force-cache', signal: AbortSignal.timeout(15_000) });
-    let response = await read(getOptimizedImageUrl(url, SOURCE_WIDTH));
-    if (!response.ok) response = await read(url);
-    if (!response.ok) return null;
-    return cutOutShirt(Buffer.from(await response.arrayBuffer()));
+    const photo = await fetchCatalogPhoto(path, SOURCE_WIDTH);
+    return photo && cutOutShirt(photo);
 }
 
 /** Ancho entre alto ya recortada, o null si no se puede mostrar sin fondo. Se guarda: cada foto se analiza una sola vez. */
