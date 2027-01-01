@@ -16,7 +16,7 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve", // 👈 ESTA LÍNEA es la clave
+    "jsx": "react-jsx", // 👈 ESTA LÍNEA es la clave
     "incremental": true,
     "allowSyntheticDefaultImports": true,
     "baseUrl": ".",
@@ -37,7 +37,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     "src/components/catalogo/CarruselDeCategoria.jsx",
-    "src/app/producto/[slug]/ProductoPersonalizar.js"
+    "src/app/producto/[slug]/ProductoPersonalizar.js",
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

@@ -8,10 +8,11 @@ export const metadata: Metadata = {
     referrer: 'no-referrer',
 };
 
-export default function RecuperarCarritoPage({ searchParams }: { searchParams?: { t?: string } }) {
+export default async function RecuperarCarritoPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+    const { t } = await searchParams;
     return (
         <InfoPage title="Tu carrito" intro="Abrimos lo que habías elegido, con los precios de hoy.">
-            <RestoreCart token={String(searchParams?.t ?? '')} />
+            <RestoreCart token={String(t ?? '')} />
         </InfoPage>
     );
 }

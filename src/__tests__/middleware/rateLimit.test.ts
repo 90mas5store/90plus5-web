@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware } from "@/middleware";
+import { proxy } from "@/proxy";
 
 describe("Middleware - Rate Limiting", () => {
     const createApiRequest = (path: string, options: { ip?: string; method?: string; origin?: string } = {}) => {
@@ -16,7 +16,7 @@ describe("Middleware - Rate Limiting", () => {
 
     it("permite solicitudes normales e incluye encabezados X-RateLimit-*", async () => {
         const req = createApiRequest("/api/live-matches", { ip: "192.168.1.100" });
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(200);
         expect(res.headers.get("X-RateLimit-Limit")).toBe("60");
@@ -29,13 +29,13 @@ describe("Middleware - Rate Limiting", () => {
         // Realizamos 5 solicitudes permitidas (límite STRICT es 5)
         for (let i = 0; i < 5; i++) {
             const req = createApiRequest("/api/orders/create", { ip, method: "POST" });
-            const res = await middleware(req);
+            const res = await proxy(req);
             expect(res.status).toBe(200);
         }
 
         // La 6ta solicitud debe ser bloqueada
         const blockedReq = createApiRequest("/api/orders/create", { ip, method: "POST" });
-        const blockedRes = await middleware(blockedReq);
+        const blockedRes = await proxy(blockedReq);
 
         expect(blockedRes.status).toBe(429);
         expect(blockedRes.headers.get("X-RateLimit-Limit")).toBe("5");
@@ -55,14 +55,14 @@ describe("Middleware - Rate Limiting", () => {
             origin: "https://90mas5.store"
         });
 
-        const res = await middleware(optionsReq);
+        const res = await proxy(optionsReq);
         expect(res.status).toBe(204);
         expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://90mas5.store");
     });
 
     it("no aplica rate limit por IP a los webhooks", async () => {
         const req = createApiRequest("/api/webhooks/resend", { ip: "192.168.1.103", method: "POST" });
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(200);
         expect(res.headers.get("X-RateLimit-Limit")).toBeNull();
@@ -74,7 +74,7 @@ describe("Middleware - Rate Limiting", () => {
             method: "OPTIONS",
             origin: "https://90plus5-web.vercel.app",
         });
-        const res = await middleware(req);
+        const res = await proxy(req);
         expect(res.status).toBe(204);
         expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://90plus5-web.vercel.app");
     });
@@ -85,7 +85,7 @@ describe("Middleware - Rate Limiting", () => {
             method: "GET",
             origin: "https://some-client-origin.com",
         });
-        const res = await middleware(req);
+        const res = await proxy(req);
         expect(res.status).toBe(200);
     });
 });

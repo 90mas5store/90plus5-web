@@ -36,16 +36,14 @@ import { getProductDetailsSettings } from '@/lib/productDetailsSettings';
 import type { SortOption } from '@/lib/catalog/filters';
 import type { Product } from '@/lib/types';
 
-export type RawSearchParams =
-    | { [key: string]: string | string[] | undefined }
-    | Promise<{ [key: string]: string | string[] | undefined }>;
+export type RawSearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 /** Convierte los searchParams de Next en valores del catálogo (+ filtro fijo de la ruta). */
 export async function readCatalogValues(
     searchParams: RawSearchParams,
     fixed: CatalogUrlValues = {}
 ): Promise<CatalogUrlValues> {
-    const raw = (await Promise.resolve(searchParams)) || {};
+    const raw = await searchParams;
     const params = new URLSearchParams();
     Object.entries(raw).forEach(([k, v]) => {
         const value = Array.isArray(v) ? v[0] : v;
@@ -312,7 +310,7 @@ function redirectIfSameAsLeague(team: CatalogEntity, league: CatalogEntity, valu
 // ─────────────── Fábrica de páginas limpias por tipo ───────────────
 
 interface EntityPageProps {
-    params: { slug: string } | Promise<{ slug: string }>;
+    params: Promise<{ slug: string }>;
     searchParams: RawSearchParams;
 }
 
@@ -322,7 +320,7 @@ interface EntityPageProps {
  */
 export function createCatalogEntityPage(key: CatalogPrimaryKey) {
     async function resolve(params: EntityPageProps['params']) {
-        const { slug } = await Promise.resolve(params);
+        const { slug } = await params;
         return getCatalogEntity(key, decodeURIComponent(slug));
     }
 
@@ -349,13 +347,13 @@ export function createCatalogEntityPage(key: CatalogPrimaryKey) {
 // ─────────── Liga dentro de categoría: /categorias/[slug]/[liga] ───────────
 
 interface LeagueInCategoryPageProps {
-    params: { slug: string; liga: string } | Promise<{ slug: string; liga: string }>;
+    params: Promise<{ slug: string; liga: string }>;
     searchParams: RawSearchParams;
 }
 
 export function createLeagueInCategoryPage() {
     async function resolve(params: LeagueInCategoryPageProps['params']) {
-        const { slug, liga } = await Promise.resolve(params);
+        const { slug, liga } = await params;
         const [category, league] = await Promise.all([
             getCatalogEntity('categoria', decodeURIComponent(slug)),
             getCatalogEntity('liga', decodeURIComponent(liga)),
@@ -385,13 +383,13 @@ export function createLeagueInCategoryPage() {
 // ─────────── Equipo en categoría + liga: /categorias/[slug]/[liga]/[equipo] ───────────
 
 interface TeamInCategoryLeaguePageProps {
-    params: { slug: string; liga: string; equipo: string } | Promise<{ slug: string; liga: string; equipo: string }>;
+    params: Promise<{ slug: string; liga: string; equipo: string }>;
     searchParams: RawSearchParams;
 }
 
 export function createTeamInCategoryLeaguePage() {
     async function resolve(params: TeamInCategoryLeaguePageProps['params']) {
-        const { slug, liga, equipo } = await Promise.resolve(params);
+        const { slug, liga, equipo } = await params;
         const [category, league, team] = await Promise.all([
             getCatalogEntity('categoria', decodeURIComponent(slug)),
             getCatalogEntity('liga', decodeURIComponent(liga)),
@@ -426,7 +424,7 @@ export function createTeamInCategoryLeaguePage() {
 // ─────────── Equipo dentro de una liga (sin categoría): /ligas/[slug]/[equipo] ───────────
 
 interface TeamInLeaguePageProps {
-    params: { slug: string; equipo: string } | Promise<{ slug: string; equipo: string }>;
+    params: Promise<{ slug: string; equipo: string }>;
     searchParams: RawSearchParams;
 }
 
@@ -437,7 +435,7 @@ interface TeamInLeaguePageProps {
  */
 export function createTeamInLeaguePage() {
     async function resolve(params: TeamInLeaguePageProps['params']) {
-        const { slug, equipo } = await Promise.resolve(params);
+        const { slug, equipo } = await params;
         const [league, team] = await Promise.all([
             getCatalogEntity('liga', decodeURIComponent(slug)),
             getCatalogEntity('equipo', decodeURIComponent(equipo)),

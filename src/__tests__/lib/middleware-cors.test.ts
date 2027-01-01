@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { middleware } from "@/middleware";
+import { proxy } from "@/proxy";
 import { NextRequest } from "next/server";
 
 describe("CORS Middleware", () => {
@@ -12,7 +12,7 @@ describe("CORS Middleware", () => {
 
     it("permite peticiones sin el header Origin (peticiones directas o same-origin)", async () => {
         const req = createReq("/api/discount/validate", "POST");
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(200);
     });
@@ -21,7 +21,7 @@ describe("CORS Middleware", () => {
         const req = createReq("/api/discount/validate", "POST", {
             origin: "https://90mas5.store",
         });
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(200);
         expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://90mas5.store");
@@ -32,7 +32,7 @@ describe("CORS Middleware", () => {
         const req = createReq("/api/discount/validate", "POST", {
             origin: "https://www.90mas5.store",
         });
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(200);
         expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://www.90mas5.store");
@@ -42,7 +42,7 @@ describe("CORS Middleware", () => {
         const req = createReq("/api/discount/validate", "POST", {
             origin: "http://localhost:3000",
         });
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(200);
         expect(res.headers.get("Access-Control-Allow-Origin")).toBe("http://localhost:3000");
@@ -52,7 +52,7 @@ describe("CORS Middleware", () => {
         const req = createReq("/api/discount/validate", "POST", {
             origin: "https://malicious-website.com",
         });
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(403);
         const body = await res.json();
@@ -63,7 +63,7 @@ describe("CORS Middleware", () => {
         const req = createReq("/api/orders/create", "OPTIONS", {
             origin: "https://90mas5.store",
         });
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(204);
         expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://90mas5.store");
@@ -75,7 +75,7 @@ describe("CORS Middleware", () => {
         const req = createReq("/api/orders/create", "OPTIONS", {
             origin: "https://evil-hacker.com",
         });
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(403);
     });
@@ -84,7 +84,7 @@ describe("CORS Middleware", () => {
         const req = createReq("/api/webhooks/resend", "POST", {
             origin: "https://external-webhook-provider.com",
         });
-        const res = await middleware(req);
+        const res = await proxy(req);
 
         expect(res.status).toBe(200);
     });

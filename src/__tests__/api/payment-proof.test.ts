@@ -32,7 +32,7 @@ const selectReturning = (data: unknown) => {
         update: mockUpdate,
     };
 };
-const view = (id = ID) => GET(new NextRequest('http://localhost/api'), { params: { id } });
+const view = (id = ID) => GET(new NextRequest('http://localhost/api'), { params: Promise.resolve({ id }) });
 
 beforeEach(() => {
     vi.clearAllMocks();

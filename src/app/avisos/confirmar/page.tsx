@@ -8,10 +8,11 @@ export const metadata: Metadata = {
     referrer: 'no-referrer',
 };
 
-export default function ConfirmarAvisoPage({ searchParams }: { searchParams?: { t?: string } }) {
+export default async function ConfirmarAvisoPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+    const { t } = await searchParams;
     return (
         <InfoPage title="Confirmá tu aviso" intro="Un toque más y te escribimos cuando haya novedades.">
-            <ConfirmAlert token={String(searchParams?.t ?? '')} />
+            <ConfirmAlert token={String(t ?? '')} />
         </InfoPage>
     );
 }

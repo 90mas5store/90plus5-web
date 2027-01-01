@@ -9,7 +9,7 @@
  * ⚠️ IMPORTANTE:
  * - Cada request debe crear una nueva instancia (NO usar singleton)
  * - Maneja cookies automáticamente para autenticación
- * - Compatible con Next.js 14 App Router
+ * - Compatible con App Router
  */
 
 import { createServerClient, type CookieOptions } from '@supabase/ssr';

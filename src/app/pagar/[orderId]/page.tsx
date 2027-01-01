@@ -12,8 +12,9 @@ export const revalidate = 0;
 
 const VERIFIED_STATUSES = new Set(['verified', 'succeeded', 'completed']);
 
-export default async function PagarPedidoPage({ params }: { params: { orderId: string } }) {
-    const orderCode = parseOrderCode(decodeURIComponent(params.orderId || ''));
+export default async function PagarPedidoPage({ params }: { params: Promise<{ orderId: string }> }) {
+    const { orderId } = await params;
+    const orderCode = parseOrderCode(decodeURIComponent(orderId || ''));
 
     if (!orderCode) {
         return (

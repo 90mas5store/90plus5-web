@@ -1,10 +1,11 @@
 import InvitationForm from '@/components/admin/security/InvitationForm';
 
-export default function AdminInvitationPage({ searchParams }: { searchParams: { token_hash?: string; type?: string } }) {
+export default async function AdminInvitationPage({ searchParams }: { searchParams: Promise<{ token_hash?: string; type?: string }> }) {
+    const { token_hash, type } = await searchParams;
     return (
         <InvitationForm
-            tokenHash={typeof searchParams.token_hash === 'string' ? searchParams.token_hash : ''}
-            type={searchParams.type === 'recovery' ? 'recovery' : 'invite'}
+            tokenHash={typeof token_hash === 'string' ? token_hash : ''}
+            type={type === 'recovery' ? 'recovery' : 'invite'}
         />
     );
 }

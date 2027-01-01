@@ -1,11 +1,11 @@
 /**
  * 🛡️ Supabase Middleware Client
  * ==============================
- * Este archivo se usa ÚNICAMENTE en middleware.ts
+ * Este archivo se usa ÚNICAMENTE en src/proxy.ts (el antiguo middleware.ts)
  * 
  * ⚠️ IMPORTANTE:
  * - El middleware tiene acceso especial a cookies de request/response
- * - Se ejecuta en el Edge Runtime
+ * - Se ejecuta en Node.js
  * - Necesario para refrescar sesiones de autenticación
  */
 
@@ -20,10 +20,10 @@ import { NextResponse, type NextRequest } from 'next/server';
  * @returns Object con supabase client y response con cookies actualizadas
  * 
  * @example
- * // En middleware.ts
+ * // En src/proxy.ts
  * import { createClient } from '@/lib/supabase/middleware';
  * 
- * export async function middleware(req: NextRequest) {
+ * export async function proxy(req: NextRequest) {
  *   const { supabase, response } = await createClient(req);
  *   // ⚠️ Usar getUser() en lugar de getSession() por seguridad
  *   const { data: { user }, error } = await supabase.auth.getUser();

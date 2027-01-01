@@ -37,7 +37,7 @@ export const dynamicParams = true;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Props = {
-    params: { slug: string };
+    params: Promise<{ slug: string }>;
 };
 
 type SupabaseProduct = JsonLdProductInput & {
@@ -253,7 +253,8 @@ function buildProductTrail(product: SupabaseProduct, league: LeagueRef | null, i
 
 // SEO 🚀: Dynamic Metadata
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    const data = await getProduct(params.slug);
+    const { slug } = await params;
+    const data = await getProduct(slug);
 
     // Aquí, antes de enviar la página, para que el 404 y la redirección sean reales
     if (!data) notFound();
@@ -266,13 +267,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return buildMetadata({
         title: buildProductTitle(seoName),
         description,
-        path: `/producto/${params.slug}`,
+        path: `/producto/${slug}`,
         images: [data.image_url ? { url: data.image_url, alt: seoName } : null],
     });
 }
 
 export default async function ProductoPage({ params }: Props) {
-    const result = await getProduct(params.slug);
+    const { slug } = await params;
+    const result = await getProduct(slug);
 
     if (!result) notFound();
 
@@ -305,8 +307,8 @@ export default async function ProductoPage({ params }: Props) {
     const breadcrumbItems = buildProductTrail(productData, league, isShoe);
 
     // 🧠 Structured Data (JSON-LD) for Google Rich Results
-    const productJsonLd = buildProductJsonLd(productData, params.slug, policy);
-    const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems, `/producto/${productData.slug || params.slug}`);
+    const productJsonLd = buildProductJsonLd(productData, slug, policy);
+    const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems, `/producto/${productData.slug || slug}`);
 
     return (
         <>

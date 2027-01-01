@@ -8,12 +8,12 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 export async function GET(
     _request: NextRequest,
-    context: { params: { id: string } }
+    context: { params: Promise<{ id: string }> }
 ) {
     const unauthorized = await requireAdminApi();
     if (unauthorized) return unauthorized;
 
-    const campaignId = context.params.id;
+    const { id: campaignId } = await context.params;
     if (!UUID_REGEX.test(campaignId)) {
         return NextResponse.json({ error: 'ID de campaña inválido' }, { status: 400 });
     }

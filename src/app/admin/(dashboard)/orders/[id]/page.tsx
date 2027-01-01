@@ -11,7 +11,8 @@ import type {
 
 export const dynamic = 'force-dynamic';
 
-export default async function OrderDetailPage({ params }: { params: { id: string } }) {
+export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params;
     try {
         const supabase = await createClient();
 
@@ -30,7 +31,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                 ),
                 payments:payments!payments_order_id_fkey (*)
             `)
-            .eq('id', params.id)
+            .eq('id', id)
             .single();
 
         if (error || !order) {
@@ -43,12 +44,12 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             supabase
                 .from('order_notes')
                 .select('*')
-                .eq('order_id', params.id)
+                .eq('order_id', id)
                 .order('created_at', { ascending: false }),
             supabase
                 .from('order_status_history')
                 .select('*')
-                .eq('order_id', params.id)
+                .eq('order_id', id)
                 .order('created_at', { ascending: false })
                 .limit(25),
             supabase.auth.getUser(),

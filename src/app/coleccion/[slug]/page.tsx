@@ -12,16 +12,17 @@ import { capitalizeTitle } from "@/lib/text/titleCase";
 export const revalidate = 3600;
 
 interface PageProps {
-    params: { slug: string };
+    params: Promise<{ slug: string }>;
 }
 
 /** Las colecciones activas quedan listas de antemano; las demás se guardan con la primera visita. */
-export async function generateStaticParams(): Promise<PageProps["params"][]> {
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
     return (await getCollectionSlugsServer()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { banner } = await getSpecialBannerCollectionServer(params.slug);
+    const { slug } = await params;
+    const { banner } = await getSpecialBannerCollectionServer(slug);
     if (!banner) notFound();
 
     const title = capitalizeTitle(banner.title);
@@ -30,15 +31,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         description:
             banner.subtitle ||
             `Mirá la colección ${title} en ${SITE_CONFIG.name} ${SITE_CONFIG.country}. Prendas seleccionadas, personalización y envíos a todo el país.`,
-        path: `/coleccion/${banner.slug || params.slug}`,
+        path: `/coleccion/${banner.slug || slug}`,
         // Sin medidas inventadas: la imagen del banner no siempre es 1200×630
         images: [banner.background_image_url, banner.decoration_image_url].map((url) => (url ? { url, alt: title } : null)),
     });
 }
 
 export default async function CollectionPage({ params }: PageProps) {
+    const { slug } = await params;
     const [{ banner, products }, payment] = await Promise.all([
-        getSpecialBannerCollectionServer(params.slug),
+        getSpecialBannerCollectionServer(slug),
         getPublicPaymentInfo(),
     ]);
     if (!banner) notFound();

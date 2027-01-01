@@ -115,7 +115,7 @@ function getCorsHeaders(origin: string | null): Record<string, string> {
     };
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
     // 🔀 URLs limpias del catálogo (categoría → liga → equipo, siempre en minúsculas):
     //   /ligas/premier-league/liverpool?categoria=Futbol → 301 → /categorias/futbol/premier-league/liverpool
     //   /categorias/Futbol                               → 301 → /categorias/futbol

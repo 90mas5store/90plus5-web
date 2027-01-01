@@ -8,6 +8,8 @@ import {
 
 // ⚡ ISR & Edge Caching: revalidación en segundo plano y on-demand desde /admin
 export const revalidate = 60;
+// Desde Next 15 las consultas no se guardan solas: sin esto, cada visita consultaría toda la base de datos
+export const fetchCache = 'default-cache';
 
 type Props = { searchParams: RawSearchParams };
 
